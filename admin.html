@@ -25,6 +25,10 @@
   const root = document.getElementById('admin-root');
   let session = null, currentTab = 'heritage', pending = null;
 
+  // 管理员邮箱白名单（数据库 RLS 同步限制，此处仅做前置拦截与友好提示）
+  const ADMIN_EMAILS = ['305114110@qq.com', 'guo_13566@163.com'];
+  const isAdminEmail = (email) => ADMIN_EMAILS.includes((email || '').trim().toLowerCase());
+
   // ---------- 登录视图 ----------
   function loginView(msg = '') {
     root.innerHTML = `<div class="login-wrap"><div class="login-card">
@@ -44,6 +48,7 @@
   window.sendCode = async function(){
     const email = document.getElementById('email').value.trim();
     if (!email) return toast('请先输入邮箱', true);
+    if (!isAdminEmail(email)) return toast('该邮箱无管理权限', true);
     const btn = document.getElementById('sendBtn');
     const sent = await cloud.auth.sendOtp({ email });
     if (sent.error) return toast(sent.error.message, true);
@@ -55,6 +60,7 @@
   window.doLogin = async function(){
     const email = document.getElementById('email').value.trim();
     const code = document.getElementById('code').value.trim();
+    if (!isAdminEmail(email)) return toast('该邮箱无管理权限', true);
     if (!pending || pending.email !== email) return toast('请先获取验证码', true);
     if (!code) return toast('请输入验证码', true);
     const done = await cloud.auth.verifyOtp({ email: pending.email, verificationId: pending.verificationId, isExistingUser: pending.isExistingUser, token: code });
@@ -184,7 +190,7 @@
   (async function(){
     try {
       const { data, error } = await cloud.auth.getSession();
-      if (!error && data) { session = data; adminView(); }
+      if (!error && data && isAdminEmail(data.user?.email)) { session = data; adminView(); }
       else loginView();
     } catch { loginView(); }
   })();
