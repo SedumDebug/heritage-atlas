@@ -66,6 +66,7 @@ heritage-platform/
 | `29435a3` | feat: 添加提交记录自动同步 README 的 hook | 3 files changed, 85 insertions(+) |
 | `40d803c` | feat: 全站接入 WorkBuddy 访问统计 | 6 files changed, 6 insertions(+) |
 | `cca02f4` | feat: 管理后台加入管理员邮箱白名单 | 1 file changed, 7 insertions(+), 1 deletion(-) |
+| `c76b6e3` | feat: 后台登录态改由服务端RPC校验，防伪造会话 | 2 files changed, 10 insertions(+), 1 deletion(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
