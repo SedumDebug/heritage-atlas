@@ -53,6 +53,20 @@ heritage-platform/
 └── js/core.js        云服务初始化 / 数据访问层 / 公共组件
 ```
 
+## Git 仓库与提交记录
+
+- **远程仓库**：https://github.com/SedumDebug/heritage-atlas （公开）
+- **默认分支**：`master`
+- **本地路径**：`D:/myclaw/heritage-platform`
+
+| 提交 | 说明 | 内容 |
+|------|------|------|
+| `ddbaf2c` | feat: 华韵非遗数字馆 - 传统文化数据化平台 | 首次提交，10 个文件 / 1263 行，含 6 个页面、设计系统与云数据访问层 |
+
+推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
+
+> 说明：本项目不使用本地数据库文件，非遗与民俗数据存于 WorkBuddy 云数据库；`js/core.js` 中的 `publicConfig` 为可公开的客户端配置（endpoint / publishableKey），不含任何密钥。后续改动直接 `git add` → `git commit` → `git push` 即可。
+
 ## 数据来源与说明
 
 平台数据来源于公开非遗名录资料整理，仅供文化学习与传播使用。
