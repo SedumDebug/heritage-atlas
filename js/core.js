@@ -50,22 +50,24 @@ const DB = {
   },
   // 后台管理写操作（需登录）
   async upsertHeritage(row) {
-    const payload = { ...row, updated_at: new Date().toISOString() };
-    if (payload.id) {
-      return unwrap(await cloud.database.from('heritage_items').update(payload).eq('id', payload.id).select());
+    // id 是 GENERATED ALWAYS 自增主键，更新时必须从 payload 中剔除，只用于 WHERE 条件
+    const { id, ...rest } = row;
+    const payload = { ...rest, updated_at: new Date().toISOString() };
+    if (id) {
+      return unwrap(await cloud.database.from('heritage_items').update(payload).eq('id', id).select());
     }
-    delete payload.id;
     return unwrap(await cloud.database.from('heritage_items').insert(payload).select());
   },
   async deleteHeritage(id) {
     return unwrap(await cloud.database.from('heritage_items').delete().eq('id', id).select());
   },
   async upsertCustom(row) {
-    const payload = { ...row, updated_at: new Date().toISOString() };
-    if (payload.id) {
-      return unwrap(await cloud.database.from('folk_customs').update(payload).eq('id', payload.id).select());
+    // 同 upsertHeritage：id 不能出现在 UPDATE 的 SET 中
+    const { id, ...rest } = row;
+    const payload = { ...rest, updated_at: new Date().toISOString() };
+    if (id) {
+      return unwrap(await cloud.database.from('folk_customs').update(payload).eq('id', id).select());
     }
-    delete payload.id;
     return unwrap(await cloud.database.from('folk_customs').insert(payload).select());
   },
   async deleteCustom(id) {
