@@ -62,6 +62,8 @@ heritage-platform/
 | 提交 | 说明 | 内容 |
 |------|------|------|
 | `ddbaf2c` | feat: 华韵非遗数字馆 - 传统文化数据化平台 | 首次提交，10 个文件 / 1263 行，含 6 个页面、设计系统与云数据访问层 |
+| `e6519a5` | docs: README 补充 Git 仓库与提交推送说明 | 1 file changed, 16 insertions(+) |
+| `29435a3` | feat: 添加提交记录自动同步 README 的 hook | 3 files changed, 85 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
