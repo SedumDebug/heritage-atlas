@@ -181,11 +181,26 @@
     } catch (e) { toast('保存失败：' + e.message, true); }
   };
 
-  window.remove = async function(type, id) {
-    if (!confirm('确定删除这条记录吗？此操作不可撤销。')) return;
+  // 删除确认改用自定义弹窗：原生 confirm() 在部分内嵌 WebView（如预览面板）中会被拦截直接返回 false，
+  // 导致删除流程被跳过。自定义弹窗不依赖系统弹窗，任何环境都能正常工作。
+  window.remove = function(type, id) {
+    const label = type === 'heritage' ? '非遗项目' : '民俗条目';
+    document.getElementById('modal-root').innerHTML = `<div class="modal-mask" onclick="if(event.target===this)closeModal()"><div class="modal" style="max-width:420px">
+      <div class="modal-head"><h3 class="serif">确认删除</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+      <div class="modal-body" style="padding:24px">
+        <p style="color:var(--ink);line-height:1.8;font-size:15px">确定要删除这条${label}吗？<br><span style="color:var(--muted);font-size:13px">此操作不可撤销。</span></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+        <button class="btn btn-primary" style="background:var(--cinnabar)" onclick="confirmRemove('${type}',${id})">确认删除</button>
+      </div>
+    </div></div>`;
+  };
+
+  window.confirmRemove = async function(type, id) {
     try {
       if (type === 'heritage') await DB.deleteHeritage(id); else await DB.deleteCustom(id);
-      await loadTable(); toast('已删除');
+      closeModal(); await loadTable(); toast('已删除');
     } catch (e) { toast('删除失败：' + e.message, true); }
   };
 
