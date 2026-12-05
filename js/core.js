@@ -71,6 +71,12 @@ const DB = {
   async deleteCustom(id) {
     return unwrap(await cloud.database.from('folk_customs').delete().eq('id', id).select());
   },
+  // 服务端校验当前登录邮箱是否在管理员白名单（auth.email() 取自签名 token，前端无法伪造）
+  async adminCheck() {
+    const { data, error } = await cloud.database.rpc('admin_check');
+    if (error) return false;
+    return data === true;
+  },
 };
 
 // ---------- 分类 -> 配色/图标 映射 ----------

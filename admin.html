@@ -65,6 +65,9 @@
     if (!code) return toast('请输入验证码', true);
     const done = await cloud.auth.verifyOtp({ email: pending.email, verificationId: pending.verificationId, isExistingUser: pending.isExistingUser, token: code });
     if (done.error) return toast(done.error.message, true);
+    // 服务端校验登录态：auth.email() 取自签名 token，前端伪造无效
+    const ok = await DB.adminCheck();
+    if (!ok) { await cloud.auth.signOut(); return toast('登录态校验失败，无管理权限', true); }
     session = done.data; pending = null; adminView();
     toast('登录成功');
   };
@@ -190,7 +193,7 @@
   (async function(){
     try {
       const { data, error } = await cloud.auth.getSession();
-      if (!error && data && isAdminEmail(data.user?.email)) { session = data; adminView(); }
+      if (!error && data && await DB.adminCheck()) { session = data; adminView(); }
       else loginView();
     } catch { loginView(); }
   })();
