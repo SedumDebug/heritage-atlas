@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>详情 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div id="detail-root"><div class="loading" style="margin-top:80px">正在加载详情</div></div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  const params = new URLSearchParams(location.search);
+  const type = params.get('type') || 'heritage';
+  const id = params.get('id');
+
+  function infoRow(label, value) {
+    return value ? `<div class="info-row"><span>${label}</span><span>${esc(value)}</span></div>` : '';
+  }
+
+  function renderHeritage(x) {
+    const st = styleOf(x.category);
+    document.title = `${x.title} · 华韵非遗数字馆`;
+    document.getElementById('detail-root').innerHTML = `
+      <section class="detail-hero" style="background:linear-gradient(135deg,${st.cls==='jade'?'#24564b':st.cls==='cinnabar'?'#7d2626':st.cls==='gold'?'#7c5f2e':st.cls==='blue'?'#22384e':st.cls==='plum'?'#5f2f47':'#2a2724'},#1a1715)">
+        <div class="wrap">
+          <div class="crumb serif"><a href="index.html">首页</a> / <a href="heritage.html">非遗名录</a> / ${esc(x.title)}</div>
+          <h1 class="serif">${esc(x.title)}</h1>
+          <p style="font-size:15px;color:rgba(240,233,216,.72);max-width:720px;line-height:2">${esc(x.intro)}</p>
+          <div class="detail-badges">
+            <span class="detail-badge">${esc(x.category)}</span>
+            <span class="detail-badge">${esc(x.level)}</span>
+            <span class="detail-badge">${esc(x.province || x.region)}</span>
+          </div>
+        </div>
+      </section>
+      <div class="wrap detail-grid">
+        <div>
+          <div class="detail-section"><h3>项目概览</h3><p>${esc(x.intro)}</p></div>
+          ${x.history ? `<div class="detail-section"><h3>历史渊源</h3><p>${esc(x.history)}</p></div>` : ''}
+          ${x.technique ? `<div class="detail-section"><h3>技艺特色</h3><p>${esc(x.technique)}</p></div>` : ''}
+          ${x.inheritance ? `<div class="detail-section"><h3>传承现状</h3><p>${esc(x.inheritance)}</p></div>` : ''}
+          <div class="detail-section">
+            <h3>文化价值</h3>
+            <div class="quote-box">「${esc(x.title)}」承载着一方水土的记忆与智慧，是中华文化多样性的生动见证。保护与传承非遗，就是守护我们共同的文化根脉。</div>
+          </div>
+        </div>
+        <aside class="detail-aside">
+          <div class="info-box">
+            <h4 class="serif">项目档案</h4>
+            ${infoRow('项目名称', x.title)}
+            ${infoRow('所属门类', x.category)}
+            ${infoRow('非遗级别', x.level)}
+            ${infoRow('发源地域', x.province || x.region)}
+            ${infoRow('流行地区', x.region)}
+            ${infoRow('代表人物', x.representative)}
+            ${infoRow('收录时间', x.created_at ? new Date(x.created_at).toLocaleDateString('zh-CN') : '')}
+            <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+          </div>
+          <div style="margin-top:20px;text-align:center">
+            <a href="heritage.html" class="btn btn-ghost btn-sm">← 返回名录</a>
+          </div>
+        </aside>
+      </div>`;
+  }
+
+  function renderCustom(x) {
+    const st = styleOf(x.category);
+    document.title = `${x.name} · 华韵非遗数字馆`;
+    document.getElementById('detail-root').innerHTML = `
+      <section class="detail-hero" style="background:linear-gradient(135deg,${st.cls==='jade'?'#24564b':st.cls==='cinnabar'?'#7d2626':st.cls==='gold'?'#7c5f2e':st.cls==='blue'?'#22384e':st.cls==='plum'?'#5f2f47':'#2a2724'},#1a1715)">
+        <div class="wrap">
+          <div class="crumb serif"><a href="index.html">首页</a> / <a href="customs.html">民俗图谱</a> / ${esc(x.name)}</div>
+          <h1 class="serif">${esc(x.name)}</h1>
+          <p style="font-size:15px;color:rgba(240,233,216,.72);max-width:720px;line-height:2">${esc(x.intro)}</p>
+          <div class="detail-badges"><span class="detail-badge">${esc(x.category)}</span><span class="detail-badge">${esc(x.timing || '')}</span><span class="detail-badge">${esc(x.region)}</span></div>
+        </div>
+      </section>
+      <div class="wrap detail-grid">
+        <div>
+          <div class="detail-section"><h3>习俗概览</h3><p>${esc(x.intro)}</p></div>
+          ${x.custom ? `<div class="detail-section"><h3>节俗活动</h3><p>${esc(x.custom)}</p></div>` : ''}
+          ${x.meaning ? `<div class="detail-section"><h3>文化寓意</h3><p>${esc(x.meaning)}</p></div>` : ''}
+          <div class="detail-section"><h3>文化传承</h3><div class="quote-box">民俗是 living culture——它活在每一次团聚、每一场仪式、每一代人的口耳相传之中。${esc(x.name)}正是这种生生不息的文化力量的体现。</div></div>
+        </div>
+        <aside class="detail-aside">
+          <div class="info-box">
+            <h4 class="serif">民俗档案</h4>
+            ${infoRow('民俗名称', x.name)}
+            ${infoRow('类别', x.category)}
+            ${infoRow('节期 / 时节', x.timing)}
+            ${infoRow('流行地域', x.region)}
+            <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+          </div>
+          <div style="margin-top:20px;text-align:center"><a href="customs.html" class="btn btn-ghost btn-sm">← 返回图谱</a></div>
+        </aside>
+      </div>`;
+  }
+
+  (async function(){
+    try {
+      if (type === 'custom') {
+        const x = await DB.customOne(id);
+        if (!x) throw new Error('not found');
+        renderCustom(x);
+      } else {
+        const x = await DB.heritageOne(id);
+        if (!x) throw new Error('not found');
+        renderHeritage(x);
+      }
+    } catch (e) {
+      document.getElementById('detail-root').innerHTML = '<div class="empty"><div class="serif">未找到该项目</div><p>它可能已被删除，或链接有误</p></div>';
+    }
+  })();
+</script>
+</body>
+</html>

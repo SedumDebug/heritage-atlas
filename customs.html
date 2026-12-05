@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>民俗图谱 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">FOLK CUSTOMS ATLAS</span>
+    <h1 class="sec-title serif">民俗图谱</h1>
+    <p class="sec-desc">岁时节令、人生礼仪、游艺生活——走进中国人的日常生活，感受流淌在烟火里的文化温度。</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters" id="filters"><button class="filter-btn active" data-cat="">全部民俗</button></div>
+    <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索民俗名称、地域…"></div>
+  </div>
+  <div class="result-count" id="result-count"></div>
+  <div class="grid" id="grid"><div class="loading">正在加载民俗图谱</div></div>
+
+  <div class="section" style="padding-bottom:0">
+    <div class="sec-head"><span class="sec-kicker">SEASONAL CALENDAR</span><h2 class="sec-title serif">岁时节令速览</h2></div>
+    <div class="wrap" style="padding:0"><div class="timeline" id="timeline"></div></div>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('customs');
+  let all = [], activeCat = '', keyword = '';
+  const CATS = ['节庆','游艺','礼仪','生活'];
+
+  function applyFilters(){
+    let list = all;
+    if (activeCat) list = list.filter(x => x.category === activeCat);
+    if (keyword) { const k = keyword.toLowerCase(); list = list.filter(x => [x.name, x.region, x.timing, x.intro].some(v => String(v||'').toLowerCase().includes(k))); }
+    document.getElementById('result-count').textContent = `共 ${list.length} 项民俗`;
+    document.getElementById('grid').innerHTML = list.length ? list.map(customCard).join('') : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到匹配民俗</div></div>';
+  }
+
+  (async function(){
+    try {
+      all = await DB.customs();
+      document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-cat="">全部民俗</button>' + CATS.map(c => `<button class="filter-btn" data-cat="${c}">${c}</button>`).join('');
+      document.getElementById('filters').addEventListener('click', e => {
+        const b = e.target.closest('.filter-btn'); if(!b) return;
+        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); activeCat = b.dataset.cat; applyFilters();
+      });
+      document.getElementById('search').addEventListener('input', e => { keyword = e.target.value.trim(); applyFilters(); });
+      applyFilters();
+      const seasonal = all.filter(x => x.timing).slice(0,8);
+      document.getElementById('timeline').innerHTML = seasonal.map(x => `<div class="tl-item"><div class="tl-time serif">${esc(x.timing)}</div><div class="tl-title serif">${esc(x.name)}</div><div class="tl-desc">${esc(x.intro)}</div></div>`).join('');
+    } catch(e) {
+      document.getElementById('grid').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>

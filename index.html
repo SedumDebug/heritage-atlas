@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>华韵 · 非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <span class="hero-badge">◆ 中华优秀传统文化数字平台</span>
+      <h1 class="serif">一脉<span class="em">华韵</span><br>千年传承</h1>
+      <div class="hero-sub serif">非物质文化遗产 · 民俗图谱</div>
+      <p class="hero-desc">以数字为笔，以数据为墨，收录民间文学、传统技艺、戏曲曲艺与岁时节俗，让那些流淌在时光里的东方智慧，被看见、被记住、被传承。</p>
+      <div style="margin-top:34px;display:flex;gap:14px;flex-wrap:wrap">
+        <a href="heritage.html" class="btn btn-gold">探索非遗名录 →</a>
+        <a href="customs.html" class="btn btn-outline" style="border-color:rgba(231,201,138,.5);color:#e7c98a">浏览民俗图谱</a>
+      </div>
+      <div class="hero-stats" id="hero-stats">
+        <div><div class="n serif" data-stat="heritage">—</div><div class="l">非遗项目</div></div>
+        <div><div class="n serif" data-stat="custom">—</div><div class="l">民俗条目</div></div>
+        <div><div class="n serif" data-stat="cat">—</div><div class="l">文化门类</div></div>
+      </div>
+    </div>
+    <div class="hero-art">
+      <div class="hero-ring"><div class="hero-zh serif">传承</div></div>
+      <div class="hero-seal serif">非遗<br>数字</div>
+    </div>
+  </div>
+  <svg class="hero-wave" viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 60 Q360 10 720 55 T1440 45 V90 H0Z" fill="#f6f1e6"/></svg>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">FEATURED HERITAGE</span>
+      <h2 class="sec-title serif">精选非遗 · 匠心独运</h2>
+      <p class="sec-desc">从笔墨纸砚到雕梁画栋，从唱念做打到经纬织造，每一项技艺都是时间与智慧凝结的篇章。</p>
+    </div>
+    <div class="featured-grid" id="featured-grid"><div class="loading">正在加载非遗数据</div></div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="sec-kicker">EXPLORE BY CATEGORY</span>
+      <h2 class="sec-title serif">按门类探索</h2>
+      <p class="sec-desc">十大非遗门类，一览中华文化的万千气象</p>
+    </div>
+    <div class="cat-strip" id="cat-strip"></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">FOLK CUSTOMS</span>
+      <h2 class="sec-title serif">岁时节俗 · 人间烟火</h2>
+      <p class="sec-desc">春节的爆竹、中秋的月光、端午的龙舟——民俗是刻在中国人血脉里的生活诗篇。</p>
+      <a href="customs.html" style="color:var(--cinnabar);font-size:13px;font-weight:600;display:inline-block;margin-top:12px">查看全部民俗 →</a>
+    </div>
+    <div class="grid" id="custom-grid"><div class="loading">正在加载民俗数据</div></div>
+  </div>
+</section>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('home');
+  (async function(){
+    try {
+      const [heritage, customs, cats] = await Promise.all([DB.heritage(), DB.customs(), DB.categories()]);
+      document.querySelector('[data-stat=heritage]').textContent = heritage.length;
+      document.querySelector('[data-stat=custom]').textContent = customs.length;
+      document.querySelector('[data-stat=cat]').textContent = cats.length;
+      const featured = heritage.filter(h => h.featured).concat(heritage.filter(h => !h.featured)).slice(0,5);
+      document.getElementById('featured-grid').innerHTML = featured.map(heritageCard).join('');
+      document.getElementById('custom-grid').innerHTML = customs.slice(0,3).map(customCard).join('');
+      document.getElementById('cat-strip').innerHTML = cats.map(c => {
+        const st = styleOf(c.name);
+        return `<a class="cat-chip" href="heritage.html?cat=${encodeURIComponent(c.name)}"><span class="ico serif">${esc(st.ico)}</span>${esc(c.name)}</a>`;
+      }).join('');
+    } catch (e) {
+      document.getElementById('featured-grid').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>

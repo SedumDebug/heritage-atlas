@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>非遗名录 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">HERITAGE DIRECTORY</span>
+    <h1 class="sec-title serif">非遗名录</h1>
+    <p class="sec-desc">收录各级非物质文化遗产项目，按门类、级别与地域检索，探寻每一项技艺背后的故事。</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters" id="filters"><button class="filter-btn active" data-cat="">全部门类</button></div>
+    <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索名称、地域或传承人…"></div>
+  </div>
+  <div class="result-count" id="result-count"></div>
+  <div class="grid" id="grid"><div class="loading">正在加载非遗名录</div></div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('heritage');
+  let all = [], cats = [], activeCat = '', keyword = '';
+
+  function applyFilters() {
+    let list = all;
+    if (activeCat) list = list.filter(x => x.category === activeCat);
+    if (keyword) {
+      const k = keyword.toLowerCase();
+      list = list.filter(x => [x.title, x.province, x.region, x.representative, x.intro]
+        .some(v => String(v || '').toLowerCase().includes(k)));
+    }
+    document.getElementById('result-count').textContent = `共 ${list.length} 项非遗项目`;
+    document.getElementById('grid').innerHTML = list.length
+      ? list.map(heritageCard).join('')
+      : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到匹配项目</div><p>试试其他关键词或门类</p></div>';
+  }
+
+  (async function(){
+    try {
+      [all, cats] = await Promise.all([DB.heritage(), DB.categories()]);
+      document.getElementById('filters').innerHTML =
+        '<button class="filter-btn active" data-cat="">全部门类</button>' +
+        cats.map(c => `<button class="filter-btn" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join('');
+      document.getElementById('filters').addEventListener('click', e => {
+        const b = e.target.closest('.filter-btn'); if (!b) return;
+        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); activeCat = b.dataset.cat; applyFilters();
+      });
+      document.getElementById('search').addEventListener('input', e => { keyword = e.target.value.trim(); applyFilters(); });
+      const preset = new URLSearchParams(location.search).get('cat');
+      if (preset) {
+        activeCat = preset;
+        const btn = document.querySelector(`.filter-btn[data-cat="${CSS.escape(preset)}"]`);
+        if (btn) { document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); btn.classList.add('active'); }
+      }
+      applyFilters();
+    } catch (e) {
+      document.getElementById('grid').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>

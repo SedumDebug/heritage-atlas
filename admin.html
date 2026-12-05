@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理后台 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div id="admin-root"><div class="loading" style="margin-top:80px">正在验证登录状态</div></div>
+
+<!-- 编辑弹窗 -->
+<div id="modal-root"></div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  const root = document.getElementById('admin-root');
+  let session = null, currentTab = 'heritage', pending = null;
+
+  // ---------- 登录视图 ----------
+  function loginView(msg = '') {
+    root.innerHTML = `<div class="login-wrap"><div class="login-card">
+      <div class="seal">华韵</div>
+      <h2 class="serif">管理后台</h2>
+      <p class="sub">邮箱验证码登录 · 仅限管理员维护数据</p>
+      ${msg ? `<p style="color:var(--cinnabar);font-size:13px;text-align:center;margin-bottom:16px">${esc(msg)}</p>` : ''}
+      <div class="field"><label>管理员邮箱</label><input id="email" type="email" placeholder="请输入邮箱"></div>
+      <div class="field"><label>验证码</label>
+        <div class="code-row"><input id="code" placeholder="收到的6位验证码"><button class="btn btn-ghost btn-sm" id="sendBtn" onclick="sendCode()">获取验证码</button></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="doLogin()">登录</button>
+      <p style="text-align:center;font-size:12px;color:var(--ink-3);margin-top:20px">← <a href="index.html" style="color:var(--cinnabar)">返回前台</a></p>
+    </div></div>`;
+  }
+
+  window.sendCode = async function(){
+    const email = document.getElementById('email').value.trim();
+    if (!email) return toast('请先输入邮箱', true);
+    const btn = document.getElementById('sendBtn');
+    const sent = await cloud.auth.sendOtp({ email });
+    if (sent.error) return toast(sent.error.message, true);
+    pending = { email, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
+    btn.textContent = '已发送'; btn.disabled = true;
+    toast('验证码已发送，请查收邮件');
+  };
+
+  window.doLogin = async function(){
+    const email = document.getElementById('email').value.trim();
+    const code = document.getElementById('code').value.trim();
+    if (!pending || pending.email !== email) return toast('请先获取验证码', true);
+    if (!code) return toast('请输入验证码', true);
+    const done = await cloud.auth.verifyOtp({ email: pending.email, verificationId: pending.verificationId, isExistingUser: pending.isExistingUser, token: code });
+    if (done.error) return toast(done.error.message, true);
+    session = done.data; pending = null; adminView();
+    toast('登录成功');
+  };
+
+  // ---------- 管理主视图 ----------
+  async function adminView() {
+    root.innerHTML = `<div class="admin-shell">
+      <div class="admin-head">
+        <div><span class="sec-kicker">ADMIN CONSOLE</span><h1 class="sec-title serif" style="font-size:30px">数据管理后台</h1></div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <span style="font-size:13px;color:var(--ink-3)">${esc(session?.user?.name || '管理员')}</span>
+          <button class="btn btn-ghost btn-sm" onclick="doLogout()">退出登录</button>
+        </div>
+      </div>
+      <div class="admin-tabs">
+        <div class="admin-tab ${currentTab==='heritage'?'active':''}" data-tab="heritage">非遗项目</div>
+        <div class="admin-tab ${currentTab==='custom'?'active':''}" data-tab="custom">民俗条目</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
+        <button class="btn btn-primary btn-sm" id="addBtn">+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
+      </div>
+      <div id="admin-table"><div class="loading">加载数据中</div></div>
+    </div>`;
+    document.querySelectorAll('.admin-tab').forEach(t => t.onclick = () => { currentTab = t.dataset.tab; adminView(); });
+    document.getElementById('addBtn').onclick = () => openEditor(currentTab, null);
+    await loadTable();
+  }
+
+  window.doLogout = async function(){
+    await cloud.auth.signOut(); session = null; loginView();
+  };
+
+  async function loadTable() {
+    const box = document.getElementById('admin-table');
+    try {
+      const list = currentTab === 'heritage' ? await DB.heritage() : await DB.customs();
+      if (currentTab === 'heritage') {
+        box.innerHTML = `<table class="admin-table"><thead><tr><th>项目名称</th><th>门类</th><th>级别</th><th>地域</th><th>操作</th></tr></thead><tbody>
+          ${list.map(x => `<tr><td><strong>${esc(x.title)}</strong></td><td>${esc(x.category)}</td><td>${esc(x.level)}</td><td>${esc(x.province||x.region)}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('heritage',${x.id})">编辑</button><button class="icon-btn del" onclick="remove('heritage',${x.id})">删除</button></div></td></tr>`).join('')}
+        </tbody></table>`;
+      } else {
+        box.innerHTML = `<table class="admin-table"><thead><tr><th>民俗名称</th><th>类别</th><th>时节</th><th>地域</th><th>操作</th></tr></thead><tbody>
+          ${list.map(x => `<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.category)}</td><td>${esc(x.timing||'—')}</td><td>${esc(x.region)}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('custom',${x.id})">编辑</button><button class="icon-btn del" onclick="remove('custom',${x.id})">删除</button></div></td></tr>`).join('')}
+        </tbody></table>`;
+      }
+    } catch (e) { box.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`; }
+  }
+
+  // ---------- 编辑弹窗 ----------
+  window.openEditor = async function(type, id) {
+    let row = {};
+    if (id) row = type === 'heritage' ? await DB.heritageOne(id) : await DB.customOne(id);
+    const cats = await DB.categories();
+    const catOpts = cats.map(c => `<option value="${esc(c.name)}" ${c.name===row.category?'selected':''}>${esc(c.name)}</option>`).join('');
+    const isH = type === 'heritage';
+    document.getElementById('modal-root').innerHTML = `<div class="modal-mask" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-head"><h3 class="serif">${id?'编辑':'新增'}${isH?'非遗项目':'民俗条目'}</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>${isH?'项目名称':'民俗名称'} *</label><input id="f_title" value="${esc(isH?row.title:row.name)}"></div>
+          <div class="field"><label>门类/类别 *</label><select id="f_category">${catOpts}</select></div>
+          ${isH ? `<div class="field"><label>级别</label><select id="f_level">
+            ${['世界级','国家级','省级','市级','县级'].map(l=>`<option ${l===row.level?'selected':''}>${l}</option>`).join('')}</select></div>` : ''}
+          <div class="field"><label>地域</label><input id="f_region" value="${esc(row.region)}"></div>
+          <div class="field"><label>省份</label><input id="f_province" value="${esc(row.province)}"></div>
+          ${!isH ? `<div class="field"><label>时节</label><input id="f_timing" value="${esc(row.timing)}"></div>` : ''}
+          <div class="field"><label>标签（逗号分隔）</label><input id="f_tags" value="${esc(parseTags(row.tags).join(','))}"></div>
+        </div>
+        <div class="field"><label>简介</label><textarea id="f_intro">${esc(row.intro)}</textarea></div>
+        ${isH ? `
+          <div class="field"><label>历史渊源</label><textarea id="f_history">${esc(row.history)}</textarea></div>
+          <div class="field"><label>技艺特色</label><textarea id="f_technique">${esc(row.technique)}</textarea></div>
+          <div class="field"><label>传承现状</label><textarea id="f_inheritance">${esc(row.inheritance)}</textarea></div>
+          <div class="field"><label>代表人物</label><input id="f_representative" value="${esc(row.representative)}"></div>
+        ` : `
+          <div class="field"><label>节俗活动</label><textarea id="f_custom">${esc(row.custom)}</textarea></div>
+          <div class="field"><label>文化寓意</label><textarea id="f_meaning">${esc(row.meaning)}</textarea></div>
+        `}
+        <div class="form-grid">
+          <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="f_featured" style="width:auto" ${row.featured?'checked':''}> 设为精选</label></div>
+          <div class="field"><label>排序（越小越靠前）</label><input id="f_sort" type="number" value="${row.sort_order||99}"></div>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="save(${id||'null'})">保存</button></div>
+    </div></div>`;
+  };
+
+  window.closeModal = function(){ document.getElementById('modal-root').innerHTML = ''; };
+
+  window.save = async function(id) {
+    const val = x => document.getElementById(x)?.value ?? '';
+    const isH = currentTab === 'heritage';
+    const row = {
+      category: val('f_category'), region: val('f_region'), province: val('f_province'),
+      intro: val('f_intro'), tags: val('f_tags').split(/[,，]/).map(s=>s.trim()).filter(Boolean),
+      featured: document.getElementById('f_featured').checked, sort_order: Number(val('f_sort')) || 99,
+      status: 'published',
+    };
+    if (id) row.id = Number(id);
+    if (isH) {
+      Object.assign(row, { title: val('f_title'), level: val('f_level'), history: val('f_history'), technique: val('f_technique'), inheritance: val('f_inheritance'), representative: val('f_representative') });
+    } else {
+      Object.assign(row, { name: val('f_title'), timing: val('f_timing'), custom: val('f_custom'), meaning: val('f_meaning') });
+    }
+    if (!row.title && !row.name) return toast('请填写名称', true);
+    try {
+      if (isH) await DB.upsertHeritage(row); else await DB.upsertCustom(row);
+      closeModal(); await loadTable(); toast('保存成功');
+    } catch (e) { toast('保存失败：' + e.message, true); }
+  };
+
+  window.remove = async function(type, id) {
+    if (!confirm('确定删除这条记录吗？此操作不可撤销。')) return;
+    try {
+      if (type === 'heritage') await DB.deleteHeritage(id); else await DB.deleteCustom(id);
+      await loadTable(); toast('已删除');
+    } catch (e) { toast('删除失败：' + e.message, true); }
+  };
+
+  // ---------- 启动：恢复会话 ----------
+  (async function(){
+    try {
+      const { data, error } = await cloud.auth.getSession();
+      if (!error && data) { session = data; adminView(); }
+      else loginView();
+    } catch { loginView(); }
+  })();
+</script>
+</body>
+</html>

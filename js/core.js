@@ -1,0 +1,199 @@
+/* ============================================================
+   核心层：云服务初始化 + 数据访问 + 公共 UI 组件
+   ============================================================ */
+
+// ---------- 云服务配置（来自 publicConfig，可安全写入前端） ----------
+const CLOUD_CONFIG = {
+  endpoint: 'https://heritage-atlas-90444.app.workbuddy.host',
+  oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+  publishableKey: 'wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln',
+};
+
+// 初始化单一客户端（所有模块共用）
+const cloud = WorkBuddyCloud.createWorkBuddyCloud({
+  endpoint: CLOUD_CONFIG.endpoint,
+  oauthRelayBaseUrl: CLOUD_CONFIG.oauthRelayBaseUrl,
+  publishableKey: CLOUD_CONFIG.publishableKey,
+});
+
+// ---------- 数据访问封装 ----------
+function unwrap({ data, error }) {
+  if (error) throw error;
+  return data;
+}
+
+const DB = {
+  async categories() {
+    return unwrap(await cloud.database.from('categories').select('*').order('sort_order'));
+  },
+  async heritage(params = {}) {
+    let q = cloud.database.from('heritage_items').select('*').order('sort_order');
+    if (params.category) q = q.eq('category', params.category);
+    if (params.level) q = q.eq('level', params.level);
+    if (params.province) q = q.eq('province', params.province);
+    if (params.featured) q = q.eq('featured', true);
+    if (params.limit) q = q.limit(params.limit);
+    return unwrap(await q);
+  },
+  async heritageOne(id) {
+    return unwrap(await cloud.database.from('heritage_items').select('*').eq('id', id).maybeSingle());
+  },
+  async customs(params = {}) {
+    let q = cloud.database.from('folk_customs').select('*').order('sort_order');
+    if (params.category) q = q.eq('category', params.category);
+    if (params.featured) q = q.eq('featured', true);
+    if (params.limit) q = q.limit(params.limit);
+    return unwrap(await q);
+  },
+  async customOne(id) {
+    return unwrap(await cloud.database.from('folk_customs').select('*').eq('id', id).maybeSingle());
+  },
+  // 后台管理写操作（需登录）
+  async upsertHeritage(row) {
+    const payload = { ...row, updated_at: new Date().toISOString() };
+    if (payload.id) {
+      return unwrap(await cloud.database.from('heritage_items').update(payload).eq('id', payload.id).select());
+    }
+    delete payload.id;
+    return unwrap(await cloud.database.from('heritage_items').insert(payload).select());
+  },
+  async deleteHeritage(id) {
+    return unwrap(await cloud.database.from('heritage_items').delete().eq('id', id).select());
+  },
+  async upsertCustom(row) {
+    const payload = { ...row, updated_at: new Date().toISOString() };
+    if (payload.id) {
+      return unwrap(await cloud.database.from('folk_customs').update(payload).eq('id', payload.id).select());
+    }
+    delete payload.id;
+    return unwrap(await cloud.database.from('folk_customs').insert(payload).select());
+  },
+  async deleteCustom(id) {
+    return unwrap(await cloud.database.from('folk_customs').delete().eq('id', id).select());
+  },
+};
+
+// ---------- 分类 -> 配色/图标 映射 ----------
+const CAT_STYLE = {
+  '民间文学': { cls: 'ink', ico: '文', glyph: '文' },
+  '传统音乐': { cls: 'blue', ico: '乐', glyph: '樂' },
+  '传统舞蹈': { cls: 'plum', ico: '舞', glyph: '舞' },
+  '传统戏剧': { cls: 'cinnabar', ico: '戏', glyph: '戲' },
+  '曲艺':     { cls: 'gold', ico: '曲', glyph: '曲' },
+  '传统体育游艺与杂技': { cls: 'jade', ico: '武', glyph: '武' },
+  '传统美术': { cls: 'plum', ico: '美', glyph: '美' },
+  '传统技艺': { cls: 'gold', ico: '艺', glyph: '藝' },
+  '传统医药': { cls: 'jade', ico: '医', glyph: '醫' },
+  '民俗':     { cls: 'cinnabar', ico: '俗', glyph: '俗' },
+  '饮食文化': { cls: 'gold', ico: '食', glyph: '食' },
+  '节庆':     { cls: 'cinnabar', ico: '节', glyph: '節' },
+  '游艺':     { cls: 'plum', ico: '游', glyph: '遊' },
+  '礼仪':     { cls: 'blue', ico: '礼', glyph: '禮' },
+  '生活':     { cls: 'jade', ico: '居', glyph: '居' },
+};
+function styleOf(cat) {
+  return CAT_STYLE[cat] || { cls: 'ink', ico: '华', glyph: '華' };
+}
+
+// ---------- 公共 UI 组件 ----------
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function parseTags(tags) {
+  if (Array.isArray(tags)) return tags;
+  if (typeof tags === 'string') {
+    try { const a = JSON.parse(tags); return Array.isArray(a) ? a : []; } catch { return []; }
+  }
+  return [];
+}
+function coverHTML(item, catField = 'category', titleField = 'title') {
+  const cat = item[catField] || '民俗';
+  const st = styleOf(cat);
+  const title = item[titleField] || item.name || '';
+  return `<div class="cover ${st.cls}">
+    <span class="cover-zh">${esc(st.glyph)}</span>
+    <span class="cover-mark">${esc(st.ico)}</span>
+    <span class="cover-cat">${esc(cat)}</span>
+  </div>`;
+}
+function heritageCard(item) {
+  const tags = parseTags(item.tags).slice(0, 3);
+  return `<article class="card" onclick="location.href='detail.html?type=heritage&id=${item.id}'">
+    ${coverHTML(item, 'category', 'title')}
+    <div class="card-body">
+      <div class="card-meta"><span class="level-tag">${esc(item.level)}</span><span class="dot"></span><span>${esc(item.province || item.region)}</span></div>
+      <h3 class="card-title">${esc(item.title)}</h3>
+      <p class="card-intro">${esc(item.intro)}</p>
+      <div class="card-foot">
+        <div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <span class="more">详情</span>
+      </div>
+    </div>
+  </article>`;
+}
+function customCard(item) {
+  const tags = parseTags(item.tags).slice(0, 3);
+  return `<article class="card" onclick="location.href='detail.html?type=custom&id=${item.id}'">
+    ${coverHTML(item, 'category', 'name')}
+    <div class="card-body">
+      <div class="card-meta"><span class="level-tag">${esc(item.category)}</span><span class="dot"></span><span>${esc(item.timing || item.region)}</span></div>
+      <h3 class="card-title">${esc(item.name)}</h3>
+      <p class="card-intro">${esc(item.intro)}</p>
+      <div class="card-foot">
+        <div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <span class="more">详情</span>
+      </div>
+    </div>
+  </article>`;
+}
+
+function toast(msg, isErr = false) {
+  let t = document.querySelector('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = 'toast'; }, 2600);
+}
+
+// ---------- 导航 / 页脚渲染 ----------
+function renderChrome(active) {
+  const nav = document.getElementById('site-nav');
+  const foot = document.getElementById('site-foot');
+  const links = [
+    ['index.html', '首页', 'home'],
+    ['heritage.html', '非遗名录', 'heritage'],
+    ['customs.html', '民俗图谱', 'customs'],
+    ['data.html', '数据看板', 'data'],
+  ];
+  if (nav) {
+    nav.innerHTML = `
+      <a class="brand" href="index.html">
+        <span class="seal">华韵</span>
+        <span class="brand-txt"><strong>华韵非遗</strong><small>Heritage Atlas</small></span>
+      </a>
+      <button class="menu-toggle" onclick="document.getElementById('nav-links').classList.toggle('open')">☰</button>
+      <div class="nav-links" id="nav-links">
+        ${links.map(([href, label, key]) => `<a href="${href}" class="${active === key ? 'active' : ''}">${label}</a>`).join('')}
+        <a href="admin.html" class="nav-cta">管理后台</a>
+      </div>`;
+  }
+  if (foot) {
+    foot.innerHTML = `
+      <div class="wrap">
+        <div class="footer-grid">
+          <div>
+            <h4 class="serif">关于华韵</h4>
+            <p>华韵非遗数字馆，致力于以数字化手段记录、整理与传播中华优秀传统文化，让千年技艺与民俗在数字时代焕发新生。</p>
+            <div class="footer-seal"><span class="seal" style="width:32px;height:32px;font-size:14px">华韵</span><span style="font-size:12px;color:var(--ink-3)">传承 · 记录 · 传播</span></div>
+          </div>
+          <div><h4 class="serif">快速导航</h4><ul class="footer-list">
+            <li><a href="heritage.html">非遗名录</a></li><li><a href="customs.html">民俗图谱</a></li>
+            <li><a href="data.html">数据看板</a></li><li><a href="admin.html">管理后台</a></li>
+          </ul></div>
+          <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
+        </div>
+        <div class="footer-bottom"><span>© 2026 华韵非遗数字馆 · 用数字守护文化根脉</span><span>数据存于云端 · 实时同步</span></div>
+      </div>`;
+  }
+}
