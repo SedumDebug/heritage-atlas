@@ -67,6 +67,13 @@ heritage-platform/
 
 > 说明：本项目不使用本地数据库文件，非遗与民俗数据存于 WorkBuddy 云数据库；`js/core.js` 中的 `publicConfig` 为可公开的客户端配置（endpoint / publishableKey），不含任何密钥。后续改动直接 `git add` → `git commit` → `git push` 即可。
 
+### 提交记录自动同步
+
+本仓库安装了 `post-commit` hook：每次 `git commit` 后，`scripts/sync_readme.py` 会自动把该提交（hash / 说明 / 变更统计）追加到上表，并生成一个带 `[skip-sync]` 标记的同步提交。同步提交本身不会被再次记录，不会递归。
+
+- 换机器或重新 clone 后，运行一次 `bash scripts/install-hooks.sh` 即可启用自动同步。
+- 同步提交只改动 `README.md`，不影响功能代码。
+
 ## 数据来源与说明
 
 平台数据来源于公开非遗名录资料整理，仅供文化学习与传播使用。
