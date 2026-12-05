@@ -50,7 +50,9 @@ heritage-platform/
 ├── data.html         数据看板
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
-└── js/core.js        云服务初始化 / 数据访问层 / 公共组件
+├── js/core.js        云服务初始化 / 数据访问层 / 公共组件
+├── scripts/          README 提交记录自动同步 hook
+└── docs/             后台问题排查与修复记录
 ```
 
 ## Git 仓库与提交记录
