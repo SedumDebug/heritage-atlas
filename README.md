@@ -71,6 +71,7 @@ heritage-platform/
 | `c76b6e3` | feat: 后台登录态改由服务端RPC校验，防伪造会话 | 2 files changed, 10 insertions(+), 1 deletion(-) |
 | `169519f` | fix: 后台编辑保存失败 - 更新时剔除自增主键id | 1 file changed, 10 insertions(+), 8 deletions(-) |
 | `7866623` | fix: 删除确认改用自定义弹窗，兼容内嵌预览面板 | 1 file changed, 18 insertions(+), 3 deletions(-) |
+| `edcf361` | docs: 整理后台问题排查与修复记录 | 2 files changed, 179 insertions(+), 1 deletion(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
