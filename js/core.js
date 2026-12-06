@@ -79,6 +79,27 @@ const DB = {
     if (error) return false;
     return data === true;
   },
+  // 服务端判定当前用户角色：guest(未登录) / user(普通用户) / admin(管理员)
+  // 白名单硬编码在服务端的 user_role() 中，前端无法伪造
+  async userRole() {
+    const { data, error } = await cloud.database.rpc('user_role');
+    if (error) return 'guest';
+    return data || 'guest';
+  },
+};
+
+// ---------- 会话工具 ----------
+const Session = {
+  async current() {
+    try {
+      const { data, error } = await cloud.auth.getSession();
+      if (error || !data) return null;
+      return data;
+    } catch { return null; }
+  },
+  async signOut() {
+    try { await cloud.auth.signOut(); } catch {}
+  },
 };
 
 // ---------- 分类 -> 配色/图标 映射 ----------
@@ -165,6 +186,31 @@ function toast(msg, isErr = false) {
 }
 
 // ---------- 导航 / 页脚渲染 ----------
+// 角色由服务端 RPC 判定，前端只负责按角色显示对应入口：
+//   guest/user → 无「管理后台」入口；admin → 显示
+let _roleCache = null; // 'guest' | 'user' | 'admin'
+async function resolveRole() {
+  if (_roleCache) return _roleCache;
+  const role = await DB.userRole();
+  _roleCache = role;
+  return role;
+}
+
+function navAccountHTML(role, session) {
+  const email = session?.user?.email || '';
+  const name = email ? email.split('@')[0] : '';
+  if (role === 'admin') {
+    return `<a href="admin.html" class="nav-cta">管理后台</a>
+      <span class="nav-user" title="${esc(email)}">${esc(name)}</span>
+      <button class="nav-logout" onclick="chromeLogout()" title="退出登录">退出</button>`;
+  }
+  if (role === 'user') {
+    return `<span class="nav-user" title="${esc(email)}">${esc(name)}</span>
+      <button class="nav-logout" onclick="chromeLogout()" title="退出登录">退出</button>`;
+  }
+  return `<a href="account.html" class="nav-cta">登录 / 注册</a>`;
+}
+
 function renderChrome(active) {
   const nav = document.getElementById('site-nav');
   const foot = document.getElementById('site-foot');
@@ -183,7 +229,7 @@ function renderChrome(active) {
       <button class="menu-toggle" onclick="document.getElementById('nav-links').classList.toggle('open')">☰</button>
       <div class="nav-links" id="nav-links">
         ${links.map(([href, label, key]) => `<a href="${href}" class="${active === key ? 'active' : ''}">${label}</a>`).join('')}
-        <a href="admin.html" class="nav-cta">管理后台</a>
+        <span id="nav-account"></span>
       </div>`;
   }
   if (foot) {
@@ -197,11 +243,28 @@ function renderChrome(active) {
           </div>
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="customs.html">民俗图谱</a></li>
-            <li><a href="data.html">数据看板</a></li><li><a href="admin.html">管理后台</a></li>
+            <li><a href="data.html">数据看板</a></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
         </div>
         <div class="footer-bottom"><span>© 2026 华韵非遗数字馆 · 用数字守护文化根脉</span><span>数据存于云端 · 实时同步</span></div>
       </div>`;
   }
+  // 异步按角色填充导航账户区与页脚管理入口（服务端判定，前端无法伪造）
+  (async function enrichChrome() {
+    const role = await resolveRole();
+    const session = role === 'guest' ? null : await Session.current();
+    const slot = document.getElementById('nav-account');
+    if (slot) slot.innerHTML = navAccountHTML(role, session);
+    const footAdmin = document.getElementById('foot-admin');
+    if (footAdmin && role === 'admin') footAdmin.innerHTML = '<a href="admin.html">管理后台</a>';
+    // 通知页面角色已就绪（account.html 等页面可监听）
+    document.dispatchEvent(new CustomEvent('role-ready', { detail: { role, session } }));
+  })();
 }
+
+window.chromeLogout = async function() {
+  await Session.signOut();
+  _roleCache = null;
+  location.reload();
+};

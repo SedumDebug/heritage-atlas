@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 / 注册 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<main class="account-main">
+  <div class="account-card">
+    <div class="seal">华韵</div>
+    <h1 class="serif account-title">欢迎来到华韵</h1>
+    <p class="account-sub">登录或注册账号，成为平台用户</p>
+
+    <div id="account-box">
+      <div class="field"><label>电子邮箱</label><input id="email" type="email" placeholder="请输入邮箱" autocomplete="email"></div>
+      <div class="field"><label>验证码</label>
+        <div class="code-row"><input id="code" placeholder="收到的6位验证码"><button class="btn btn-ghost btn-sm" id="sendBtn" onclick="sendCode()">获取验证码</button></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="doLogin()">登录 / 注册</button>
+      <p class="account-tip">首次使用该邮箱将自动创建账号，无需单独注册。</p>
+    </div>
+
+    <div id="account-done" style="display:none;text-align:center">
+      <div class="account-ok">✓</div>
+      <h2 class="serif" style="font-size:22px;margin:16px 0 8px">登录成功</h2>
+      <p id="done-info" style="font-size:14px;color:var(--ink-3);line-height:1.8"></p>
+      <div style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <a href="index.html" class="btn btn-primary">返回首页</a>
+        <button class="btn btn-ghost" onclick="chromeLogout()">退出登录</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  let pending = null;
+
+  window.sendCode = async function() {
+    const email = document.getElementById('email').value.trim();
+    if (!email) return toast('请先输入邮箱', true);
+    const btn = document.getElementById('sendBtn');
+    const sent = await cloud.auth.sendOtp({ email });
+    if (sent.error) return toast(sent.error.message, true);
+    pending = { email, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
+    btn.textContent = '已发送'; btn.disabled = true;
+    toast('验证码已发送，请查收邮件');
+  };
+
+  window.doLogin = async function() {
+    const email = document.getElementById('email').value.trim();
+    const code = document.getElementById('code').value.trim();
+    if (!pending || pending.email !== email) return toast('请先获取验证码', true);
+    if (!code) return toast('请输入验证码', true);
+    const done = await cloud.auth.verifyOtp({
+      email: pending.email, verificationId: pending.verificationId,
+      isExistingUser: pending.isExistingUser, token: code,
+    });
+    if (done.error) return toast(done.error.message, true);
+    // 角色由服务端判定，登录成功后刷新角色缓存
+    _roleCache = null;
+    const role = await resolveRole();
+    document.getElementById('account-box').style.display = 'none';
+    document.getElementById('account-done').style.display = 'block';
+    document.getElementById('done-info').innerHTML =
+      `当前账号：<strong>${esc(email)}</strong><br>身份：${role === 'admin' ? '管理员' : '平台用户'}` +
+      (role === 'admin' ? '<br>你拥有管理后台访问权限，可在导航栏进入。' : '<br>你已可以使用平台全部浏览功能。');
+    toast('登录成功');
+  };
+</script>
+</body>
+</html>

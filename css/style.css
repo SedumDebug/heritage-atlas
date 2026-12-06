@@ -76,6 +76,16 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   font-size:13px;transition:.22s;
 }
 .nav-cta:hover{background:var(--cinnabar);color:#fff}
+.nav-user{
+  font-size:13px;color:var(--ink-2);padding:6px 10px;margin-left:4px;
+  max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border-left:1px solid var(--line);
+}
+.nav-logout{
+  background:none;border:0;font-size:12px;color:var(--ink-3);cursor:pointer;
+  padding:6px 8px;transition:.22s;
+}
+.nav-logout:hover{color:var(--cinnabar)}
 .menu-toggle{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
 
 /* ---------- 页脚 ---------- */
@@ -309,6 +319,15 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .code-row input{flex:1}
 .code-row button{white-space:nowrap}
 
+/* 登录 / 注册页 */
+.account-main{min-height:calc(100vh - 72px);display:grid;place-items:center;padding:60px 20px}
+.account-card{width:100%;max-width:440px;background:#fbf8f1;border:1px solid var(--line);border-radius:var(--radius);padding:46px 42px;box-shadow:var(--shadow)}
+.account-card .seal{margin:0 auto 22px;width:54px;height:54px;font-size:27px}
+.account-title{font-size:27px;text-align:center;letter-spacing:3px;margin-bottom:8px}
+.account-sub{text-align:center;color:var(--ink-3);font-size:13px;margin-bottom:32px}
+.account-tip{text-align:center;font-size:12px;color:var(--ink-3);margin-top:18px;line-height:1.7}
+.account-ok{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--jade);color:#fff;font-size:32px;display:grid;place-items:center}
+
 /* 弹窗 */
 .modal-mask{position:fixed;inset:0;background:rgba(33,29,26,.5);backdrop-filter:blur(3px);z-index:100;display:grid;place-items:center;padding:20px}
 .modal{background:var(--paper);border-radius:var(--radius);width:100%;max-width:620px;max-height:88vh;overflow:auto;box-shadow:var(--shadow)}
@@ -355,7 +374,9 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   .nav-links{display:none;position:absolute;top:72px;left:0;right:0;background:var(--paper);flex-direction:column;padding:16px 24px;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
   .nav-links.open{display:flex}
   .menu-toggle{display:block;margin-left:auto}
-  .nav-cta{display:none}
+  .nav-cta{display:inline-block;text-align:center}
+  #nav-account{display:flex;align-items:center;gap:6px;width:100%;margin-top:8px}
+  .nav-user{border-left:0;margin-left:0}
   .wrap{padding:0 18px}
   .nav-inner{padding:0 18px}
   .grid{grid-template-columns:1fr}
