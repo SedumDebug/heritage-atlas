@@ -48,11 +48,12 @@ heritage-platform/
 ├── customs.html      民俗图谱
 ├── detail.html       详情页
 ├── data.html         数据看板
+├── account.html      登录 / 注册
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
-├── js/core.js        云服务初始化 / 数据访问层 / 公共组件
+├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定
 ├── scripts/          README 提交记录自动同步 hook
-└── docs/             后台问题排查与修复记录
+└── docs/             后台问题排查与修复记录、用户角色与导航权限说明
 ```
 
 ## Git 仓库与提交记录
