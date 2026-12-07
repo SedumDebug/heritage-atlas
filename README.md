@@ -75,6 +75,7 @@ heritage-platform/
 | `edcf361` | docs: 整理后台问题排查与修复记录 | 2 files changed, 179 insertions(+), 1 deletion(-) |
 | `079ba81` | feat: 新增用户注册登录与角色分层，导航按角色显示管理后台入口 | 3 files changed, 169 insertions(+), 3 deletions(-) |
 | `838fc1a` | docs: 整理用户角色与导航权限说明 | 2 files changed, 153 insertions(+), 2 deletions(-) |
+| `7bb45bc` | docs: 新增导航状态对照表图（SVG+PNG） | 3 files changed, 154 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
