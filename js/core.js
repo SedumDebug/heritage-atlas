@@ -96,17 +96,19 @@ const DB = {
     if (error) return false;
     return !!data;
   },
+  // 写入/删除走服务端 RPC：邮箱由 auth.email() 从签名 token 注入，
+  // 前端无法伪造，也不依赖 getSession() 返回的用户结构（SDK 的 user 不含 email）
   async addFavorite(itemType, itemId) {
-    const session = await Session.current();
-    const email = session?.user?.email;
-    if (!email) throw new Error('请先登录');
-    return unwrap(await cloud.database.from('favorites').insert({
-      user_email: email, item_type: itemType, item_id: Number(itemId),
-    }).select());
+    const { error } = await cloud.database.rpc('favorite_add', {
+      p_item_type: itemType, p_item_id: Number(itemId),
+    });
+    if (error) throw error;
   },
   async removeFavorite(itemType, itemId) {
-    return unwrap(await cloud.database.from('favorites')
-      .delete().eq('item_type', itemType).eq('item_id', itemId).select());
+    const { error } = await cloud.database.rpc('favorite_remove', {
+      p_item_type: itemType, p_item_id: Number(itemId),
+    });
+    if (error) throw error;
   },
 };
 
