@@ -110,6 +110,12 @@ const DB = {
     });
     if (error) throw error;
   },
+  // 服务端返回当前登录邮箱（getSession().user 不含 email）
+  async currentEmail() {
+    const { data, error } = await cloud.database.rpc('current_email');
+    if (error) return '';
+    return data || '';
+  },
 };
 
 // ---------- 会话工具 ----------
@@ -220,8 +226,8 @@ async function resolveRole() {
   return role;
 }
 
-function navAccountHTML(role, session) {
-  const email = session?.user?.email || '';
+function navAccountHTML(role, email) {
+  email = email || '';
   const name = email ? email.split('@')[0] : '';
   const favLink = `<a href="favorites.html" title="我的收藏">♡ 收藏</a>`;
   if (role === 'admin') {
@@ -282,15 +288,15 @@ function renderChrome(active) {
   // 异步按角色填充导航账户区与页脚管理入口（服务端判定，前端无法伪造）
   (async function enrichChrome() {
     const role = await resolveRole();
-    const session = role === 'guest' ? null : await Session.current();
+    const email = role === 'guest' ? '' : await DB.currentEmail();
     const slot = document.getElementById('nav-account');
-    if (slot) slot.innerHTML = navAccountHTML(role, session);
+    if (slot) slot.innerHTML = navAccountHTML(role, email);
     const footFav = document.getElementById('foot-fav');
     if (footFav && role !== 'guest') footFav.innerHTML = '<a href="favorites.html">我的收藏</a>';
     const footAdmin = document.getElementById('foot-admin');
     if (footAdmin && role === 'admin') footAdmin.innerHTML = '<a href="admin.html">管理后台</a>';
     // 通知页面角色已就绪（account.html 等页面可监听）
-    document.dispatchEvent(new CustomEvent('role-ready', { detail: { role, session } }));
+    document.dispatchEvent(new CustomEvent('role-ready', { detail: { role, email } }));
   })();
 }
 
