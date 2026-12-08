@@ -18,10 +18,25 @@
     <p class="sec-desc">收录各级非物质文化遗产项目，按门类、级别与地域检索，探寻每一项技艺背后的故事。</p>
   </div>
 
-  <div class="toolbar">
-    <div class="filters" id="filters"><button class="filter-btn active" data-cat="">全部门类</button></div>
-    <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索名称、地域或传承人…"></div>
+  <div class="filter-panel">
+    <div class="filter-row">
+      <span class="filter-label">门类</span>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">级别</span>
+      <div class="filters" id="level-filters"></div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">地域</span>
+      <div class="filters" id="province-filters"></div>
+    </div>
+    <div class="filter-row filter-bottom">
+      <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索名称、地域或传承人…"></div>
+      <div class="active-filters" id="active-filters"></div>
+    </div>
   </div>
+
   <div class="result-count" id="result-count"></div>
   <div class="grid" id="grid"><div class="loading">正在加载非遗名录</div></div>
 </div>
@@ -32,40 +47,96 @@
 <script src="js/core.js"></script>
 <script>
   renderChrome('heritage');
-  let all = [], cats = [], activeCat = '', keyword = '';
+  let all = [], cats = [], state = { cat:'', level:'', province:'', q:'' };
+  const LEVEL_ORDER = ['世界级','国家级','省级','市级','县级'];
+  const provOf = x => x.province || x.region || '未标注';
+
+  function bindFilterRow(elId, key, allLabel, options) {
+    const el = document.getElementById(elId);
+    el.innerHTML = `<button class="filter-btn ${state[key] ? '' : 'active'}" data-val="">${allLabel}</button>` +
+      options.map(o => `<button class="filter-btn ${state[key] === o.value ? 'active' : ''}" data-val="${esc(o.value)}">${esc(o.label)}${o.count != null ? `<span class="cnt">${o.count}</span>` : ''}</button>`).join('');
+    el.onclick = e => {
+      const b = e.target.closest('.filter-btn'); if (!b) return;
+      state[key] = b.dataset.val;
+      el.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x === b));
+      applyFilters();
+    };
+  }
+
+  function initFilterUI() {
+    bindFilterRow('filters', 'cat', '全部门类', cats.map(c => ({ value: c.name, label: c.name })));
+
+    const levelCounts = {};
+    all.forEach(x => { const l = x.level || '未分级'; levelCounts[l] = (levelCounts[l] || 0) + 1; });
+    const levels = Object.keys(levelCounts).sort((a, b) => {
+      const ia = LEVEL_ORDER.indexOf(a), ib = LEVEL_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    bindFilterRow('level-filters', 'level', '全部级别',
+      levels.map(l => ({ value: l, label: l, count: levelCounts[l] })));
+
+    const provCounts = {};
+    all.forEach(x => { const p = provOf(x); provCounts[p] = (provCounts[p] || 0) + 1; });
+    const provinces = Object.keys(provCounts).sort((a, b) => provCounts[b] - provCounts[a] || a.localeCompare(b, 'zh'));
+    bindFilterRow('province-filters', 'province', '全部地域',
+      provinces.map(p => ({ value: p, label: p, count: provCounts[p] })));
+  }
 
   function applyFilters() {
-    let list = all;
-    if (activeCat) list = list.filter(x => x.category === activeCat);
-    if (keyword) {
-      const k = keyword.toLowerCase();
-      list = list.filter(x => [x.title, x.province, x.region, x.representative, x.intro]
-        .some(v => String(v || '').toLowerCase().includes(k)));
-    }
+    const q = state.q.toLowerCase();
+    const list = all.filter(x =>
+      (!state.cat || x.category === state.cat) &&
+      (!state.level || x.level === state.level) &&
+      (!state.province || provOf(x) === state.province) &&
+      (!q || [x.title, x.province, x.region, x.representative, x.intro]
+        .some(v => String(v || '').toLowerCase().includes(q)))
+    );
     document.getElementById('result-count').textContent = `共 ${list.length} 项非遗项目`;
     document.getElementById('grid').innerHTML = list.length
       ? list.map(heritageCard).join('')
-      : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到匹配项目</div><p>试试其他关键词或门类</p></div>';
+      : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到匹配项目</div><p>试试调整筛选条件或关键词</p></div>';
+    renderActive();
+    syncURL();
+  }
+
+  function renderActive() {
+    const labels = { cat:'门类', level:'级别', province:'地域', q:'关键词' };
+    const chips = ['cat','level','province','q']
+      .filter(k => state[k])
+      .map(k => `<button class="filter-chip" data-key="${k}">${labels[k]}：${esc(state[k])} <span>×</span></button>`);
+    const box = document.getElementById('active-filters');
+    box.innerHTML = chips.length
+      ? chips.join('') + '<button class="clear-all" id="clear-all">清除全部</button>'
+      : '<span class="filter-hint">点击条件即可缩小范围 · 结果可分享链接</span>';
+    box.onclick = e => {
+      if (e.target.closest('#clear-all')) {
+        state = { cat:'', level:'', province:'', q:'' };
+        document.getElementById('search').value = '';
+        initFilterUI(); applyFilters(); return;
+      }
+      const chip = e.target.closest('.filter-chip'); if (!chip) return;
+      state[chip.dataset.key] = '';
+      if (chip.dataset.key === 'q') document.getElementById('search').value = '';
+      initFilterUI(); applyFilters();
+    };
+  }
+
+  function syncURL() {
+    const p = new URLSearchParams();
+    ['cat','level','province','q'].forEach(k => { if (state[k]) p.set(k, state[k]); });
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
   }
 
   (async function(){
     try {
       [all, cats] = await Promise.all([DB.heritage(), DB.categories()]);
-      document.getElementById('filters').innerHTML =
-        '<button class="filter-btn active" data-cat="">全部门类</button>' +
-        cats.map(c => `<button class="filter-btn" data-cat="${esc(c.name)}">${esc(c.name)}</button>`).join('');
-      document.getElementById('filters').addEventListener('click', e => {
-        const b = e.target.closest('.filter-btn'); if (!b) return;
-        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active'); activeCat = b.dataset.cat; applyFilters();
+      const p = new URLSearchParams(location.search);
+      ['cat','level','province','q'].forEach(k => { const v = p.get(k); if (v) state[k] = v; });
+      document.getElementById('search').value = state.q;
+      initFilterUI();
+      document.getElementById('search').addEventListener('input', e => {
+        state.q = e.target.value.trim(); applyFilters();
       });
-      document.getElementById('search').addEventListener('input', e => { keyword = e.target.value.trim(); applyFilters(); });
-      const preset = new URLSearchParams(location.search).get('cat');
-      if (preset) {
-        activeCat = preset;
-        const btn = document.querySelector(`.filter-btn[data-cat="${CSS.escape(preset)}"]`);
-        if (btn) { document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active')); btn.classList.add('active'); }
-      }
       applyFilters();
     } catch (e) {
       document.getElementById('grid').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';

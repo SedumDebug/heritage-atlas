@@ -358,6 +358,34 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .bar-track{height:8px;background:rgba(33,29,26,.07);border-radius:4px;overflow:hidden}
 .bar-fill{height:100%;background:linear-gradient(90deg,var(--cinnabar),var(--gold));border-radius:4px;transition:width .6s ease}
 
+/* ---------- 多维筛选面板 ---------- */
+.filter-panel{background:#fbf8f1;border:1px solid var(--line);border-radius:var(--radius);padding:16px 22px;margin-bottom:22px}
+.filter-row{display:flex;align-items:flex-start;gap:16px;padding:11px 0;border-bottom:1px solid var(--line-2)}
+.filter-row:last-child{border-bottom:0}
+.filter-label{flex:0 0 42px;font-size:12px;color:var(--ink-3);letter-spacing:2px;padding-top:8px;font-weight:600}
+.filter-btn .cnt{display:inline-block;margin-left:6px;font-size:10px;color:var(--gold);font-weight:600}
+.filter-btn.active .cnt{color:rgba(255,255,255,.7)}
+.filter-bottom{align-items:center;flex-wrap:wrap;gap:16px;padding-top:16px}
+.filter-bottom .search-box{flex:0 0 260px}
+.active-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
+.filter-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(168,50,50,.3);background:rgba(168,50,50,.06);color:var(--cinnabar);padding:5px 11px;border-radius:2px;font-size:12px;cursor:pointer;transition:.2s}
+.filter-chip:hover{background:rgba(168,50,50,.13)}
+.filter-chip span{font-size:14px;line-height:1;opacity:.7}
+.clear-all{background:none;border:0;color:var(--ink-3);font-size:12px;cursor:pointer;text-decoration:underline;padding:5px}
+.clear-all:hover{color:var(--cinnabar)}
+.filter-hint{font-size:12px;color:var(--ink-3)}
+
+/* ---------- 地域热力分布 ---------- */
+.heat-tip{font-size:12px;color:var(--ink-3);text-align:center;margin:-6px 0 18px;line-height:1.6}
+.region-heatmap{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.heat-cell{min-width:86px;padding:12px 12px 10px;border-radius:var(--radius);border:1px solid var(--line);text-align:center;display:flex;flex-direction:column;gap:3px;transition:transform .22s,box-shadow .22s}
+.heat-cell:hover{transform:translateY(-4px);box-shadow:var(--shadow-sm);text-decoration:none}
+.heat-name{font-size:16px;letter-spacing:1px;line-height:1.3}
+.heat-num{font-size:11px;opacity:.78}
+.heat-1{background:rgba(168,50,50,.08);color:var(--ink)}
+.heat-2{background:rgba(168,50,50,.42);color:#fdf6e8;border-color:rgba(168,50,50,.3)}
+.heat-3{background:var(--cinnabar);color:#fdf6e8;border-color:var(--cinnabar)}
+
 /* 响应式 */
 @media(max-width:980px){
   .hero-inner{grid-template-columns:1fr;gap:30px;padding:72px 24px 96px}
@@ -387,5 +415,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   .stat-grid{grid-template-columns:1fr 1fr}
   .footer-grid{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr}
+  .filter-row{flex-direction:column;gap:6px}
+  .filter-label{padding-top:0;flex:auto}
+  .filter-bottom .search-box{flex:1 1 100%}
+  .heat-cell{min-width:74px;padding:10px 8px}
+  .heat-name{font-size:14px}
   .detail-hero h1{font-size:38px}
 }

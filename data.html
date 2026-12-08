@@ -26,8 +26,9 @@
       <div id="cat-bars"></div>
     </div>
     <div class="info-box">
-      <h4 class="serif">地域分布 TOP</h4>
-      <div id="region-bars"></div>
+      <h4 class="serif">地域热力分布</h4>
+      <p class="heat-tip">颜色越深项目越多 · 点击省份查看该地非遗 →</p>
+      <div class="region-heatmap" id="region-heatmap"></div>
     </div>
   </div>
 
@@ -53,14 +54,22 @@
     try {
       const [heritage, customs, cats] = await Promise.all([DB.heritage(), DB.customs(), DB.categories()]);
       const levels = countBy(heritage,'level');
-      const world = heritage.filter(x=>x.level.includes('世界')).length;
+      const world = heritage.filter(x=>String(x.level||'').includes('世界')).length;
       document.getElementById('stat-grid').innerHTML = `
         <div class="stat-card"><div class="n serif">${heritage.length}</div><div class="l">非遗项目</div></div>
         <div class="stat-card"><div class="n serif">${customs.length}</div><div class="l">民俗条目</div></div>
         <div class="stat-card"><div class="n serif">${cats.length}</div><div class="l">文化门类</div></div>
         <div class="stat-card"><div class="n serif">${world}</div><div class="l">世界级非遗</div></div>`;
       bars(document.getElementById('cat-bars'), countBy(heritage,'category'));
-      bars(document.getElementById('region-bars'), countBy(heritage,'province').slice(0,8));
+
+      const provGroups = countBy(heritage, 'province');
+      const maxProv = Math.max(...provGroups.map(g => g[1]), 1);
+      const heatCls = n => n >= maxProv * 0.7 ? 'heat-3' : n >= 2 ? 'heat-2' : 'heat-1';
+      document.getElementById('region-heatmap').innerHTML = provGroups.map(([label, count]) =>
+        `<a class="heat-cell ${heatCls(count)}" href="heritage.html?province=${encodeURIComponent(label)}" title="查看${esc(label)}的 ${count} 项非遗">
+          <span class="heat-name serif">${esc(label)}</span><span class="heat-num">${count} 项</span>
+        </a>`).join('');
+
       bars(document.getElementById('custom-bars'), countBy(customs,'category'));
     } catch(e){ console.error(e); }
   })();
