@@ -27,6 +27,13 @@
     return value ? `<div class="info-row"><span>${label}</span><span>${esc(value)}</span></div>` : '';
   }
 
+  function representativeRow(value) {
+    if (!value || value === '无' || value === '群体传承') return infoRow('代表人物', value);
+    const names = String(value).split(/[、,，;；]/).map(s => s.trim()).filter(Boolean);
+    const links = names.map(n => `<a class="master-link" href="masters.html?name=${encodeURIComponent(n)}">${esc(n)}</a>`).join('、');
+    return `<div class="info-row"><span>代表人物</span><span>${links}</span></div>`;
+  }
+
   function renderHeritage(x) {
     const st = styleOf(x.category);
     document.title = `${x.title} · 华韵非遗数字馆`;
@@ -62,7 +69,7 @@
             ${infoRow('非遗级别', x.level)}
             ${infoRow('发源地域', x.province || x.region)}
             ${infoRow('流行地区', x.region)}
-            ${infoRow('代表人物', x.representative)}
+            ${representativeRow(x.representative)}
             ${infoRow('收录时间', x.created_at ? new Date(x.created_at).toLocaleDateString('zh-CN') : '')}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>传承人物 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">HERITAGE MASTERS</span>
+    <h1 class="sec-title serif">传承人物</h1>
+    <p class="sec-desc">一项技艺的延续，离不开一代代人的坚守。这里收录平台非遗项目记载的代表人物，循着他们的名字，读懂技艺背后的温度。</p>
+  </div>
+
+  <div class="master-toolbar">
+    <div class="search-box"><span>⌕</span><input id="master-search" placeholder="搜索人物、项目或地域…"></div>
+    <div class="master-summary" id="master-summary"></div>
+  </div>
+
+  <div class="master-grid" id="master-grid"><div class="loading" style="grid-column:1/-1">正在加载传承人物</div></div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('masters');
+
+  const NON_PERSON = new Set(['无', '群体传承', '', '不详', '未知', '暂无']);
+  const params = new URLSearchParams(location.search);
+  const focusName = params.get('name') || '';
+  let masters = [], keyword = focusName;
+
+  // 把 representative 的顿号分隔文本拆成人物，并聚合其关联项目
+  function buildMasters(heritage) {
+    const map = new Map();
+    heritage.forEach(item => {
+      const raw = String(item.representative || '').trim();
+      if (NON_PERSON.has(raw) || !raw) return;
+      const names = raw.split(/[、,，;；]/).map(s => s.trim()).filter(s => s && !NON_PERSON.has(s));
+      names.forEach(name => {
+        if (!map.has(name)) map.set(name, { name, projects: [] });
+        map.get(name).projects.push({
+          id: item.id,
+          title: item.title,
+          category: item.category,
+          level: item.level,
+          province: item.province || item.region,
+        });
+      });
+    });
+    return [...map.values()].sort((a, b) => a.projects[0].id - b.projects[0].id);
+  }
+
+  function render() {
+    const q = keyword.toLowerCase();
+    const list = masters.filter(m =>
+      !q || [m.name, ...m.projects.flatMap(p => [p.title, p.category, p.province])]
+        .some(v => String(v || '').toLowerCase().includes(q))
+    );
+    document.getElementById('master-summary').textContent = `共 ${list.length} 位人物 · 来自 ${new Set(list.flatMap(m => m.projects.map(p => p.id))).size} 项非遗`;
+    const grid = document.getElementById('master-grid');
+    grid.innerHTML = list.length ? list.map(m => {
+      const p = m.projects[0];
+      const st = styleOf(p.category);
+      const focused = focusName && m.name === focusName;
+      return `<article class="master-card ${focused ? 'focused' : ''}" onclick="location.href='detail.html?type=heritage&id=${p.id}'">
+        <div class="master-portrait ${st.cls}">
+          <span class="master-glyph serif">${esc(m.name.charAt(0))}</span>
+          <span class="master-seal serif">传</span>
+        </div>
+        <div class="master-body">
+          <div class="master-cat">${esc(p.category)}</div>
+          <h3 class="master-name serif">${esc(m.name)}</h3>
+          <div class="master-project"><span>代表项目</span><strong>${esc(p.title)}</strong></div>
+          <div class="master-foot">
+            <span class="level-tag">${esc(p.level)}</span>
+            <span class="master-dot">·</span>
+            <span>${esc(p.province || '')}</span>
+          </div>
+        </div>
+      </article>`;
+    }).join('') : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到相关人物</div><p>试试其他关键词</p></div>';
+  }
+
+  (async function(){
+    try {
+      masters = buildMasters(await DB.heritage());
+      const input = document.getElementById('master-search');
+      input.value = keyword;
+      input.addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
+      render();
+      if (focusName) {
+        const el = document.querySelector('.master-card.focused');
+        if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+      }
+    } catch (e) {
+      document.getElementById('master-grid').innerHTML = '<div class="empty" style="grid-column:1/-1">数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>

@@ -217,6 +217,7 @@ function renderChrome(active) {
   const links = [
     ['index.html', '首页', 'home'],
     ['heritage.html', '非遗名录', 'heritage'],
+    ['masters.html', '传承人物', 'masters'],
     ['customs.html', '民俗图谱', 'customs'],
     ['data.html', '数据看板', 'data'],
   ];
@@ -242,7 +243,8 @@ function renderChrome(active) {
             <div class="footer-seal"><span class="seal" style="width:32px;height:32px;font-size:14px">华韵</span><span style="font-size:12px;color:var(--ink-3)">传承 · 记录 · 传播</span></div>
           </div>
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
-            <li><a href="heritage.html">非遗名录</a></li><li><a href="customs.html">民俗图谱</a></li>
+            <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
+            <li><a href="customs.html">民俗图谱</a></li>
             <li><a href="data.html">数据看板</a></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
