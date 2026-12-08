@@ -77,6 +77,7 @@ heritage-platform/
 | `838fc1a` | docs: 整理用户角色与导航权限说明 | 2 files changed, 153 insertions(+), 2 deletions(-) |
 | `7bb45bc` | docs: 新增导航状态对照表图（SVG+PNG） | 3 files changed, 154 insertions(+) |
 | `61128a2` | 新增地域可视化与多维筛选，附导航对照表导出脚本 | 8 files changed, 348 insertions(+), 30 deletions(-) |
+| `f5540c5` | 新增传承人专区，接入导航与详情页人物链接 | 5 files changed, 265 insertions(+), 2 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
