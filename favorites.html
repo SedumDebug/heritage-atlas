@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的收藏 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">MY COLLECTION</span>
+    <h1 class="sec-title serif">我的收藏</h1>
+    <p class="sec-desc">把喜欢的非遗与民俗收进这里，随时回来翻阅。</p>
+  </div>
+  <div id="fav-root"><div class="loading">正在加载收藏</div></div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('favorites');
+
+  function renderGroup(title, cards, type) {
+    if (!cards.length) return '';
+    return `<section class="fav-group">
+      <h2 class="serif fav-group-title">${title} <span class="fav-count">${cards.length}</span></h2>
+      <div class="fav-grid">${cards.map(c => favCard(c, type)).join('')}</div>
+    </section>`;
+  }
+
+  function favCard(x, type) {
+    const catField = type === 'heritage' ? 'category' : 'category';
+    const titleField = type === 'heritage' ? 'title' : 'name';
+    const name = x[titleField] || '';
+    const detailHref = `detail.html?type=${type}&id=${x.id}`;
+    const cover = coverHTML(x, catField, titleField);
+    return `<article class="card fav-card">
+      <div class="fav-cover-wrap" onclick="location.href='${detailHref}'">${cover}</div>
+      <div class="card-body">
+        <div class="card-meta"><span class="level-tag">${esc(x[catField] || '')}</span><span class="dot"></span><span>${esc(x.province || x.region || x.timing || '')}</span></div>
+        <h3 class="card-title" onclick="location.href='${detailHref}'">${esc(name)}</h3>
+        <p class="card-intro">${esc(x.intro || '')}</p>
+        <div class="fav-card-foot">
+          <a href="${detailHref}" class="fav-detail">查看详情 →</a>
+          <button class="fav-remove" onclick="removeFav('${type}', ${x.id})" title="取消收藏">♥ 取消收藏</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  window.removeFav = async function(type, itemId) {
+    try {
+      await DB.removeFavorite(type, itemId);
+      toast('已取消收藏');
+      await loadFavorites();
+    } catch (e) {
+      toast(e.message || '操作失败', true);
+    }
+  };
+
+  async function loadFavorites() {
+    const root = document.getElementById('fav-root');
+    const role = await resolveRole();
+    if (role === 'guest') {
+      root.innerHTML = `<div class="fav-empty">
+        <div class="fav-empty-ico serif">♡</div>
+        <h2 class="serif">登录后查看收藏</h2>
+        <p>收藏功能需要登录账号，登录后即可把喜欢的非遗与民俗收进这里。</p>
+        <a href="account.html" class="btn btn-primary">去登录 / 注册</a>
+      </div>`;
+      return;
+    }
+    try {
+      const rows = await DB.favorites();
+      if (!rows.length) {
+        root.innerHTML = `<div class="fav-empty">
+          <div class="fav-empty-ico serif">♡</div>
+          <h2 class="serif">还没有收藏</h2>
+          <p>去非遗名录或民俗图谱看看，遇到喜欢的项目点一下「收藏」就能存到这里。</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <a href="heritage.html" class="btn btn-primary">逛非遗名录</a>
+            <a href="customs.html" class="btn btn-ghost">看民俗图谱</a>
+          </div>
+        </div>`;
+        return;
+      }
+      const heritageIds = rows.filter(r => r.item_type === 'heritage').map(r => Number(r.item_id));
+      const customIds = rows.filter(r => r.item_type === 'custom').map(r => Number(r.item_id));
+      const [allHeritage, allCustom] = await Promise.all([DB.heritage(), DB.customs()]);
+      const heritageCards = allHeritage.filter(x => heritageIds.includes(x.id));
+      const customCards = allCustom.filter(x => customIds.includes(x.id));
+      root.innerHTML = `
+        <div class="fav-summary">共收藏 <strong>${rows.length}</strong> 项</div>
+        ${renderGroup('非遗项目', heritageCards, 'heritage')}
+        ${renderGroup('民俗事项', customCards, 'custom')}
+        ${(!heritageCards.length && !customCards.length) ? '<div class="empty"><p>部分收藏项目可能已被删除</p></div>' : ''}`;
+    } catch (e) {
+      root.innerHTML = `<div class="empty"><p>加载收藏失败：${esc(e.message || '未知错误')}</p></div>`;
+    }
+  }
+
+  loadFavorites();
+</script>
+</body>
+</html>

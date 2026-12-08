@@ -86,6 +86,28 @@ const DB = {
     if (error) return 'guest';
     return data || 'guest';
   },
+  // ---------- 我的收藏（RLS 保证用户只能读写自己的收藏） ----------
+  async favorites() {
+    return unwrap(await cloud.database.from('favorites').select('*').order('created_at', { ascending: false }));
+  },
+  async isFavorite(itemType, itemId) {
+    const { data, error } = await cloud.database.from('favorites')
+      .select('id').eq('item_type', itemType).eq('item_id', itemId).maybeSingle();
+    if (error) return false;
+    return !!data;
+  },
+  async addFavorite(itemType, itemId) {
+    const session = await Session.current();
+    const email = session?.user?.email;
+    if (!email) throw new Error('请先登录');
+    return unwrap(await cloud.database.from('favorites').insert({
+      user_email: email, item_type: itemType, item_id: Number(itemId),
+    }).select());
+  },
+  async removeFavorite(itemType, itemId) {
+    return unwrap(await cloud.database.from('favorites')
+      .delete().eq('item_type', itemType).eq('item_id', itemId).select());
+  },
 };
 
 // ---------- 会话工具 ----------
@@ -199,13 +221,16 @@ async function resolveRole() {
 function navAccountHTML(role, session) {
   const email = session?.user?.email || '';
   const name = email ? email.split('@')[0] : '';
+  const favLink = `<a href="favorites.html" title="我的收藏">♡ 收藏</a>`;
   if (role === 'admin') {
-    return `<a href="admin.html" class="nav-cta">管理后台</a>
+    return `${favLink}
+      <a href="admin.html" class="nav-cta">管理后台</a>
       <span class="nav-user" title="${esc(email)}">${esc(name)}</span>
       <button class="nav-logout" onclick="chromeLogout()" title="退出登录">退出</button>`;
   }
   if (role === 'user') {
-    return `<span class="nav-user" title="${esc(email)}">${esc(name)}</span>
+    return `${favLink}
+      <span class="nav-user" title="${esc(email)}">${esc(name)}</span>
       <button class="nav-logout" onclick="chromeLogout()" title="退出登录">退出</button>`;
   }
   return `<a href="account.html" class="nav-cta">登录 / 注册</a>`;
@@ -245,7 +270,7 @@ function renderChrome(active) {
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
             <li><a href="customs.html">民俗图谱</a></li>
-            <li><a href="data.html">数据看板</a></li><li id="foot-admin"></li>
+            <li><a href="data.html">数据看板</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
         </div>
@@ -258,6 +283,8 @@ function renderChrome(active) {
     const session = role === 'guest' ? null : await Session.current();
     const slot = document.getElementById('nav-account');
     if (slot) slot.innerHTML = navAccountHTML(role, session);
+    const footFav = document.getElementById('foot-fav');
+    if (footFav && role !== 'guest') footFav.innerHTML = '<a href="favorites.html">我的收藏</a>';
     const footAdmin = document.getElementById('foot-admin');
     if (footAdmin && role === 'admin') footAdmin.innerHTML = '<a href="admin.html">管理后台</a>';
     // 通知页面角色已就绪（account.html 等页面可监听）

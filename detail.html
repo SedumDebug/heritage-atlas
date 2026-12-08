@@ -34,6 +34,43 @@
     return `<div class="info-row"><span>代表人物</span><span>${links}</span></div>`;
   }
 
+  // 收藏按钮：未登录引导登录，登录后按收藏状态切换
+  let _favType = type, _favId = id, _faved = false;
+  function favButtonHTML() {
+    return `<button id="favBtn" class="btn fav-btn" onclick="toggleFav()">
+      <span class="fav-ico">${_faved ? '♥' : '♡'}</span>
+      <span id="favTxt">${_faved ? '已收藏' : '收藏'}</span>
+    </button>`;
+  }
+  window.toggleFav = async function() {
+    const role = await resolveRole();
+    if (role === 'guest') {
+      toast('请先登录后再收藏', true);
+      setTimeout(() => location.href = 'account.html', 900);
+      return;
+    }
+    const btn = document.getElementById('favBtn');
+    btn.disabled = true;
+    try {
+      if (_faved) {
+        await DB.removeFavorite(_favType, _favId);
+        _faved = false;
+        toast('已取消收藏');
+      } else {
+        await DB.addFavorite(_favType, _favId);
+        _faved = true;
+        toast('已加入收藏');
+      }
+      btn.querySelector('.fav-ico').textContent = _faved ? '♥' : '♡';
+      document.getElementById('favTxt').textContent = _faved ? '已收藏' : '收藏';
+      btn.classList.toggle('faved', _faved);
+    } catch (e) {
+      toast(e.message || '操作失败，请重试', true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
   function renderHeritage(x) {
     const st = styleOf(x.category);
     document.title = `${x.title} · 华韵非遗数字馆`;
@@ -73,7 +110,8 @@
             ${infoRow('收录时间', x.created_at ? new Date(x.created_at).toLocaleDateString('zh-CN') : '')}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>
-          <div style="margin-top:20px;text-align:center">
+          <div style="margin-top:20px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            ${favButtonHTML()}
             <a href="heritage.html" class="btn btn-ghost btn-sm">← 返回名录</a>
           </div>
         </aside>
@@ -108,21 +146,35 @@
             ${infoRow('流行地域', x.region)}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>
-          <div style="margin-top:20px;text-align:center"><a href="customs.html" class="btn btn-ghost btn-sm">← 返回图谱</a></div>
+          <div style="margin-top:20px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            ${favButtonHTML()}
+            <a href="customs.html" class="btn btn-ghost btn-sm">← 返回图谱</a>
+          </div>
         </aside>
       </div>`;
   }
 
   (async function(){
     try {
+      let found = false;
       if (type === 'custom') {
         const x = await DB.customOne(id);
-        if (!x) throw new Error('not found');
-        renderCustom(x);
+        if (x) { renderCustom(x); found = true; }
       } else {
         const x = await DB.heritageOne(id);
-        if (!x) throw new Error('not found');
-        renderHeritage(x);
+        if (x) { renderHeritage(x); found = true; }
+      }
+      if (!found) throw new Error('not found');
+      // 登录用户查询是否已收藏（RLS 只返回本人记录）
+      const role = await resolveRole();
+      if (role !== 'guest') {
+        _faved = await DB.isFavorite(type, id);
+        const btn = document.getElementById('favBtn');
+        if (btn) {
+          btn.querySelector('.fav-ico').textContent = _faved ? '♥' : '♡';
+          document.getElementById('favTxt').textContent = _faved ? '已收藏' : '收藏';
+          btn.classList.toggle('faved', _faved);
+        }
       }
     } catch (e) {
       document.getElementById('detail-root').innerHTML = '<div class="empty"><div class="serif">未找到该项目</div><p>它可能已被删除，或链接有误</p></div>';

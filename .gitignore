@@ -4,3 +4,5 @@ __pycache__/
 # 系统
 .DS_Store
 Thumbs.db
+# 本地验证临时目录
+.tmp_*/
