@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>岁时节令历 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">SEASONAL CALENDAR</span>
+    <h1 class="sec-title serif">岁时节令历</h1>
+    <p class="sec-desc">一岁四时，十二个月令。从新春到腊月，循着节俗的时间脉络，看中国人如何把日子过成诗。</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters" id="filters"><button class="filter-btn active" data-season="">全年</button></div>
+    <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索节俗、时令…"></div>
+  </div>
+  <div class="result-count" id="result-count"></div>
+
+  <div class="seasonal-grid" id="calendar"><div class="loading">正在展开岁时节令</div></div>
+
+  <div class="seasonal-note">
+    <span class="seal" style="width:34px;height:34px;font-size:14px">时令</span>
+    <p>农历以月相纪时，节俗多依农历而行；公历节日则依阳历固定。图中同时收录两种历法的节俗，个别民俗因地域与民族历法不同，时令仅供参考。</p>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('seasonal');
+
+  // 十二个月令（别称 + 季节 + 时令短语）
+  const MONTHS = [
+    { m:1,  alias:'孟春', season:'春', phrase:'东风解冻，岁启新正' },
+    { m:2,  alias:'仲春', season:'春', phrase:'桃始华，万物萌动' },
+    { m:3,  alias:'季春', season:'春', phrase:'桐始华，春意将阑' },
+    { m:4,  alias:'孟夏', season:'夏', phrase:'蝼蝈鸣，春风入夏' },
+    { m:5,  alias:'仲夏', season:'夏', phrase:'鹿角解，日长至' },
+    { m:6,  alias:'季夏', season:'夏', phrase:'蝉始鸣，暑气渐盛' },
+    { m:7,  alias:'孟秋', season:'秋', phrase:'凉风至，七夕乞巧' },
+    { m:8,  alias:'仲秋', season:'秋', phrase:'鸿雁来，月满中秋' },
+    { m:9,  alias:'季秋', season:'秋', phrase:'菊有黄华，登高望远' },
+    { m:10, alias:'孟冬', season:'冬', phrase:'水始冰，秋收冬藏' },
+    { m:11, alias:'仲冬', season:'冬', phrase:'冬至一阳生' },
+    { m:12, alias:'季冬', season:'冬', phrase:'腊八粥暖，岁暮迎新' },
+  ];
+  const SEASONS = ['春','夏','秋','冬'];
+  const SEASON_CLS = { '春':'jade', '夏':'cinnabar', '秋':'gold', '冬':'blue' };
+  const CN_NUM = { '一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12,'正':1,'腊':12 };
+
+  // 从 timing 文本推断所属农历月份；识别不了返回 0（待定/常年）
+  function monthOf(timing) {
+    const s = String(timing || '');
+    // 农历/傣历 X月
+    let m = s.match(/(?:农历|傣历)?\s*([一二三四五六七八九十正腊]+)\s*月/);
+    if (m && CN_NUM[m[1]]) return CN_NUM[m[1]];
+    // 公历数字月
+    m = s.match(/(\d{1,2})\s*月/);
+    if (m) { const n = +m[1]; if (n >= 1 && n <= 12) return n; }
+    // 固定节日名 → 农历月
+    const FEST = { '春节':1,'元宵':1,'端午':5,'七夕':7,'中元':7,'中秋':8,'重阳':9,'除夕':12 };
+    for (const k in FEST) if (s.includes(k)) return FEST[k];
+    // 泛季节词
+    if (/春/.test(s)) return 2;
+    if (/夏/.test(s)) return 6;
+    if (/秋/.test(s)) return 8;
+    if (/冬/.test(s)) return 11;
+    if (/腊/.test(s)) return 12;
+    return 0;
+  }
+
+  let all = [], activeSeason = '', keyword = '';
+
+  function render() {
+    const byMonth = {};
+    MONTHS.forEach(x => byMonth[x.m] = []);
+    let pending = [];
+    all.forEach(x => {
+      if (keyword) {
+        const k = keyword.toLowerCase();
+        if (![x.name, x.timing, x.region, x.intro].some(v => String(v||'').toLowerCase().includes(k))) return;
+      }
+      const mm = monthOf(x.timing);
+      if (mm) byMonth[mm].push(x); else pending.push(x);
+    });
+
+    const shownMonths = MONTHS.filter(x => !activeSeason || x.season === activeSeason);
+    let total = 0;
+    shownMonths.forEach(x => total += byMonth[x.m].length);
+    if (!activeSeason) total += pending.length;
+    document.getElementById('result-count').textContent = `共 ${total} 项节俗${keyword ? ' · 搜索「' + esc(keyword) + '」' : ''}`;
+
+    const html = shownMonths.map(x => {
+      const items = byMonth[x.m];
+      const cls = SEASON_CLS[x.season];
+      const list = items.length
+        ? items.map(it => `<div class="mo-item" onclick="location.href='detail.html?type=custom&id=${it.id}'" title="${esc(it.timing||'')}"><span class="mo-item-name serif">${esc(it.name)}</span><span class="mo-item-time">${esc(it.timing||'')}</span></div>`).join('')
+        : '<div class="mo-empty">—</div>';
+      return `<article class="mo-card ${cls}${activeSeason && activeSeason !== x.season ? ' dim' : ''}">
+        <div class="mo-head">
+          <div class="mo-num serif">${x.m}</div>
+          <div class="mo-alias"><span class="serif">${x.alias}</span><small>${x.season} · ${x.phrase}</small></div>
+          <span class="mo-count">${items.length}</span>
+        </div>
+        <div class="mo-list">${list}</div>
+      </article>`;
+    }).join('');
+
+    let pendingHTML = '';
+    if (!activeSeason && pending.length) {
+      pendingHTML = `<section class="seasonal-pending">
+        <div class="sec-head" style="margin-bottom:16px"><span class="sec-kicker">THROUGHOUT THE YEAR</span><h2 class="sec-title serif">四时不拘</h2><p class="sec-desc">不囿于特定时日，随俗而行、融入日常的民俗。</p></div>
+        <div class="mo-list mo-list-flat">${pending.map(it => `<div class="mo-item" onclick="location.href='detail.html?type=custom&id=${it.id}'" title="${esc(it.timing||'')}"><span class="mo-item-name serif">${esc(it.name)}</span><span class="mo-item-time">${esc(it.timing||'')}</span></div>`).join('')}</div>
+      </section>`;
+    }
+    document.getElementById('calendar').innerHTML = html + pendingHTML;
+  }
+
+  (async function(){
+    try {
+      all = await DB.customs();
+      document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-season="">全年</button>' + SEASONS.map(s => `<button class="filter-btn" data-season="${s}">${s}</button>`).join('');
+      document.getElementById('filters').addEventListener('click', e => {
+        const b = e.target.closest('.filter-btn'); if(!b) return;
+        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); activeSeason = b.dataset.season; render();
+      });
+      document.getElementById('search').addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
+      render();
+    } catch(e) {
+      document.getElementById('calendar').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>

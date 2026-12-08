@@ -252,6 +252,7 @@ function renderChrome(active) {
     ['heritage.html', '非遗名录', 'heritage'],
     ['masters.html', '传承人物', 'masters'],
     ['customs.html', '民俗图谱', 'customs'],
+    ['seasonal.html', '岁时节令', 'seasonal'],
     ['data.html', '数据看板', 'data'],
   ];
   if (nav) {
@@ -277,7 +278,7 @@ function renderChrome(active) {
           </div>
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
-            <li><a href="customs.html">民俗图谱</a></li>
+            <li><a href="customs.html">民俗图谱</a></li><li><a href="seasonal.html">岁时节令</a></li>
             <li><a href="data.html">数据看板</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
