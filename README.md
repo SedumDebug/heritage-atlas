@@ -84,6 +84,7 @@ heritage-platform/
 | `401e3bd` | 新增岁时节令历：按十二个月令聚合民俗，接入导航与页脚 | 3 files changed, 182 insertions(+), 1 deletion(-) |
 | `9969a36` | 新增分享卡片：Canvas生成竖版分享图，支持下载PNG与复制文案 | 3 files changed, 294 insertions(+) |
 | `34929e3` | 新增网站favicon：朱砂印章华字图标，全页面声明 | 14 files changed, 48 insertions(+) |
+| `70530a5` | 新增全局智能搜索：跨非遗/民俗/传承人统一检索，简拼匹配与搜索建议 | 3 files changed, 359 insertions(+), 1 deletion(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
