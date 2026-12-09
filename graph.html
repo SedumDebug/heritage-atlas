@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识关系图谱 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap graph-wrap">
+  <div class="sec-head graph-head">
+    <span class="sec-kicker">KNOWLEDGE GRAPH</span>
+    <h1 class="sec-title serif">知识关系图谱</h1>
+    <p class="sec-desc">每一项非遗都不是孤岛。循着门类、地域与传承人的脉络，看见它们之间千丝万缕的关联。</p>
+  </div>
+
+  <div class="graph-toolbar">
+    <div class="graph-views" id="views">
+      <button class="graph-view active" data-view="category">按门类</button>
+      <button class="graph-view" data-view="region">按地域</button>
+      <button class="graph-view" data-view="master">按传承人</button>
+    </div>
+    <div class="graph-tools">
+      <button class="graph-tool" id="zoom-in" title="放大">＋</button>
+      <button class="graph-tool" id="zoom-out" title="缩小">－</button>
+      <button class="graph-tool" id="zoom-reset" title="复位">⟳</button>
+    </div>
+  </div>
+
+  <div class="graph-stage" id="stage">
+    <canvas id="graph-canvas"></canvas>
+    <div class="graph-loading" id="graph-loading">正在构建知识图谱…</div>
+    <div class="graph-legend" id="legend"></div>
+    <div class="graph-tip" id="tip" hidden></div>
+    <div class="graph-guide">拖动节点探索 · 滚轮缩放 · 点击节点查看详情</div>
+  </div>
+
+  <div class="graph-side">
+    <div class="graph-stat" id="graph-stat"></div>
+    <div class="graph-detail" id="graph-detail">
+      <div class="gd-empty serif">点击图中节点查看详情</div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('graph');
+
+  const canvas = document.getElementById('graph-canvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const tip = document.getElementById('tip');
+  const NON_PERSON = new Set(['无', '群体传承', '', '不详', '未知', '暂无']);
+
+  let heritage = [], cats = [];
+  let nodes = [], edges = [], groups = [];
+  let view = 'category';
+  let selected = null, hovered = null;
+  let scale = 1, offsetX = 0, offsetY = 0;
+  let W = 0, H = 0, dpr = window.devicePixelRatio || 1;
+  let raf = null, dragging = null, panning = false, lastMouse = null;
+
+  const PALETTE = ['#a83232','#2f6b5f','#b08d4f','#4a6b8a','#8a5a7a','#7a6a3a','#556b3f','#8a4a3a','#5a6b7a','#7a5a4a','#6a5a8a','#4a7a6a'];
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = r.width; H = r.height;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // ---------- 构建图数据 ----------
+  function buildGraph() {
+    nodes = []; edges = []; groups = [];
+    if (view === 'master') {
+      // 传承人视图：人物节点 + 其代表项目节点
+      const byMaster = new Map();
+      heritage.forEach(h => {
+        String(h.representative || '').split(/[、,，;；]/).map(s => s.trim()).filter(s => s && !NON_PERSON.has(s)).forEach(name => {
+          if (!byMaster.has(name)) byMaster.set(name, []);
+          byMaster.get(name).push(h);
+        });
+      });
+      byMaster.forEach((projects, name) => {
+        const mid = 'm:' + name;
+        nodes.push({ id: mid, label: name, kind: 'master', cat: projects[0].category, projects, r: 14 });
+        projects.forEach(h => {
+          const pid = 'h:' + h.id;
+          if (!nodes.find(n => n.id === pid)) nodes.push({ id: pid, label: h.title, kind: 'heritage', item: h, cat: h.category, r: 9 });
+          edges.push({ a: mid, b: pid, type: ' master' });
+        });
+      });
+    } else {
+      // 门类/地域视图：项目节点，按共同属性连边
+      const keyOf = h => view === 'category' ? (h.category || '未分类') : (h.province || h.region || '未标注');
+      const buckets = new Map();
+      heritage.forEach(h => {
+        const k = keyOf(h);
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(h);
+      });
+      groups = [...buckets.entries()].map(([name, items]) => ({ name, count: items.length }));
+      heritage.forEach(h => {
+        nodes.push({ id: 'h:' + h.id, label: h.title, kind: 'heritage', item: h, cat: h.category, group: keyOf(h), r: 9 });
+      });
+      // 同组两两连边（避免过多：组内超过 6 个时连成环+中心，控制密度）
+      buckets.forEach(items => {
+        if (items.length < 2) return;
+        if (items.length <= 6) {
+          for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+            edges.push({ a: 'h:' + items[i].id, b: 'h:' + items[j].id, type: view, group: keyOf(items[i]) });
+          }
+        } else {
+          for (let i = 0; i < items.length; i++) {
+            edges.push({ a: 'h:' + items[i].id, b: 'h:' + items[(i + 1) % items.length].id, type: view, group: keyOf(items[i]) });
+          }
+        }
+      });
+    }
+    // 初始布局：圆形分布带随机扰动
+    const cx = W / 2, cy = H / 2, rad = Math.min(W, H) * 0.32;
+    nodes.forEach((n, i) => {
+      const a = (i / nodes.length) * Math.PI * 2;
+      n.x = cx + Math.cos(a) * rad + (Math.random() - .5) * 30;
+      n.y = cy + Math.sin(a) * rad + (Math.random() - .5) * 30;
+      n.vx = 0; n.vy = 0;
+    });
+    updateLegend();
+    updateStat();
+    kick();
+  }
+
+  function updateLegend() {
+    const el = document.getElementById('legend');
+    if (view === 'master') {
+      el.innerHTML = '<span class="lg-item"><i style="background:#a83232"></i>传承人</span><span class="lg-item"><i style="background:#b08d4f"></i>非遗项目</span><span class="lg-hint">连线表示传承关系</span>';
+    } else {
+      const top = groups.slice(0, 6);
+      el.innerHTML = top.map((g, i) => `<span class="lg-item"><i style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(g.name)} <em>${g.count}</em></span>`).join('') +
+        (groups.length > 6 ? `<span class="lg-hint">等 ${groups.length} 组</span>` : '');
+    }
+  }
+
+  function updateStat() {
+    const el = document.getElementById('graph-stat');
+    const groupN = view === 'master'
+      ? nodes.filter(n => n.kind === 'master').length
+      : groups.length;
+    const label = view === 'category' ? '个门类' : view === 'region' ? '个地域' : '位传承人';
+    el.innerHTML = `<span><strong>${nodes.length}</strong> 个节点</span><span class="gs-dot">·</span><span><strong>${edges.length}</strong> 条关联</span><span class="gs-dot">·</span><span><strong>${groupN}</strong> ${label}</span>`;
+  }
+
+  // ---------- 力导向模拟 ----------
+  function groupColor(g) {
+    if (view === 'master') return '#a83232';
+    const idx = groups.findIndex(x => x.name === g);
+    return PALETTE[(idx < 0 ? 0 : idx) % PALETTE.length];
+  }
+  function nodeColor(n) {
+    if (n.kind === 'master') return '#a83232';
+    if (view === 'master') return '#b08d4f';
+    return groupColor(n.group);
+  }
+  function simulate() {
+    const cx = W / 2, cy = H / 2;
+    // 斥力
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy || 1;
+        if (d2 > 90000) continue;
+        const d = Math.sqrt(d2);
+        const f = 1400 / d2;
+        const fx = dx / d * f, fy = dy / d * f;
+        a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+      }
+    }
+    // 弹簧
+    edges.forEach(e => {
+      const a = nodes.find(n => n.id === e.a), b = nodes.find(n => n.id === e.b);
+      if (!a || !b) return;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const target = 92;
+      const f = (d - target) * 0.012;
+      const fx = dx / d * f, fy = dy / d * f;
+      a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
+    });
+    // 向心 + 阻尼 + 积分
+    nodes.forEach(n => {
+      n.vx += (cx - n.x) * 0.0016;
+      n.vy += (cy - n.y) * 0.0016;
+      n.vx *= 0.82; n.vy *= 0.82;
+      if (n !== dragging) { n.x += n.vx; n.y += n.vy; }
+      n.x = Math.max(24, Math.min(W - 24, n.x));
+      n.y = Math.max(24, Math.min(H - 24, n.y));
+    });
+  }
+
+  function connected(a, b) {
+    return edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
+  }
+  function relatedSet(id) {
+    const s = new Set([id]);
+    edges.forEach(e => { if (e.a === id) s.add(e.b); if (e.b === id) s.add(e.a); });
+    return s;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W / 2 + offsetX, H / 2 + offsetY);
+    ctx.scale(scale, scale);
+    ctx.translate(-W / 2, -H / 2);
+
+    const focus = hovered || selected;
+    const rel = focus ? relatedSet(focus.id) : null;
+
+    // 边
+    edges.forEach(e => {
+      const a = nodes.find(n => n.id === e.a), b = nodes.find(n => n.id === e.b);
+      if (!a || !b) return;
+      const active = !rel || (rel.has(a.id) && rel.has(b.id));
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = active ? (view === 'region' ? 'rgba(47,107,95,.28)' : 'rgba(120,100,70,.26)') : 'rgba(120,100,70,.06)';
+      ctx.lineWidth = active ? 1.2 : 0.8;
+      if (view === 'region') ctx.setLineDash([4, 4]); else ctx.setLineDash([]);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // 节点
+    nodes.forEach(n => {
+      const isFocus = focus && focus.id === n.id;
+      const isRel = rel && rel.has(n.id);
+      const dim = rel && !isRel;
+      const color = nodeColor(n);
+      ctx.globalAlpha = dim ? 0.25 : 1;
+      // 光晕
+      if (isFocus || isRel) {
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r + (isFocus ? 12 : 6), 0, Math.PI * 2);
+        ctx.fillStyle = isFocus ? 'rgba(168,50,50,.15)' : 'rgba(176,141,79,.12)';
+        ctx.fill();
+      }
+      // 主体
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      ctx.lineWidth = isFocus ? 3 : 1.5;
+      ctx.strokeStyle = isFocus ? '#fff' : 'rgba(255,255,255,.7)';
+      ctx.stroke();
+      // 传承人用方形标记
+      if (n.kind === 'master') {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(n.x - 3, n.y - 1, 6, 2);
+      }
+      // 标签
+      const label = n.label.length > 8 ? n.label.slice(0, 7) + '…' : n.label;
+      ctx.font = `${n.kind === 'master' ? '600 ' : ''}${n.kind === 'master' ? 14 : 12}px "Songti SC","STSong",serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = isFocus ? '#a83232' : 'rgba(33,29,26,.82)';
+      ctx.fillText(label, n.x, n.y + n.r + 5);
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
+  }
+
+  function loop() { simulate(); draw(); raf = requestAnimationFrame(loop); }
+  function kick() { if (raf) cancelAnimationFrame(raf); loop(); }
+
+  // ---------- 交互 ----------
+  function screenPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    return {
+      x: (mx - W / 2 - offsetX) / scale + W / 2,
+      y: (my - H / 2 - offsetY) / scale + H / 2,
+      rawX: mx, rawY: my
+    };
+  }
+  function nodeAt(x, y) {
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const n = nodes[i];
+      if ((n.x - x) ** 2 + (n.y - y) ** 2 <= (n.r + 6) ** 2) return n;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('mousedown', e => {
+    const p = screenPos(e);
+    const n = nodeAt(p.x, p.y);
+    if (n) { dragging = n; n.vx = 0; n.vy = 0; }
+    else { panning = true; lastMouse = { x: e.clientX, y: e.clientY }; }
+  });
+  window.addEventListener('mousemove', e => {
+    const p = screenPos(e);
+    if (dragging) {
+      dragging.x = p.x; dragging.y = p.y; dragging.vx = 0; dragging.vy = 0;
+    } else if (panning && lastMouse) {
+      offsetX += e.clientX - lastMouse.x;
+      offsetY += e.clientY - lastMouse.y;
+      lastMouse = { x: e.clientX, y: e.clientY };
+    } else {
+      const n = nodeAt(p.x, p.y);
+      if (n !== hovered) {
+        hovered = n;
+        showTip(n, p);
+        stage.style.cursor = n ? 'pointer' : 'grab';
+      } else if (n) {
+        positionTip(p);
+      }
+    }
+  });
+  window.addEventListener('mouseup', e => {
+    if (dragging) {
+      const p = screenPos(e);
+      if (Math.abs(p.x - dragging.x) < 3 && Math.abs(p.y - dragging.y) < 3) selectNode(dragging);
+      dragging = null;
+    }
+    panning = false; lastMouse = null;
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    scale = Math.max(0.5, Math.min(2.5, scale * (e.deltaY > 0 ? 0.92 : 1.08)));
+  }, { passive: false });
+
+  function showTip(n, p) {
+    if (!n) { tip.hidden = true; return; }
+    tip.hidden = false;
+    if (n.kind === 'master') {
+      tip.innerHTML = `<strong>${esc(n.label)}</strong><span>传承人 · ${n.projects.length} 项代表项目</span>`;
+    } else {
+      const h = n.item;
+      tip.innerHTML = `<strong>${esc(h.title)}</strong><span>${esc(h.category)} · ${esc(h.province || h.region || '')}</span>`;
+    }
+    positionTip(p);
+  }
+  function positionTip(p) {
+    tip.style.left = Math.min(p.rawX + 14, W - 190) + 'px';
+    tip.style.top = Math.max(8, p.rawY - 56) + 'px';
+  }
+  function selectNode(n) {
+    selected = n;
+    const box = document.getElementById('graph-detail');
+    if (n.kind === 'master') {
+      box.innerHTML = `<div class="gd-kicker serif">传承人物</div>
+        <h3 class="gd-title serif">${esc(n.label)}</h3>
+        <p class="gd-desc">代表项目 ${n.projects.length} 项</p>
+        <div class="gd-projects">${n.projects.map(p => `<a href="detail.html?type=heritage&id=${p.id}">${esc(p.title)} <span>${esc(p.category)}</span></a>`).join('')}</div>`;
+    } else {
+      const h = n.item;
+      box.innerHTML = `<div class="gd-kicker serif">${esc(h.category)}</div>
+        <h3 class="gd-title serif">${esc(h.title)}</h3>
+        <p class="gd-desc">${esc(h.intro || '')}</p>
+        <div class="gd-meta"><span>${esc(h.level || '')}</span><span>${esc(h.province || h.region || '')}</span></div>
+        <a class="btn btn-ghost btn-sm gd-btn" href="detail.html?type=heritage&id=${h.id}">查看详情 →</a>`;
+    }
+  }
+
+  document.getElementById('views').addEventListener('click', e => {
+    const b = e.target.closest('.graph-view'); if (!b) return;
+    document.querySelectorAll('.graph-view').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); view = b.dataset.view;
+    selected = null; hovered = null; tip.hidden = true;
+    document.getElementById('graph-detail').innerHTML = '<div class="gd-empty serif">点击图中节点查看详情</div>';
+    scale = 1; offsetX = 0; offsetY = 0;
+    buildGraph();
+  });
+  document.getElementById('zoom-in').addEventListener('click', () => scale = Math.min(2.5, scale * 1.2));
+  document.getElementById('zoom-out').addEventListener('click', () => scale = Math.max(0.5, scale / 1.2));
+  document.getElementById('zoom-reset').addEventListener('click', () => { scale = 1; offsetX = 0; offsetY = 0; buildGraph(); });
+  window.addEventListener('resize', () => { resize(); });
+
+  (async function(){
+    try {
+      heritage = await DB.heritage();
+      cats = await DB.categories();
+      resize();
+      document.getElementById('graph-loading').hidden = true;
+      buildGraph();
+    } catch(e) {
+      document.getElementById('graph-loading').textContent = '图谱加载失败，请刷新重试';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>
