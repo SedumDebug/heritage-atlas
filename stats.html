@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>访问统计 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div id="stats-root"><div class="loading" style="margin-top:80px">正在验证管理员身份</div></div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  const root = document.getElementById('stats-root');
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function pageLabel(p) {
+    const map = {
+      'index.html': '首页', 'heritage.html': '非遗名录', 'customs.html': '民俗图谱',
+      'detail.html': '非遗详情', 'data.html': '数据看板', 'masters.html': '传承人物',
+      'seasonal.html': '岁时节令', 'favorites.html': '我的收藏', 'share.html': '分享卡片',
+      'search.html': '全局搜索', 'compare.html': '非遗对比', 'graph.html': '关系图谱',
+      'daily.html': '每日一遗', 'account.html': '账号中心', 'admin.html': '管理后台',
+    };
+    return map[p] || p;
+  }
+
+  function fmtDate(d) {
+    const [y, m, day] = String(d).slice(0, 10).split('-');
+    return `${Number(m)}/${Number(day)}`;
+  }
+
+  async function statsView() {
+    let s;
+    try { s = await DB.visitStats(); }
+    catch (e) {
+      root.innerHTML = '<div class="wrap" style="padding:60px 28px"><div class="empty">统计数据加载失败，请刷新重试</div></div>';
+      console.error(e);
+      return;
+    }
+    const trend = Array.isArray(s.trend) ? s.trend : [];
+    const top = Array.isArray(s.top_pages) ? s.top_pages : [];
+    const maxTrend = Math.max(1, ...trend.map(x => x.visits || 0));
+    const maxTop = Math.max(1, ...top.map(x => x.visits || 0));
+    const hasData = (s.total || 0) > 0;
+
+    const trendHTML = trend.map(x => {
+      const h = Math.round(((x.visits || 0) / maxTrend) * 100);
+      return `<div class="st-bar-col">
+        <div class="st-bar-val">${x.visits || 0}</div>
+        <div class="st-bar-track"><div class="st-bar-fill" style="height:${Math.max(h, 2)}%"></div></div>
+        <div class="st-bar-label">${esc(fmtDate(x.date))}</div>
+      </div>`;
+    }).join('');
+
+    const topHTML = top.length ? top.map((x, i) => {
+      const pct = Math.round(((x.visits || 0) / maxTop) * 100);
+      return `<div class="st-top-row">
+        <span class="st-rank">${i + 1}</span>
+        <span class="st-page">${esc(pageLabel(x.page))}</span>
+        <div class="st-top-bar"><i style="width:${pct}%"></i></div>
+        <span class="st-num">${x.visits}</span>
+      </div>`;
+    }).join('') : '<div class="empty" style="padding:20px">暂无页面访问数据</div>';
+
+    root.innerHTML = `
+      <div class="wrap stats-wrap">
+        <div class="sec-head" style="text-align:left;margin-bottom:28px">
+          <span class="sec-kicker">ACCESS ANALYTICS</span>
+          <h2 class="sec-title serif">访问统计</h2>
+          <p class="sec-desc">基于匿名设备的页面访问统计，同一设备同页面每天只计一次。数据每日累积，仅供运营参考。</p>
+        </div>
+
+        <div class="st-cards">
+          <div class="st-card"><div class="st-k">累计访问</div><div class="st-v serif">${s.total || 0}</div><div class="st-u">次页面访问（去重）</div></div>
+          <div class="st-card"><div class="st-k">今日访问</div><div class="st-v serif">${s.today || 0}</div><div class="st-u">${esc(String(s.trend && s.trend.length ? s.trend[s.trend.length-1].date : '').slice(0,10))}</div></div>
+          <div class="st-card"><div class="st-k">独立设备</div><div class="st-v serif">${s.devices || 0}</div><div class="st-u">匿名设备数</div></div>
+        </div>
+
+        <div class="st-panel">
+          <h3 class="serif">近 7 日访问趋势</h3>
+          ${hasData ? `<div class="st-chart">${trendHTML}</div>` : '<div class="empty" style="padding:40px 0">还没有访问数据，页面被访问后将自动记录</div>'}
+        </div>
+
+        <div class="st-panel">
+          <h3 class="serif">热门页面 TOP 8</h3>
+          ${topHTML}
+        </div>
+
+        <div class="st-note">
+          <strong>统计说明</strong>
+          <p>本看板展示的是平台自建的匿名访问统计：访客首次访问时浏览器生成随机设备标识，同一设备访问同一页面每天只记一次，不含任何个人信息。平台另有一套访问统计脚本用于官方报表，二者数据独立，本页不展示官方报表数据。</p>
+        </div>
+      </div>`;
+  }
+
+  (async function guard() {
+    const role = await DB.userRole();
+    if (role !== 'admin') {
+      root.innerHTML = `<div class="wrap" style="padding:80px 28px;text-align:center">
+        <div class="empty" style="font-size:16px;padding:40px">
+          <div style="font-size:40px;color:var(--gold);margin-bottom:12px">封</div>
+          访问统计仅管理员可见<br>
+          <a href="account.html" style="color:var(--cinnabar);font-size:14px;margin-top:12px;display:inline-block">前往登录 →</a>
+        </div></div>`;
+      return;
+    }
+    await statsView();
+  })();
+</script>
+</body>
+</html>

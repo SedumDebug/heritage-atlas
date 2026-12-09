@@ -116,7 +116,30 @@ const DB = {
     if (error) return '';
     return data || '';
   },
+  // ---------- 访问统计（匿名设备，同设备同页面同天去重由服务端 RPC 保证） ----------
+  async trackVisit(page) {
+    try { await cloud.database.rpc('page_visit_track', { p_device_id: anonDeviceId(), p_page: page }); }
+    catch { /* 统计失败不影响页面 */ }
+  },
+  async visitStats() {
+    const { data, error } = await cloud.database.rpc('page_visit_stats');
+    if (error) throw error;
+    return data;
+  },
 };
+
+// 匿名设备标识：localStorage 持久化，不含任何个人信息
+function anonDeviceId() {
+  const KEY = 'hy_anon_device';
+  try {
+    let id = localStorage.getItem(KEY);
+    if (!id) {
+      id = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch { return 'd-anon'; }
+}
 
 // ---------- 非遗对比清单（localStorage，最多 3 项） ----------
 const Compare = {
@@ -373,7 +396,19 @@ function renderChrome(active) {
     const footFav = document.getElementById('foot-fav');
     if (footFav && role !== 'guest') footFav.innerHTML = '<a href="favorites.html">我的收藏</a>';
     const footAdmin = document.getElementById('foot-admin');
-    if (footAdmin && role === 'admin') footAdmin.innerHTML = '<a href="admin.html">管理后台</a>';
+    if (footAdmin && role === 'admin') footAdmin.innerHTML = '<a href="admin.html">管理后台</a><a href="stats.html">访问统计</a>';
+    // 管理员导航加统计入口
+    if (role === 'admin') {
+      const navLinks = document.getElementById('nav-links');
+      if (navLinks && !navLinks.querySelector('a[href="stats.html"]')) {
+        const anchor = document.createElement('a');
+        anchor.href = 'stats.html';
+        anchor.textContent = '统计';
+        anchor.className = active === 'stats' ? 'active' : '';
+        const accountSlot = document.getElementById('nav-account');
+        if (accountSlot) navLinks.insertBefore(anchor, accountSlot);
+      }
+    }
     // 通知页面角色已就绪（account.html 等页面可监听）
     document.dispatchEvent(new CustomEvent('role-ready', { detail: { role, email } }));
   })();
@@ -384,3 +419,13 @@ window.chromeLogout = async function() {
   _roleCache = null;
   location.reload();
 };
+
+// ---------- 访问自动上报 ----------
+// 每个页面加载后上报一次；统计页自身不上报，避免看板访问污染数据
+(function autoTrackVisit() {
+  const page = (location.pathname.split('/').pop() || 'index.html') || 'index.html';
+  if (page === 'stats.html') return;
+  const fire = () => DB.trackVisit(page);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fire, { once: true });
+  else fire();
+})();
