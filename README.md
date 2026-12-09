@@ -83,6 +83,7 @@ heritage-platform/
 | `b72c0ae` | 修复导航用户名显示：新增服务端 current_email RPC，getSession无email时正确显示 | 1 file changed, 11 insertions(+), 5 deletions(-) |
 | `401e3bd` | 新增岁时节令历：按十二个月令聚合民俗，接入导航与页脚 | 3 files changed, 182 insertions(+), 1 deletion(-) |
 | `9969a36` | 新增分享卡片：Canvas生成竖版分享图，支持下载PNG与复制文案 | 3 files changed, 294 insertions(+) |
+| `34929e3` | 新增网站favicon：朱砂印章华字图标，全页面声明 | 14 files changed, 48 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
