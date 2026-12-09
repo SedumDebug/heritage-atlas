@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成分享图 · 华韵非遗数字馆</title>
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">SHARE CARD</span>
+    <h1 class="sec-title serif">生成分享图</h1>
+    <p class="sec-desc">把这份文化之美做成一张图，下载后发到微信，让更多人看见非遗。</p>
+  </div>
+
+  <div class="share-layout">
+    <div class="share-preview">
+      <canvas id="card" width="1500" height="2400" aria-label="分享卡片预览"></canvas>
+    </div>
+    <div class="share-side">
+      <div class="share-panel">
+        <h3 class="serif">卡片预览</h3>
+        <p id="share-title" class="share-proj">正在载入项目…</p>
+        <div class="share-actions">
+          <button id="dlBtn" class="btn btn-primary" onclick="downloadCard()" disabled>↓ 下载分享图</button>
+          <button id="copyBtn" class="btn btn-ghost" onclick="copyText()" disabled>⧉ 复制分享文案</button>
+        </div>
+        <p class="share-tip">图片为高清竖版（750 × 1200），适合微信直接发送；文案含项目链接，复制后可直接粘贴分享。</p>
+      </div>
+      <div class="share-panel">
+        <h3 class="serif">分享文案</h3>
+        <textarea id="shareText" class="share-textarea" readonly rows="7">加载中…</textarea>
+        <button class="btn btn-ghost btn-sm" onclick="selectText()">全选文案</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  const SHARE_BASE = 'https://heritage-atlas-90444.app.workbuddy.host';
+  const SHARE_CODE = 'W7WZC6GTFV';
+  const params = new URLSearchParams(location.search);
+  const type = params.get('type') || 'heritage';
+  const id = params.get('id');
+
+  const GRAD = {
+    jade: ['#2f6b5f', '#173b34'], cinnabar: ['#a83a32', '#6d1f1f'],
+    gold: ['#9a7841', '#5c4522'], blue: ['#3a5a78', '#1e3043'],
+    plum: ['#8e5570', '#572c43'], ink: ['#3b3733', '#191715'],
+  };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // 按像素宽度换行（支持中英文），返回行数组
+  function wrapText(ctx, text, maxWidth, maxLines) {
+    const chars = [...String(text || '')];
+    const lines = [];
+    let line = '';
+    for (const ch of chars) {
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = ch;
+        if (lines.length === maxLines - 1) break;
+      } else {
+        line = test;
+      }
+    }
+    // 溢出则用省略号收尾
+    const consumed = lines.join('').length + line.length;
+    if (consumed < chars.length) line = line.replace(/.$/, '…');
+    if (line) lines.push(line);
+    return lines.slice(0, maxLines);
+  }
+
+  function drawSeal(ctx, x, y, size) {
+    ctx.save();
+    ctx.fillStyle = '#a83232';
+    roundRect(ctx, x, y, size, size, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)';
+    ctx.lineWidth = 3;
+    roundRect(ctx, x + 7, y + 7, size - 14, size - 14, 5);
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold ' + Math.round(size * 0.42) + 'px "KaiTi","STKaiti",serif';
+    ctx.fillText('华', x + size / 2, y + size * 0.31);
+    ctx.fillText('韵', x + size / 2, y + size * 0.69);
+    ctx.restore();
+  }
+
+  function drawCard(d) {
+    const cv = document.getElementById('card');
+    const ctx = cv.getContext('2d');
+    const S = 2, W = 750, H = 1200;
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // 背景渐变
+    const [c1, c2] = GRAD[d.cls] || GRAD.ink;
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 宣纸质感：淡色斑点
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 220; i++) {
+      const x = (i * 97) % W, y = (i * 61) % H;
+      ctx.beginPath(); ctx.arc(x, y, (i % 5) + 1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 内框
+    ctx.strokeStyle = 'rgba(231,201,138,.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(34, 34, W - 68, H - 68);
+    ctx.strokeStyle = 'rgba(231,201,138,.22)';
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+
+    const gold = '#e7c98a', paper = 'rgba(245,238,222,.94)', dim = 'rgba(245,238,222,.62)';
+
+    // 顶部品牌
+    ctx.fillStyle = gold;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 24px "KaiTi","STKaiti",serif';
+    ctx.fillText('华韵 · 非遗数字馆', 74, 104);
+    ctx.fillStyle = dim;
+    ctx.font = '17px serif';
+    ctx.fillText('HERITAGE ATLAS', 74, 132);
+    drawSeal(ctx, W - 134, 74, 68);
+
+    // 中部大印章字（水印）
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 300px "KaiTi","STKaiti",serif';
+    ctx.fillText(d.glyph || '华', W / 2, 470);
+    ctx.restore();
+
+    // 门类条
+    ctx.textAlign = 'center';
+    ctx.fillStyle = gold;
+    ctx.font = '22px "KaiTi","STKaiti",serif';
+    ctx.fillText('— ' + (d.cat || '传统文化') + ' —', W / 2, 300);
+
+    // 标题（大字，按字数自适应）
+    const title = String(d.title || '');
+    const fs = title.length <= 4 ? 82 : title.length <= 6 ? 66 : title.length <= 9 ? 52 : 42;
+    ctx.fillStyle = paper;
+    ctx.font = 'bold ' + fs + 'px "KaiTi","STKaiti",serif';
+    ctx.textBaseline = 'middle';
+    const titleLines = wrapText(ctx, title, W - 180, 3);
+    titleLines.forEach((ln, i) => ctx.fillText(ln, W / 2, 410 + i * (fs + 12)));
+    const titleBottom = 410 + (titleLines.length - 1) * (fs + 12);
+
+    // 标签胶囊
+    ctx.font = '20px serif';
+    const tags = (d.tags || []).filter(Boolean).slice(0, 3);
+    const tw = tags.map(t => ctx.measureText(t).width + 34);
+    let tx = (W - tw.reduce((a, b) => a + b, 0) - (tags.length - 1) * 12) / 2;
+    tags.forEach((t, i) => {
+      roundRect(ctx, tx, titleBottom + 52, tw[i], 40, 20);
+      ctx.fillStyle = 'rgba(245,238,222,.12)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(231,201,138,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(t, tx + tw[i] / 2, titleBottom + 72);
+      tx += tw[i] + 12;
+    });
+
+    // 分隔线
+    const sep = titleBottom + 132;
+    ctx.strokeStyle = 'rgba(231,201,138,.4)';
+    ctx.beginPath(); ctx.moveTo(120, sep); ctx.lineTo(W - 120, sep); ctx.stroke();
+    ctx.fillStyle = gold;
+    ctx.beginPath(); ctx.arc(W / 2, sep, 4, 0, Math.PI * 2); ctx.fill();
+
+    // 简介（自动换行，最多 6 行）
+    ctx.fillStyle = dim;
+    ctx.font = '22px serif';
+    ctx.textAlign = 'center';
+    const introLines = wrapText(ctx, d.intro, W - 170, 6);
+    introLines.forEach((ln, i) => ctx.fillText(ln, W / 2, sep + 50 + i * 38));
+
+    // 底部信息
+    ctx.strokeStyle = 'rgba(231,201,138,.35)';
+    ctx.beginPath(); ctx.moveTo(74, H - 150); ctx.lineTo(W - 74, H - 150); ctx.stroke();
+    ctx.fillStyle = paper;
+    ctx.textAlign = 'left';
+    ctx.font = '600 22px "KaiTi","STKaiti",serif';
+    ctx.fillText('扫码或搜索 · 华韵非遗数字馆', 74, H - 112);
+    ctx.fillStyle = dim;
+    ctx.font = '18px serif';
+    ctx.fillText('分享码 ' + SHARE_CODE + '　·　让千年技艺被看见', 74, H - 78);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = gold;
+    ctx.font = '600 20px serif';
+    ctx.fillText('传承 · 记录 · 传播', W - 74, H - 112);
+    ctx.fillStyle = dim;
+    ctx.font = '16px serif';
+    ctx.fillText('CULTURE · HERITAGE', W - 74, H - 78);
+  }
+
+  let current = null, shareText = '';
+  (async function(){
+    try {
+      let x, d;
+      if (type === 'custom') {
+        x = await DB.customOne(id);
+        if (!x) throw new Error('not found');
+        d = { title:x.name, cat:x.category, tags:[x.timing, x.region], intro:x.intro, cls:styleOf(x.category).cls, glyph:styleOf(x.category).glyph };
+      } else {
+        x = await DB.heritageOne(id);
+        if (!x) throw new Error('not found');
+        d = { title:x.title, cat:x.category, tags:[x.level, x.province || x.region], intro:x.intro, cls:styleOf(x.category).cls, glyph:styleOf(x.category).glyph };
+      }
+      current = d;
+      drawCard(d);
+      const link = `${SHARE_BASE}/?sharecode=${SHARE_CODE}`;
+      document.getElementById('share-title').textContent = d.title + ' · ' + (d.cat || '');
+      shareText = `【${d.title}】${d.cat ? '｜' + d.cat : ''}\n${d.intro || ''}\n\n一起来华韵非遗数字馆，看见非遗之美 👇\n${link}\n（分享码 ${SHARE_CODE}）`;
+      document.getElementById('shareText').value = shareText;
+      document.getElementById('dlBtn').disabled = false;
+      document.getElementById('copyBtn').disabled = false;
+    } catch (e) {
+      document.getElementById('share-title').textContent = '未找到该项目';
+      document.getElementById('shareText').value = '项目不存在或链接有误';
+    }
+  })();
+
+  window.downloadCard = function() {
+    if (!current) return;
+    const a = document.createElement('a');
+    a.download = '华韵非遗-' + String(current.title).replace(/[\\/:*?"<>|]/g, '') + '.png';
+    a.href = document.getElementById('card').toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('分享图已开始下载');
+  };
+  window.copyText = async function() {
+    try { await navigator.clipboard.writeText(shareText); toast('文案已复制'); }
+    catch { selectText(); toast('已选中，请手动复制'); }
+  };
+  window.selectText = function() {
+    const t = document.getElementById('shareText'); t.select();
+    try { document.execCommand('copy'); } catch {}
+  };
+</script>
+</body>
+</html>
