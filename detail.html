@@ -115,6 +115,7 @@
           </div>
           <div style="margin-top:20px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
             ${favButtonHTML()}
+            ${compareButtonHTML({ type: 'heritage', id: x.id, title: x.title, category: x.category }, 'btn-sm cmp-btn-detail')}
             <a href="share.html?type=heritage&id=${x.id}" class="btn btn-ghost btn-sm">⤴ 生成分享图</a>
             <a href="heritage.html" class="btn btn-ghost btn-sm">← 返回名录</a>
           </div>

@@ -118,6 +118,67 @@ const DB = {
   },
 };
 
+// ---------- 非遗对比清单（localStorage，最多 3 项） ----------
+const Compare = {
+  KEY: 'hy_compare_list',
+  MAX: 3,
+  all() {
+    try {
+      const a = JSON.parse(localStorage.getItem(this.KEY) || '[]');
+      return Array.isArray(a) ? a.slice(0, this.MAX) : [];
+    } catch { return []; }
+  },
+  save(list) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(list.slice(0, this.MAX))); } catch {}
+  },
+  has(type, id) {
+    return this.all().some(x => x.type === type && String(x.id) === String(id));
+  },
+  // 返回 'added' | 'removed' | 'full' | 'duplicate'
+  toggle(item) {
+    const list = this.all();
+    const i = list.findIndex(x => x.type === item.type && String(x.id) === String(item.id));
+    if (i >= 0) { list.splice(i, 1); this.save(list); return 'removed'; }
+    if (list.length >= this.MAX) return 'full';
+    list.push({
+      type: item.type,
+      id: String(item.id),
+      title: item.title,
+      category: item.category || '',
+      cover: item.cover || ''
+    });
+    this.save(list);
+    return 'added';
+  },
+  remove(type, id) {
+    this.save(this.all().filter(x => !(x.type === type && String(x.id) === String(id))));
+  },
+  clear() { this.save([]); },
+  count() { return this.all().length; }
+};
+
+// 对比按钮 HTML（在名录卡片/详情页复用）
+function compareButtonHTML(item, cls = '') {
+  const on = Compare.has(item.type, item.id);
+  return `<button class="cmp-btn ${on ? 'on' : ''} ${cls}" onclick="event.stopPropagation();toggleCompare(this)" data-type="${esc(item.type)}" data-id="${esc(item.id)}" data-title="${esc(item.title)}" data-category="${esc(item.category || '')}" title="${on ? '移出对比' : '加入对比'}">
+    <span class="cmp-ico">⚖</span><span class="cmp-txt">${on ? '已加入' : '对比'}</span>
+  </button>`;
+}
+window.toggleCompare = function(btn) {
+  const item = {
+    type: btn.dataset.type, id: btn.dataset.id,
+    title: btn.dataset.title, category: btn.dataset.category
+  };
+  const r = Compare.toggle(item);
+  if (r === 'full') { toast(`最多对比 ${Compare.MAX} 项，请先移出一项`, true); return; }
+  const on = r === 'added';
+  btn.classList.toggle('on', on);
+  btn.querySelector('.cmp-txt').textContent = on ? '已加入' : '对比';
+  btn.title = on ? '移出对比' : '加入对比';
+  document.dispatchEvent(new CustomEvent('compare-change'));
+  toast(on ? '已加入对比' : '已移出对比');
+};
+
 // ---------- 会话工具 ----------
 const Session = {
   async current() {
@@ -187,6 +248,7 @@ function heritageCard(item) {
         <div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
         <span class="more">详情</span>
       </div>
+      <div class="card-actions">${compareButtonHTML({ type: 'heritage', id: item.id, title: item.title, category: item.category }, 'cmp-btn-card')}</div>
     </div>
   </article>`;
 }
@@ -265,6 +327,7 @@ function renderChrome(active) {
       <div class="nav-links" id="nav-links">
         <a href="search.html" class="nav-search-link" title="全局搜索 (快捷键 /)">⌕ 搜索</a>
         ${links.map(([href, label, key]) => `<a href="${href}" class="${active === key ? 'active' : ''}">${label}</a>`).join('')}
+        <a href="compare.html" class="nav-compare-link ${active === 'compare' ? 'active' : ''}" title="非遗对比">⚖ 对比<span class="cmp-badge" id="cmp-badge" hidden>0</span></a>
         <span id="nav-account"></span>
       </div>`;
   }
@@ -280,13 +343,25 @@ function renderChrome(active) {
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
             <li><a href="customs.html">民俗图谱</a></li><li><a href="seasonal.html">岁时节令</a></li>
-            <li><a href="data.html">数据看板</a></li><li><a href="search.html">全局搜索</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
+            <li><a href="data.html">数据看板</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
         </div>
         <div class="footer-bottom"><span>© 2026 华韵非遗数字馆 · 用数字守护文化根脉</span><span>数据存于云端 · 实时同步</span></div>
       </div>`;
   }
+  // 对比数量徽标：随对比清单变化实时更新
+  function syncCompareBadge() {
+    const badge = document.getElementById('cmp-badge');
+    if (!badge) return;
+    const n = Compare.count();
+    badge.textContent = n;
+    badge.hidden = n === 0;
+  }
+  syncCompareBadge();
+  document.addEventListener('compare-change', syncCompareBadge);
+  window.addEventListener('storage', syncCompareBadge);
+
   // 异步按角色填充导航账户区与页脚管理入口（服务端判定，前端无法伪造）
   (async function enrichChrome() {
     const role = await resolveRole();

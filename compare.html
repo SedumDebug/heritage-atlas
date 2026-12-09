@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>非遗对比 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap cmp-wrap">
+  <div class="sec-head cmp-head">
+    <span class="sec-kicker">SIDE BY SIDE</span>
+    <h1 class="sec-title serif">非遗对比</h1>
+    <p class="sec-desc">并排品读两项非遗的异同，从门类、级别到技艺与传承，看见各自独特的文化肌理。</p>
+  </div>
+
+  <!-- 对比选择区 -->
+  <div class="cmp-picker">
+    <div class="cmp-picker-head">
+      <span class="cmp-picker-title serif">选择对比项目 <small id="cmp-counter">0 / 3</small></span>
+      <button class="cmp-clear" id="cmp-clear" hidden>清空全部</button>
+    </div>
+    <div class="cmp-slots" id="cmp-slots"></div>
+    <div class="cmp-add">
+      <div class="search-box cmp-search"><span>⌕</span><input id="cmp-q" placeholder="输入名称搜索非遗项目，加入对比…"></div>
+      <div class="cmp-suggest" id="cmp-suggest" hidden></div>
+    </div>
+    <p class="cmp-hint">提示：也可以在<a href="heritage.html">非遗名录</a>卡片或详情页点击「⚖ 对比」按钮加入</p>
+  </div>
+
+  <!-- 对比结果区 -->
+  <div id="cmp-result">
+    <div class="cmp-placeholder" id="cmp-placeholder">
+      <div class="cmp-ph-ico serif">⚖</div>
+      <div class="serif">选择 2 项以上非遗开始对比</div>
+      <p>最多可同时对比 3 项，逐项对照它们在各个维度的异同</p>
+    </div>
+    <div id="cmp-table" hidden></div>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('compare');
+
+  let allHeritage = [];
+  const FIELDS = [
+    { label: '门类', get: x => x.category },
+    { label: '级别', get: x => x.level },
+    { label: '发源地域', get: x => x.province || x.region },
+    { label: '流行地区', get: x => x.region },
+    { label: '代表人物', get: x => x.representative },
+    { label: '项目简介', get: x => x.intro, long: true },
+    { label: '历史渊源', get: x => x.history, long: true },
+    { label: '技艺特色', get: x => x.technique, long: true },
+    { label: '传承现状', get: x => x.inheritance, long: true },
+    { label: '标签', get: x => parseTags(x.tags).join('、') },
+  ];
+
+  function slotHTML(entry, i) {
+    if (!entry) {
+      return `<div class="cmp-slot empty-slot" data-i="${i}"><span class="slot-plus">＋</span><span>待选择 ${i + 1}</span></div>`;
+    }
+    const st = styleOf(entry.category);
+    return `<div class="cmp-slot filled" data-i="${i}">
+      <a class="slot-cover cover ${st.cls}" href="detail.html?type=${entry.type}&id=${entry.id}" title="查看详情"><span class="slot-glyph serif">${esc(st.glyph)}</span></a>
+      <div class="slot-info"><span class="slot-cat">${esc(entry.category)}</span><a class="slot-title serif" href="detail.html?type=${entry.type}&id=${entry.id}">${esc(entry.title)}</a></div>
+      <button class="slot-remove" onclick="removeAt(${i})" title="移出对比">×</button>
+    </div>`;
+  }
+
+  function renderSlots() {
+    const list = Compare.all();
+    const slots = [];
+    for (let i = 0; i < Compare.MAX; i++) slots.push(slotHTML(list[i], i));
+    document.getElementById('cmp-slots').innerHTML = slots.join('');
+    document.getElementById('cmp-counter').textContent = `${list.length} / ${Compare.MAX}`;
+    document.getElementById('cmp-clear').hidden = list.length === 0;
+    renderTable(list);
+  }
+
+  window.removeAt = function(i) {
+    const list = Compare.all();
+    if (!list[i]) return;
+    Compare.remove(list[i].type, list[i].id);
+    document.dispatchEvent(new CustomEvent('compare-change'));
+    renderSlots();
+  };
+
+  function renderTable(list) {
+    const box = document.getElementById('cmp-table');
+    const ph = document.getElementById('cmp-placeholder');
+    if (list.length < 2) { box.hidden = true; ph.hidden = false; return; }
+    box.hidden = false; ph.hidden = true;
+
+    // 取完整数据
+    const items = list.map(e => allHeritage.find(h => String(h.id) === String(e.id))).filter(Boolean);
+    if (items.length < 2) {
+      box.innerHTML = '<div class="empty">部分项目数据加载中…</div>';
+      return;
+    }
+
+    // 表头
+    const heads = items.map(x => {
+      const st = styleOf(x.category);
+      return `<div class="cmp-col-head">
+        <a href="detail.html?type=heritage&id=${x.id}">
+          <div class="cmp-col-cover cover ${st.cls}"><span class="serif">${esc(st.glyph)}</span></div>
+          <div class="cmp-col-title serif">${esc(x.title)}</div>
+        </a>
+        <div class="cmp-col-meta">${esc(x.category)} · ${esc(x.level)}</div>
+      </div>`;
+    }).join('');
+
+    // 字段行：值不同则整行标记「有差异」
+    const rows = FIELDS.map(f => {
+      const vals = items.map(x => String(f.get(x) ?? '').trim());
+      const diff = new Set(vals.filter(Boolean)).size > 1;
+      const cells = vals.map(v => `<div class="cmp-cell ${f.long ? 'long' : ''} ${v ? '' : 'blank'}">${v ? esc(v) : '—'}</div>`).join('');
+      return `<div class="cmp-row ${diff ? 'diff' : ''}">
+        <div class="cmp-row-label"><span>${esc(f.label)}</span>${diff ? '<em class="diff-tag">有差异</em>' : '<em class="same-tag">相同</em>'}</div>
+        <div class="cmp-row-cells" style="grid-template-columns:repeat(${items.length},1fr)">${cells}</div>
+      </div>`;
+    }).join('');
+
+    box.innerHTML = `<div class="cmp-table-wrap">
+      <div class="cmp-row cmp-header-row">
+        <div class="cmp-row-label"><span>对比维度</span></div>
+        <div class="cmp-row-cells" style="grid-template-columns:repeat(${items.length},1fr)">${heads}</div>
+      </div>
+      ${rows}
+    </div>
+    <div class="cmp-foot-note serif">「有差异」表示该维度各项内容不同 · 数据来源于平台非遗名录</div>`;
+  }
+
+  // 搜索建议
+  const input = document.getElementById('cmp-q');
+  const suggBox = document.getElementById('cmp-suggest');
+  function renderSuggest() {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { suggBox.hidden = true; return; }
+    const list = Compare.all();
+    const hits = allHeritage.filter(h =>
+      [h.title, h.category, h.province, h.region].some(v => String(v || '').toLowerCase().includes(q))
+    ).slice(0, 8);
+    if (!hits.length) { suggBox.innerHTML = '<div class="cmp-suggest-empty">未找到匹配项目</div>'; suggBox.hidden = false; return; }
+    suggBox.innerHTML = hits.map(h => {
+      const on = list.some(e => e.type === 'heritage' && String(e.id) === String(h.id));
+      const st = styleOf(h.category);
+      return `<button class="cmp-suggest-item ${on ? 'on' : ''}" data-id="${h.id}" ${on ? 'data-remove="1"' : ''}>
+        <span class="sug-glyph cover ${st.cls} serif">${esc(st.glyph)}</span>
+        <span class="sug-info"><strong>${esc(h.title)}</strong><small>${esc(h.category)} · ${esc(h.province || h.region || '')}</small></span>
+        <span class="sug-action">${on ? '移出' : '＋加入'}</span>
+      </button>`;
+    }).join('');
+    suggBox.hidden = false;
+  }
+  input.addEventListener('input', renderSuggest);
+  input.addEventListener('focus', renderSuggest);
+  document.addEventListener('click', e => { if (!e.target.closest('.cmp-add')) suggBox.hidden = true; });
+  suggBox.addEventListener('click', e => {
+    const b = e.target.closest('.cmp-suggest-item'); if (!b) return;
+    const h = allHeritage.find(x => String(x.id) === b.dataset.id); if (!h) return;
+    const r = Compare.toggle({ type: 'heritage', id: h.id, title: h.title, category: h.category });
+    if (r === 'full') { toast(`最多对比 ${Compare.MAX} 项，请先移出一项`, true); return; }
+    document.dispatchEvent(new CustomEvent('compare-change'));
+    renderSlots();
+    input.value = ''; suggBox.hidden = true;
+    toast(r === 'added' ? '已加入对比' : '已移出对比');
+  });
+
+  document.getElementById('cmp-clear').addEventListener('click', () => {
+    Compare.clear();
+    document.dispatchEvent(new CustomEvent('compare-change'));
+    renderSlots();
+    toast('对比清单已清空');
+  });
+  document.addEventListener('compare-change', renderSlots);
+
+  (async function(){
+    try {
+      allHeritage = await DB.heritage();
+      renderSlots();
+    } catch(e) {
+      document.getElementById('cmp-result').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>
