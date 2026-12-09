@@ -66,6 +66,8 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   position:relative;transition:.22s;white-space:nowrap;
 }
 .nav-links a:hover{color:var(--cinnabar);background:rgba(168,50,50,.06)}
+.nav-links a.nav-search-link{color:var(--gold);border:1px solid var(--line);padding:7px 13px;margin-right:4px}
+.nav-links a.nav-search-link:hover{border-color:var(--gold);background:rgba(176,141,79,.08)}
 .nav-links a.active{color:var(--cinnabar);font-weight:600}
 .nav-links a.active::after{
   content:"";position:absolute;left:17px;right:17px;bottom:2px;height:2px;
@@ -481,6 +483,71 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .share-tip{font-size:12px;color:var(--ink-3);line-height:1.8;margin-top:14px}
 .share-textarea{width:100%;border:1px solid var(--line);border-radius:4px;background:#fff;padding:12px;font-size:13px;line-height:1.7;color:var(--ink-2);resize:vertical;font-family:inherit;margin-bottom:10px}
 
+/* ---------- 全局搜索 ---------- */
+.search-wrap{padding-top:66px;padding-bottom:90px;min-height:70vh}
+.search-hero{max-width:860px;margin:0 auto;text-align:center;padding:22px 0 34px}
+.search-hero .sec-kicker{display:inline-block;margin-bottom:12px}
+.search-title{font-size:52px;letter-spacing:4px;line-height:1.25;margin-bottom:14px}
+.search-title .em{color:var(--cinnabar);font-style:normal}
+.search-sub{font-size:15px;color:var(--ink-3);line-height:1.9;max-width:620px;margin:0 auto 32px}
+.search-main{position:relative;max-width:720px;margin:0 auto}
+.search-field{
+  display:flex;align-items:center;gap:12px;height:64px;padding:0 20px;
+  background:#fff;border:1.5px solid var(--line);border-radius:6px;
+  box-shadow:var(--shadow-sm);transition:border-color .2s,box-shadow .2s;
+}
+.search-field:focus-within{border-color:var(--gold);box-shadow:0 10px 34px -16px rgba(176,141,79,.55)}
+.search-ico{font-size:26px;color:var(--gold);line-height:1}
+.search-field input{flex:1;border:0;outline:0;background:transparent;font-size:17px;color:var(--ink);min-width:0}
+.search-field input::placeholder{color:#b3a89a}
+.search-clear{border:0;background:none;font-size:24px;color:var(--ink-3);cursor:pointer;line-height:1;padding:0 4px}
+.search-kbd{font-family:var(--sans);font-size:12px;color:var(--ink-3);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 8px;background:var(--paper)}
+.hot-words{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:18px}
+.hot-label{font-size:13px;color:var(--ink-3);margin-right:2px}
+.hot-chip{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:20px;padding:5px 14px;font-size:13px;color:var(--ink-2);cursor:pointer;transition:all .18s}
+.hot-chip:hover{border-color:var(--cinnabar);color:var(--cinnabar);background:#fff}
+.suggest{
+  position:absolute;top:70px;left:0;right:0;z-index:20;background:#fff;
+  border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);
+  overflow:hidden;text-align:left;
+}
+.suggest-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 18px;border:0;background:#fff;cursor:pointer;font-size:14px;color:var(--ink);text-align:left}
+.suggest-item:hover{background:var(--paper)}
+.suggest-item+.suggest-item{border-top:1px solid var(--line-2)}
+.suggest-ico{color:var(--gold);font-size:18px}
+.suggest-type{margin-left:auto;font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:1px 7px}
+.search-results{max-width:920px;margin:0 auto}
+.search-summary{font-size:14px;color:var(--ink-3);margin-bottom:18px;padding-top:8px;border-top:1px solid var(--line)}
+.search-summary strong{color:var(--cinnabar);font-size:17px}
+.search-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.search-tab{border:1px solid var(--line);background:transparent;border-radius:4px;padding:8px 16px;font-size:14px;color:var(--ink-2);cursor:pointer;transition:all .18s}
+.search-tab:hover{border-color:var(--gold)}
+.search-tab.active{background:var(--ink);color:#fdf6e8;border-color:var(--ink)}
+.tab-num{opacity:.6;font-size:12px;margin-left:2px}
+.result-list{display:flex;flex-direction:column;gap:12px}
+.result-item{
+  display:flex;align-items:center;gap:18px;padding:16px 18px;background:#fff;
+  border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:all .2s;
+}
+.result-item:hover{border-color:var(--gold);box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.result-cover{width:72px;height:72px;flex-shrink:0;border-radius:4px;position:relative;overflow:hidden;display:grid;place-items:center}
+.result-glyph{font-size:38px;color:rgba(255,255,255,.85);line-height:1}
+.result-body{flex:1;min-width:0}
+.result-top{display:flex;align-items:center;gap:10px;margin-bottom:5px;flex-wrap:wrap}
+.result-type{font-size:11px;border-radius:3px;padding:1px 8px;line-height:1.6}
+.t-heritage{background:rgba(168,50,50,.1);color:var(--cinnabar)}
+.t-custom{background:rgba(47,107,95,.1);color:var(--jade)}
+.t-master{background:rgba(176,141,79,.14);color:#8a6d34}
+.result-meta{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.result-meta .dot{color:var(--line)}
+.result-title{font-size:20px;line-height:1.4;margin-bottom:4px}
+.result-intro{font-size:13px;color:var(--ink-3);line-height:1.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-arrow{font-size:20px;color:var(--gold);flex-shrink:0;transition:transform .2s}
+.result-item:hover .result-arrow{transform:translateX(4px)}
+.result-item mark{background:rgba(176,141,79,.28);color:var(--ink);border-radius:2px;padding:0 1px}
+.search-empty{padding:64px 20px;text-align:center}
+.search-empty-ico{font-size:52px;color:var(--gold);opacity:.5;margin-bottom:8px}
+
 /* 响应式 */
 @media(max-width:980px){
   .hero-inner{grid-template-columns:1fr;gap:30px;padding:72px 24px 96px}
@@ -529,4 +596,15 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   .share-layout{gap:22px}
   .share-preview{padding:14px}
   .detail-hero h1{font-size:38px}
+}
+
+@media(max-width:980px){
+  .search-title{font-size:44px}
+}
+
+@media(max-width:640px){
+  .search-title{font-size:36px;letter-spacing:2px}
+  .result-cover{width:60px;height:60px}
+  .result-glyph{font-size:30px}
+  .result-title{font-size:17px}
 }

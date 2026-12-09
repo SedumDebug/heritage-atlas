@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全局搜索 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap search-wrap">
+  <div class="search-hero">
+    <span class="sec-kicker">DISCOVER HERITAGE</span>
+    <h1 class="search-title serif">搜一搜，<span class="em">千年华韵</span></h1>
+    <p class="search-sub">一个搜索框，找遍非遗项目、民俗条目与传承人物。支持名称、门类、地域、传承人与拼音简拼（如输入 sf 找「书法」）。</p>
+
+    <div class="search-main">
+      <div class="search-field">
+        <span class="search-ico">⌕</span>
+        <input id="q" type="text" autocomplete="off" placeholder="试试「书法」「剪纸」或简拼 sf…" aria-label="全局搜索">
+        <button class="search-clear" id="clear" title="清空" hidden>×</button>
+        <kbd class="search-kbd">/</kbd>
+      </div>
+      <div class="suggest" id="suggest" hidden></div>
+      <div class="hot-words" id="hot">
+        <span class="hot-label">热门搜索</span>
+        <button class="hot-chip" data-w="书法">书法</button>
+        <button class="hot-chip" data-w="剪纸">剪纸</button>
+        <button class="hot-chip" data-w="春节">春节</button>
+        <button class="hot-chip" data-w="京剧">京剧</button>
+        <button class="hot-chip" data-w="端午">端午</button>
+        <button class="hot-chip" data-w="太极拳">太极拳</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-results" id="results">
+    <div class="search-summary" id="summary" hidden></div>
+    <div class="search-tabs" id="tabs">
+      <button class="search-tab active" data-type="all">全部 <span class="tab-num" data-num="all">0</span></button>
+      <button class="search-tab" data-type="heritage">非遗项目 <span class="tab-num" data-num="heritage">0</span></button>
+      <button class="search-tab" data-type="custom">民俗条目 <span class="tab-num" data-num="custom">0</span></button>
+      <button class="search-tab" data-type="master">传承人物 <span class="tab-num" data-num="master">0</span></button>
+    </div>
+    <div class="result-list" id="list"><div class="loading">正在建立搜索索引…</div></div>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('search');
+
+  // ---------- 轻量拼音映射（覆盖常见字，够用即可；查不到则退回原字，不影响中文搜索） ----------
+  const PINYIN = (() => {
+    const groups = {
+      a:'阿啊爱安案暗昂傲', b:'八巴白百拜班般半帮包保报北备背被本比笔必边变别宾兵波博布步',
+      c:'才采菜参餐藏草层差常场唱超车沉陈成城程吃持尺充冲虫初除川传船春词此从村存',
+      d:'达大打代带单但淡当刀到道得灯等低地第典点电店定冬东都读度短断队对多朵',
+      e:'儿耳二', f:'发法凡反饭方房仿访问非飞分风封凤奉佛夫服福府父付复富',
+      g:'改干感刚高歌个各给根更工公功弓宫共狗古谷骨故固关观官光广归贵国果过',
+      h:'海含寒汉行杭州好和何河合黑很红后胡湖花华画化话怀欢环换黄回会魂火或活',
+      j:'击机鸡基吉集几己记家加甲价间见建江将交角脚叫教结街节杰界今金近进京经精井九酒就居举句剧觉决绝军君',
+      k:'开看康考靠科可克客空口苦库快宽况困', l:'拉来赖兰蓝老乐雷离理里礼李立利连恋粮凉林灵领令流留六龙楼路露旅绿乱论落',
+      m:'妈麻马码买麦满曼慢忙毛么没美门梦米面民明名命摸木目墓幕', n:'拿那乃奶南难内能尼你年念鸟宁牛农浓努女暖',
+      o:'哦欧偶', p:'拍排派盘旁跑朋碰皮片篇平评破普铺', q:'七期其奇骑起气器千签前钱强桥巧切且亲秦青轻清情请秋求球区曲取去全泉确群',
+      r:'然让热人仁日荣肉如入软瑞若', s:'三森山陕善商上少绍舌蛇社深身神生声省圣盛师诗十石时识实史世市式事势是手首书叔树数双水睡顺说思丝四寺颂送苏俗素速塑算岁所',
+      t:'他台太泰谈汤唐桃特腾提题体天田甜条铁厅听停廷通同童统头图土团推退吞托',
+      w:'挖哇外弯完万王网忘危为围维尾味温文闻问我卧乌无吴五舞务物雾',
+      x:'西希息习席喜系细下夏仙先现线相香乡详想向象小晓孝校协写谢心新信星行形型兄熊休修秀绣学雪寻巡',
+      y:'压鸭牙言颜眼演宴燕央羊阳洋样要钥爷也夜叶医依一衣仪宜艺忆义亿议亦异因音银引印应英樱鹰迎影硬佣用优幽悠由尤有友右幼于余鱼雨语玉育遇元原圆远院愿约月云匀允运',
+      z:'杂再在藏早造则责增展战张章长找照者珍真阵争整正政之知支织直值职植只纸志治中忠终钟种众重周朱猪竹主住注专砖转庄状追准桌着子字自宗综合走奏组祖最作坐'
+    };
+    const map = Object.create(null);
+    for (const [key, chars] of Object.entries(groups)) {
+      for (const ch of chars) if (!map[ch]) map[ch] = key;
+    }
+    return map;
+  })();
+  function toPinyin(text) {
+    return String(text || '').split('').map(ch => PINYIN[ch] || ch).join('');
+  }
+  function initials(text) {
+    return String(text || '').split('').map(ch => PINYIN[ch] ? PINYIN[ch][0] : '').join('');
+  }
+
+  // ---------- 索引构建 ----------
+  const NON_PERSON = new Set(['无', '群体传承', '', '不详', '未知', '暂无']);
+  let index = [];
+  function buildIndex(heritage, customs) {
+    const rows = [];
+    heritage.forEach(h => rows.push({
+      type: 'heritage', id: h.id, title: h.title, category: h.category,
+      region: h.province || h.region || '', level: h.level || '',
+      intro: h.intro || '', tags: h.tags,
+      link: `detail.html?type=heritage&id=${h.id}`
+    }));
+    customs.forEach(c => rows.push({
+      type: 'custom', id: c.id, title: c.name, category: c.category,
+      region: c.region || '', level: c.timing || '',
+      intro: c.intro || '', tags: c.tags,
+      link: `detail.html?type=custom&id=${c.id}`
+    }));
+    // 传承人：从 representative 拆分聚合
+    const map = new Map();
+    heritage.forEach(h => {
+      const raw = String(h.representative || '').trim();
+      if (NON_PERSON.has(raw)) return;
+      raw.split(/[、,，;；]/).map(s => s.trim()).filter(s => s && !NON_PERSON.has(s)).forEach(name => {
+        if (!map.has(name)) map.set(name, { projects: [] });
+        map.get(name).projects.push(h);
+      });
+    });
+    map.forEach((v, name) => {
+      const p = v.projects[0];
+      rows.push({
+        type: 'master', id: name, title: name, category: p.category,
+        region: p.province || p.region || '', level: p.level || '',
+        intro: `${v.projects.length} 项代表项目：${v.projects.map(x => x.title).join('、')}`,
+        tags: null,
+        link: `masters.html?name=${encodeURIComponent(name)}`
+      });
+    });
+
+    index = rows.map(r => {
+      const tags = (() => {
+        const t = r.tags;
+        if (Array.isArray(t)) return t.join(' ');
+        if (typeof t === 'string') { try { const a = JSON.parse(t); return Array.isArray(a) ? a.join(' ') : t; } catch { return t; } }
+        return '';
+      })();
+      const base = [r.title, r.category, r.region, r.level, tags].join(' ');
+      return {
+        ...r,
+        _text: (base + ' ' + r.intro).toLowerCase(),
+        _py: toPinyin(base).toLowerCase(),
+        _sp: initials(base).toLowerCase()
+      };
+    });
+  }
+
+  // ---------- 匹配与高亮 ----------
+  function matchOne(row, q) {
+    if (!q) return { hit: true, score: 0 };
+    const raw = String(row.title || '').toLowerCase();
+    if (raw === q) return { hit: true, score: 100 };
+    if (raw.startsWith(q)) return { hit: true, score: 80 };
+    if (raw.includes(q)) return { hit: true, score: 60 };
+    if (row._text.includes(q)) return { hit: true, score: 30 };
+    const isLatin = /^[a-z0-9]+$/.test(q);
+    if (isLatin) {
+      if (row._sp === q) return { hit: true, score: 70 };
+      if (row._sp.startsWith(q)) return { hit: true, score: 55 };
+      if (row._py.includes(q)) return { hit: true, score: 40 };
+    }
+    return { hit: false, score: 0 };
+  }
+  function highlight(text, q) {
+    const s = String(text ?? '');
+    if (!q) return esc(s);
+    const i = s.toLowerCase().indexOf(q.toLowerCase());
+    if (i < 0) return esc(s);
+    return esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length));
+  }
+
+  // ---------- 渲染 ----------
+  let curQ = '', curType = 'all';
+  const TYPE_LABEL = { heritage: '非遗', custom: '民俗', master: '人物' };
+  function render() {
+    const q = curQ.trim().toLowerCase();
+    const scored = index.map(r => ({ r, m: matchOne(r, q) })).filter(x => x.m.hit && (curType === 'all' || x.r.type === curType));
+    scored.sort((a, b) => b.m.score - a.m.score || (a.r.type === 'master' ? 1 : 0) - (b.r.type === 'master' ? 1 : 0));
+    const list = scored.map(x => x.r);
+
+    // 各类型计数（不受当前 tab 影响）
+    const counts = { all: 0, heritage: 0, custom: 0, master: 0 };
+    index.forEach(r => { const m = matchOne(r, q); if (m.hit) { counts.all++; counts[r.type]++; } });
+    document.querySelectorAll('.tab-num').forEach(el => { el.textContent = counts[el.dataset.num]; });
+
+    const summary = document.getElementById('summary');
+    summary.hidden = !q && curType === 'all';
+    if (!summary.hidden) summary.innerHTML = `找到 <strong>${list.length}</strong> 条与「${esc(curQ.trim())}」相关的结果`;
+
+    const box = document.getElementById('list');
+    if (!list.length) {
+      box.innerHTML = `<div class="empty search-empty"><div class="search-empty-ico serif">⌕</div><div class="serif">${q ? '没有找到相关内容' : '暂无内容'}</div><p>${q ? '换个关键词，或试试拼音、门类、地域' : '数据加载中'}</p></div>`;
+      return;
+    }
+    box.innerHTML = list.map(r => {
+      const st = styleOf(r.category);
+      const meta = [r.category, r.level, r.region].filter(Boolean).map((v, i) => `${i ? '<span class="dot">·</span>' : ''}<span>${highlight(v, q)}</span>`).join('');
+      return `<article class="result-item" onclick="location.href='${r.link}'">
+        <div class="result-cover cover ${st.cls}"><span class="result-glyph serif">${esc(st.glyph)}</span></div>
+        <div class="result-body">
+          <div class="result-top"><span class="result-type t-${r.type}">${TYPE_LABEL[r.type]}</span><span class="result-meta">${meta}</span></div>
+          <h3 class="result-title serif">${highlight(r.title, q)}</h3>
+          <p class="result-intro">${highlight(r.intro.slice(0, 90), q)}</p>
+        </div>
+        <span class="result-arrow">→</span>
+      </article>`;
+    }).join('');
+  }
+
+  // ---------- 搜索建议 ----------
+  function renderSuggest(q) {
+    const box = document.getElementById('suggest');
+    q = q.trim().toLowerCase();
+    if (!q) { box.hidden = true; return; }
+    const hits = index.map(r => ({ r, m: matchOne(r, q) })).filter(x => x.m.hit && ['heritage', 'custom'].includes(x.r.type))
+      .sort((a, b) => b.m.score - a.m.score).slice(0, 6).map(x => x.r);
+    if (!hits.length) { box.hidden = true; return; }
+    box.innerHTML = hits.map(r => `<button class="suggest-item" data-w="${esc(r.title)}"><span class="suggest-ico">⌕</span><span>${highlight(r.title, q)}</span><span class="suggest-type">${TYPE_LABEL[r.type]}</span></button>`).join('');
+    box.hidden = false;
+  }
+
+  // ---------- 事件 ----------
+  const input = document.getElementById('q');
+  const clearBtn = document.getElementById('clear');
+  const params = new URLSearchParams(location.search);
+  curQ = params.get('q') || '';
+
+  function onInput() {
+    curQ = input.value;
+    clearBtn.hidden = !curQ;
+    render();
+    renderSuggest(curQ);
+  }
+  input.addEventListener('input', onInput);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { document.getElementById('suggest').hidden = true; input.blur(); }
+    if (e.key === 'Escape') { document.getElementById('suggest').hidden = true; }
+  });
+  clearBtn.addEventListener('click', () => { input.value = ''; onInput(); input.focus(); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-main')) document.getElementById('suggest').hidden = true;
+  });
+  document.getElementById('suggest').addEventListener('click', e => {
+    const b = e.target.closest('.suggest-item'); if (!b) return;
+    input.value = b.dataset.w; onInput(); document.getElementById('suggest').hidden = true;
+  });
+  document.getElementById('hot').addEventListener('click', e => {
+    const b = e.target.closest('.hot-chip'); if (!b) return;
+    input.value = b.dataset.w; onInput(); input.focus();
+  });
+  document.getElementById('tabs').addEventListener('click', e => {
+    const b = e.target.closest('.search-tab'); if (!b) return;
+    document.querySelectorAll('.search-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); curType = b.dataset.type; render();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      e.preventDefault(); input.focus(); input.select();
+    }
+  });
+
+  (async function(){
+    try {
+      const [heritage, customs] = await Promise.all([DB.heritage(), DB.customs()]);
+      buildIndex(heritage, customs);
+      input.value = curQ; clearBtn.hidden = !curQ;
+      document.getElementById('hot').hidden = !!curQ;
+      render();
+      if (curQ) input.focus();
+    } catch(e) {
+      document.getElementById('list').innerHTML = '<div class="empty">搜索索引加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>
