@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投稿线索 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">CONTRIBUTE A CLUE</span>
+    <h1 class="sec-title serif">投稿非遗线索</h1>
+    <p class="sec-desc">你身边是否有鲜为人知的技艺、民俗或传承故事？提交线索，让更多宝藏被看见。管理员审核后将纳入平台资料。</p>
+  </div>
+
+  <div class="submit-layout">
+    <form class="submit-form" id="clueForm">
+      <h3 class="serif">提交线索</h3>
+      <label>项目名称 <span class="req">*</span>
+        <input id="f_name" maxlength="60" placeholder="如：某某木雕技艺" required>
+      </label>
+      <div class="form-row">
+        <label>门类
+          <select id="f_category">
+            <option value="">请选择</option>
+            <option>传统技艺</option><option>传统戏剧</option><option>传统音乐</option>
+            <option>传统舞蹈</option><option>传统美术</option><option>民俗</option>
+            <option>传统医药</option><option>曲艺</option><option>民间文学</option><option>其他</option>
+          </select>
+        </label>
+        <label>地域
+          <input id="f_region" maxlength="40" placeholder="如：浙江 · 台州">
+        </label>
+      </div>
+      <label>线索简介 <span class="req">*</span>
+        <textarea id="f_intro" rows="5" maxlength="500" placeholder="简要介绍这项技艺/民俗的来历、特色与传承现状…" required></textarea>
+      </label>
+      <div class="form-row">
+        <label>你的称呼
+          <input id="f_submitter" maxlength="30" placeholder="可留空">
+        </label>
+        <label>联系方式
+          <input id="f_contact" maxlength="60" placeholder="邮箱/手机，便于核实（选填）">
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary" id="submitBtn">提交线索</button>
+      <p class="form-hint">提交后可在右侧「我的投稿」查看审核进度。投稿内容仅用于资料核实，不公开你的联系方式。</p>
+    </form>
+
+    <aside class="submit-side">
+      <h3 class="serif">我的投稿</h3>
+      <p class="side-desc">仅显示本机提交的线索</p>
+      <div id="myList"><div class="loading">加载中</div></div>
+    </aside>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('submit');
+
+  const token = anonDeviceId();
+  const statusMap = { pending:'待审核', approved:'已通过', rejected:'未采纳' };
+
+  function renderMyList(list) {
+    const box = document.getElementById('myList');
+    if (!list.length) { box.innerHTML = '<div class="submit-empty">还没有提交过线索</div>'; return; }
+    box.innerHTML = list.map(x => `
+      <div class="my-item">
+        <div class="my-item-head"><strong>${esc(x.name)}</strong><span class="my-status ${x.status}">${statusMap[x.status] || x.status}</span></div>
+        <div class="my-item-meta">${esc(x.category || '未分类')}${x.region ? ' · ' + esc(x.region) : ''}</div>
+        ${x.review_note ? `<div class="my-note">审核备注：${esc(x.review_note)}</div>` : ''}
+        <div class="my-item-date">${new Date(x.created_at).toLocaleDateString('zh-CN')}</div>
+      </div>`).join('');
+  }
+
+  async function loadMine() {
+    try { renderMyList(await DB.mySubmissions(token)); }
+    catch (e) { document.getElementById('myList').innerHTML = '<div class="submit-empty">加载失败</div>'; }
+  }
+
+  document.getElementById('clueForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.textContent = '提交中…';
+    try {
+      await DB.submitClue({
+        token,
+        name: document.getElementById('f_name').value.trim(),
+        category: document.getElementById('f_category').value,
+        region: document.getElementById('f_region').value.trim(),
+        intro: document.getElementById('f_intro').value.trim(),
+        submitter: document.getElementById('f_submitter').value.trim(),
+        contact: document.getElementById('f_contact').value.trim(),
+        status: 'pending'
+      });
+      toast('提交成功，感谢你的分享！');
+      e.target.reset();
+      await loadMine();
+    } catch (err) {
+      toast('提交失败，请稍后重试', true);
+    } finally {
+      btn.disabled = false; btn.textContent = '提交线索';
+    }
+  });
+
+  loadMine();
+</script>
+</body>
+</html>

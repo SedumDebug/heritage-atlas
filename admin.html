@@ -88,9 +88,10 @@
       <div class="admin-tabs">
         <div class="admin-tab ${currentTab==='heritage'?'active':''}" data-tab="heritage">非遗项目</div>
         <div class="admin-tab ${currentTab==='custom'?'active':''}" data-tab="custom">民俗条目</div>
+        <div class="admin-tab ${currentTab==='submission'?'active':''}" data-tab="submission">投稿审核 <span id="subCount" class="sub-badge" hidden>0</span></div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
-        <button class="btn btn-primary btn-sm" id="addBtn">+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
+        <button class="btn btn-primary btn-sm" id="addBtn" ${currentTab==='submission'?'style="display:none"':''}>+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
       </div>
       <div id="admin-table"><div class="loading">加载数据中</div></div>
     </div>`;
@@ -106,6 +107,29 @@
   async function loadTable() {
     const box = document.getElementById('admin-table');
     try {
+      if (currentTab === 'submission') {
+        const list = await DB.allSubmissions();
+        const pending = list.filter(x => x.status === 'pending').length;
+        const badge = document.getElementById('subCount');
+        if (badge) { badge.textContent = pending; badge.hidden = pending === 0; }
+        const addBtn = document.getElementById('addBtn');
+        if (addBtn) addBtn.style.display = 'none';
+        const sm = { pending:'待审核', approved:'已通过', rejected:'未采纳' };
+        box.innerHTML = list.length ? `<table class="admin-table"><thead><tr><th>项目</th><th>门类/地域</th><th>简介</th><th>提交人</th><th>状态</th><th>操作</th></tr></thead><tbody>
+          ${list.map(x => `<tr><td><strong>${esc(x.name)}</strong><div class="sub-date">${new Date(x.created_at).toLocaleString('zh-CN')}</div></td>
+          <td>${esc(x.category||'—')}<div class="sub-date">${esc(x.region||'')}</div></td>
+          <td class="sub-intro">${esc(x.intro)}</td>
+          <td>${esc(x.submitter||'匿名')}<div class="sub-date">${esc(x.contact||'')}</div></td>
+          <td><span class="my-status ${x.status}">${sm[x.status]||x.status}</span>${x.review_note?`<div class="sub-date">${esc(x.review_note)}</div>`:''}</td>
+          <td><div class="row-actions">
+            ${x.status==='pending'?`<button class="icon-btn" onclick="reviewSub(${x.id},'approved')">通过</button><button class="icon-btn" onclick="reviewSub(${x.id},'rejected')">拒绝</button>`:`<button class="icon-btn" onclick="reviewSub(${x.id},'pending')">重置</button>`}
+            <button class="icon-btn del" onclick="removeSub(${x.id})">删除</button>
+          </div></td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">暂无投稿线索</div>';
+        return;
+      }
+      const addBtn0 = document.getElementById('addBtn');
+      if (addBtn0) addBtn0.style.display = '';
       const list = currentTab === 'heritage' ? await DB.heritage() : await DB.customs();
       if (currentTab === 'heritage') {
         box.innerHTML = `<table class="admin-table"><thead><tr><th>项目名称</th><th>门类</th><th>级别</th><th>地域</th><th>操作</th></tr></thead><tbody>
@@ -120,6 +144,29 @@
       }
     } catch (e) { box.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`; }
   }
+
+  // ---------- 投稿审核 ----------
+  window.reviewSub = async function(id, status) {
+    let note = '';
+    if (status === 'rejected') {
+      note = prompt('拒绝原因（可选，会显示给投稿人）：', '') || '';
+    } else if (status === 'approved') {
+      note = prompt('审核备注（可选）：', '已收录，感谢你的线索！') || '';
+    }
+    try {
+      await DB.reviewSubmission(id, status, note);
+      toast('审核已更新');
+      await loadTable();
+    } catch (e) { toast('操作失败：' + e.message, true); }
+  };
+  window.removeSub = async function(id) {
+    if (!confirm('确定删除这条投稿？')) return;
+    try {
+      await DB.deleteSubmission(id);
+      toast('已删除');
+      await loadTable();
+    } catch (e) { toast('删除失败：' + e.message, true); }
+  };
 
   // ---------- 影音资源管理弹窗 ----------
   window.openMedia = async function(type, id, name) {

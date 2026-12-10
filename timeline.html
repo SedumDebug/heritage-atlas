@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>非遗大事记 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">HERITAGE TIMELINE</span>
+    <h1 class="sec-title serif">非遗大事记</h1>
+    <p class="sec-desc">一项技艺被郑重列入名录，便是一段文明被看见的时刻。循着年份，回望这些文化瑰宝走进世界与国家级名录的足迹。</p>
+  </div>
+
+  <div class="tl-summary" id="tl-summary"><div class="loading">正在梳理大事记</div></div>
+
+  <div class="toolbar">
+    <div class="filters" id="filters">
+      <button class="filter-btn active" data-batch="">全部名录</button>
+      <button class="filter-btn" data-batch="world">世界级</button>
+      <button class="filter-btn" data-batch="national">国家级</button>
+    </div>
+    <div class="result-count" id="result-count" style="border:none;padding:0"></div>
+  </div>
+
+  <div class="timeline" id="timeline"></div>
+
+  <div class="seasonal-note">
+    <span class="seal" style="width:34px;height:34px;font-size:14px">纪年</span>
+    <p>年份为该项目列入联合国教科文组织人类非物质文化遗产代表作名录或国家级非物质文化遗产名录的年份，依据官方公布信息整理。部分项目为多批次合并申报，年份取其代表性入选节点。</p>
+  </div>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('timeline');
+
+  let ALL = [], batchFilter = '';
+
+  function batchKind(x) {
+    return x.batch && x.batch.indexOf('联合国') >= 0 ? 'world' : 'national';
+  }
+
+  function renderSummary(list) {
+    const years = new Set(list.map(x => x.inscribed_year).filter(Boolean));
+    const world = list.filter(x => batchKind(x) === 'world').length;
+    const national = list.filter(x => batchKind(x) === 'national').length;
+    document.getElementById('tl-summary').innerHTML = `
+      <div class="tl-stat"><span class="tl-num">${years.size}</span><span class="tl-label">入选年份</span></div>
+      <div class="tl-stat"><span class="tl-num">${list.length}</span><span class="tl-label">名录项目</span></div>
+      <div class="tl-stat"><span class="tl-num">${world}</span><span class="tl-label">世界级</span></div>
+      <div class="tl-stat"><span class="tl-num">${national}</span><span class="tl-label">国家级</span></div>`;
+  }
+
+  function renderTimeline() {
+    const list = ALL.filter(x => !batchFilter || batchKind(x) === batchFilter);
+    document.getElementById('result-count').textContent = `共 ${list.length} 项`;
+    const box = document.getElementById('timeline');
+    if (!list.length) { box.innerHTML = '<div class="empty">该分类下暂无记录</div>'; return; }
+
+    const groups = {};
+    list.forEach(x => {
+      const y = x.inscribed_year || '未标注';
+      (groups[y] = groups[y] || []).push(x);
+    });
+    const years = Object.keys(groups).sort((a, b) => (b === '未标注' ? -1 : a === '未标注' ? 1 : Number(b) - Number(a)));
+
+    box.innerHTML = years.map(y => {
+      const items = groups[y];
+      const worldCnt = items.filter(x => batchKind(x) === 'world').length;
+      return `<section class="tl-year">
+        <div class="tl-marker"><span class="tl-dot"></span><span class="tl-year-num serif">${y}</span></div>
+        <div class="tl-year-body">
+          <div class="tl-year-meta">${y !== '未标注' ? `这一年，${items.length} 项入选 · 世界级 ${worldCnt} 项 / 国家级 ${items.length - worldCnt} 项` : `${items.length} 项年份待补充`}</div>
+          <div class="tl-items">
+            ${items.map(x => {
+              const st = styleOf(x.category);
+              return `<a class="tl-item ${st.cls}" href="detail.html?type=heritage&id=${x.id}">
+                <span class="tl-glyph">${st.glyph}</span>
+                <span class="tl-item-main">
+                  <span class="tl-item-title">${esc(x.title)}</span>
+                  <span class="tl-item-sub">${esc(x.province || x.region || '')} · ${esc(x.category || '')}</span>
+                </span>
+                <span class="tl-badge ${batchKind(x) === 'world' ? 'world' : 'national'}">${batchKind(x) === 'world' ? '世界级' : '国家级'}</span>
+              </a>`;
+            }).join('')}
+          </div>
+        </div>
+      </section>`;
+    }).join('');
+  }
+
+  document.getElementById('filters').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('#filters .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    batchFilter = btn.dataset.batch;
+    renderTimeline();
+  });
+
+  (async function() {
+    try {
+      ALL = (await DB.heritage()).filter(x => x.inscribed_year);
+      renderSummary(ALL);
+      renderTimeline();
+    } catch (e) {
+      document.getElementById('timeline').innerHTML = '<div class="empty">大事记加载失败，请稍后重试</div>';
+    }
+  })();
+</script>
+</body>
+</html>

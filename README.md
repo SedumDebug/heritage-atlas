@@ -20,8 +20,10 @@
 | 每日一遗 · 趣味答题 | `daily.html` | 每日确定性推荐一项非遗 + 5 道题，打卡记录连续天数 |
 | 分享卡片 | `share.html` | Canvas 生成 1500×2400 竖版分享图，可保存/复制文案 |
 | 访问统计看板 | `stats.html` | 仅管理员可见；累计/今日/独立设备、近 7 日趋势、热门页面 TOP8 |
+| 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选 |
+| 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
-| 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源 |
+| 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索 |
 
 > 访问统计采用自建匿名记录（`page_visits`）：浏览器生成随机设备标识，同设备同页面每天只计一次，不含个人信息；与平台官方 RUM 报表相互独立。
 
@@ -40,10 +42,12 @@
 - `favorites` — 用户收藏（按用户隔离）
 - `page_visits` — 匿名访问记录（同设备同页面同天去重）
 - `media_assets` — 影音资源（关联非遗/民俗条目，视频/音频直链＋来源署名；游客只读已发布，管理员可写）
+- `submissions` — 众包投稿线索（游客可插入、不可读；白名单管理员可读/审核/删除）
+- `heritage_items` 增补字段：`inscribed_year`（入选年份）、`batch`（入选名录），用于大事记时间轴
 
-统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面。
+统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面、`my_submissions(token)` 按匿名凭证只返回本人投稿（SECURITY DEFINER）。
 
-行级安全（RLS）：全表开启。基础数据游客可读、白名单管理员可写；收藏按登录用户隔离；访问记录匿名上报且全员可读（统计不含隐私）。
+行级安全（RLS）：全表开启。基础数据游客可读、白名单管理员可写；收藏按登录用户隔离；访问记录匿名上报且全员可读（统计不含隐私）；投稿仅游客可写、管理员可读审，投稿人凭本机匿名凭证经 RPC 查自己的记录。
 
 ## 本地运行
 
@@ -74,6 +78,8 @@ heritage-platform/
 ├── daily.html        每日一遗 · 趣味答题
 ├── share.html        分享卡片
 ├── stats.html        访问统计看板（管理员）
+├── timeline.html     非遗大事记（按年份时间轴）
+├── submit.html       投稿线索（游客提交 + 进度查询）
 ├── account.html      登录 / 注册
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
