@@ -138,6 +138,7 @@ heritage-platform/
 | `45af246` | docs: 新增搜索引擎 Sitemap 提交说明（百度/Google/Bing 步骤与门禁注意事项） | 1 file changed, 129 insertions(+) |
 | `916a6ce` | docs: 新增搜索引擎 Sitemap 提交说明 HTML 版（自包含排版/一键复制/可勾选清单） | 1 file changed, 337 insertions(+) |
 | `d246ebe` | docs: 新增搜索引擎 Sitemap 提交说明 Word 版（封面/目录/七章完整内容，可直接转发平台） | 2 files changed, 1 insertion(+) |
+| `ab7c8a3` | docs: Word 版措辞改为中性表述（验证文件交由站点管理员，去掉对话式「发给我」） | 1 file changed, 0 insertions(+), 0 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
