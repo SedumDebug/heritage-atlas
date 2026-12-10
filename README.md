@@ -19,7 +19,7 @@
 | 非遗对比 | `compare.html` | 最多 3 项并排对照 10 个维度，差异行高亮 |
 | 知识关系图谱 | `graph.html` | Canvas 力导向图，按门类/地域/传承人三种关系视图 |
 | 每日一遗 · 趣味答题 | `daily.html` | 每日确定性推荐一项非遗 + 5 道题，打卡记录连续天数 |
-| 分享卡片 | `share.html` | Canvas 生成 1500×2400 竖版分享图，可保存/复制文案 |
+| 分享长图 | `share.html` | Canvas 生成 1500×2668 竖版长图（大书法字主视觉 + 门类/标题/标签 + 一句话金句 + 可扫码直达项目的真二维码），可保存 PNG/复制文案 |
 | 访问统计看板 | `stats.html` | 仅管理员可见；累计/今日/独立设备、近 7 日趋势、热门页面 TOP8 |
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选 |
 | 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度 |
@@ -86,6 +86,7 @@ heritage-platform/
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
 ├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / AIGuide 讲解员
+├── js/vendor/qrcode.min.js  本地二维码库（分享长图扫码，零 CDN 依赖）
 ├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）
 ├── sitemap.xml       站点地图（9 个内容页 + 34 项非遗 + 18 项民俗详情页）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）

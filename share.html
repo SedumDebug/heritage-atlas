@@ -35,7 +35,7 @@
 
   <div class="share-layout">
     <div class="share-preview">
-      <canvas id="card" width="1500" height="2400" aria-label="分享卡片预览"></canvas>
+      <canvas id="card" width="1500" height="2668" aria-label="分享长图预览"></canvas>
     </div>
     <div class="share-side">
       <div class="share-panel">
@@ -45,7 +45,7 @@
           <button id="dlBtn" class="btn btn-primary" onclick="downloadCard()" disabled>↓ 下载分享图</button>
           <button id="copyBtn" class="btn btn-ghost" onclick="copyText()" disabled>⧉ 复制分享文案</button>
         </div>
-        <p class="share-tip">图片为高清竖版（750 × 1200），适合微信直接发送；文案含项目链接，复制后可直接粘贴分享。</p>
+        <p class="share-tip">图片为高清竖版长图（750 × 1334），含项目主视觉、一句话介绍与可扫码的二维码，适合微信直接发送；文案含项目链接，复制后可直接粘贴分享。</p>
       </div>
       <div class="share-panel">
         <h3 class="serif">分享文案</h3>
@@ -59,6 +59,7 @@
 <footer class="footer" id="site-foot"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/vendor/qrcode.min.js"></script>
 <script src="js/core.js"></script>
 <script>
   renderChrome('');
@@ -124,76 +125,82 @@
     ctx.restore();
   }
 
+  // 生成二维码 canvas（qrcodejs 同步渲染到临时容器）
+  function makeQR(text) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-9999px;top:0';
+    document.body.appendChild(box);
+    new QRCode(box, {
+      text, width: 260, height: 260,
+      colorDark: '#173b34', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    const node = box.querySelector('canvas') || box.querySelector('img');
+    return node;
+  }
+
   function drawCard(d) {
     const cv = document.getElementById('card');
     const ctx = cv.getContext('2d');
-    const S = 2, W = 750, H = 1200;
+    const S = 2, W = 750, H = 1334;
     ctx.setTransform(S, 0, 0, S, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    // 背景渐变
+    const gold = '#e7c98a', paper = 'rgba(245,238,222,.96)', dim = 'rgba(245,238,222,.66)';
     const [c1, c2] = GRAD[d.cls] || GRAD.ink;
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, c1);
-    g.addColorStop(1, c2);
-    ctx.fillStyle = g;
+
+    // 整张长图铺满深色渐变底（保证下半区浅色文字对比度）
+    const gFull = ctx.createLinearGradient(0, 0, W, H);
+    gFull.addColorStop(0, c1); gFull.addColorStop(0.55, c2); gFull.addColorStop(1, c2);
+    ctx.fillStyle = gFull;
     ctx.fillRect(0, 0, W, H);
 
-    // 宣纸质感：淡色斑点
     ctx.save();
-    ctx.globalAlpha = 0.05;
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 220; i++) {
-      const x = (i * 97) % W, y = (i * 61) % H;
+    ctx.globalAlpha = 0.05; ctx.fillStyle = '#fff';
+    for (let i = 0; i < 160; i++) {
+      const x = (i * 97) % W, y = (i * 61) % 700;
       ctx.beginPath(); ctx.arc(x, y, (i % 5) + 1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
 
-    // 内框
-    ctx.strokeStyle = 'rgba(231,201,138,.45)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(34, 34, W - 68, H - 68);
-    ctx.strokeStyle = 'rgba(231,201,138,.22)';
-    ctx.strokeRect(44, 44, W - 88, H - 88);
+    // 封面大印章字（视觉主体）
+    ctx.save();
+    ctx.globalAlpha = 0.16; ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 460px "KaiTi","STKaiti",serif';
+    ctx.fillText(d.glyph || '华', W / 2, 330);
+    ctx.restore();
 
-    const gold = '#e7c98a', paper = 'rgba(245,238,222,.94)', dim = 'rgba(245,238,222,.62)';
+    // 外内双框
+    ctx.strokeStyle = 'rgba(231,201,138,.5)'; ctx.lineWidth = 2;
+    ctx.strokeRect(34, 34, W - 68, H - 68);
+    ctx.strokeStyle = 'rgba(231,201,138,.24)'; ctx.lineWidth = 1;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+    // 封面/金句区分隔
+    ctx.strokeStyle = 'rgba(231,201,138,.4)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(68, 700); ctx.lineTo(W - 68, 700); ctx.stroke();
 
     // 顶部品牌
-    ctx.fillStyle = gold;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = gold; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.font = '600 24px "KaiTi","STKaiti",serif';
     ctx.fillText('华韵 · 非遗数字馆', 74, 104);
-    ctx.fillStyle = dim;
-    ctx.font = '17px serif';
+    ctx.fillStyle = dim; ctx.font = '17px serif';
     ctx.fillText('HERITAGE ATLAS', 74, 132);
     drawSeal(ctx, W - 134, 74, 68);
 
-    // 中部大印章字（水印）
-    ctx.save();
-    ctx.globalAlpha = 0.12;
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'bold 300px "KaiTi","STKaiti",serif';
-    ctx.fillText(d.glyph || '华', W / 2, 470);
-    ctx.restore();
-
     // 门类条
-    ctx.textAlign = 'center';
-    ctx.fillStyle = gold;
+    ctx.textAlign = 'center'; ctx.fillStyle = gold;
     ctx.font = '22px "KaiTi","STKaiti",serif';
-    ctx.fillText('— ' + (d.cat || '传统文化') + ' —', W / 2, 300);
+    ctx.fillText('— ' + (d.cat || '传统文化') + ' —', W / 2, 208);
 
     // 标题（大字，按字数自适应）
     const title = String(d.title || '');
-    const fs = title.length <= 4 ? 82 : title.length <= 6 ? 66 : title.length <= 9 ? 52 : 42;
+    const fs = title.length <= 4 ? 88 : title.length <= 6 ? 70 : title.length <= 9 ? 54 : 44;
     ctx.fillStyle = paper;
     ctx.font = 'bold ' + fs + 'px "KaiTi","STKaiti",serif';
     ctx.textBaseline = 'middle';
-    const titleLines = wrapText(ctx, title, W - 180, 3);
-    titleLines.forEach((ln, i) => ctx.fillText(ln, W / 2, 410 + i * (fs + 12)));
-    const titleBottom = 410 + (titleLines.length - 1) * (fs + 12);
+    const titleLines = wrapText(ctx, title, W - 170, 3);
+    titleLines.forEach((ln, i) => ctx.fillText(ln, W / 2, 430 + i * (fs + 14)));
 
     // 标签胶囊
     ctx.font = '20px serif';
@@ -201,45 +208,55 @@
     const tw = tags.map(t => ctx.measureText(t).width + 34);
     let tx = (W - tw.reduce((a, b) => a + b, 0) - (tags.length - 1) * 12) / 2;
     tags.forEach((t, i) => {
-      roundRect(ctx, tx, titleBottom + 52, tw[i], 40, 20);
+      roundRect(ctx, tx, 618, tw[i], 42, 21);
       ctx.fillStyle = 'rgba(245,238,222,.12)'; ctx.fill();
       ctx.strokeStyle = 'rgba(231,201,138,.5)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = paper; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(t, tx + tw[i] / 2, titleBottom + 72);
+      ctx.fillText(t, tx + tw[i] / 2, 639);
       tx += tw[i] + 12;
     });
 
-    // 分隔线
-    const sep = titleBottom + 132;
-    ctx.strokeStyle = 'rgba(231,201,138,.4)';
-    ctx.beginPath(); ctx.moveTo(120, sep); ctx.lineTo(W - 120, sep); ctx.stroke();
-    ctx.fillStyle = gold;
-    ctx.beginPath(); ctx.arc(W / 2, sep, 4, 0, Math.PI * 2); ctx.fill();
+    // ===== 分区二：一句话介绍（700 - 900）深色底 + 引号金句 =====
+    ctx.fillStyle = 'rgba(0,0,0,.10)'; ctx.fillRect(0, 701, W, 210);
+    ctx.fillStyle = gold; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '54px "KaiTi","STKaiti",serif'; ctx.fillText('“', W / 2 - 250, 748);
+    ctx.font = '54px "KaiTi","STKaiti",serif'; ctx.fillText('”', W / 2 + 250, 862);
+    ctx.fillStyle = paper; ctx.font = '26px "KaiTi","STKaiti",serif';
+    const quote = String(d.intro || '').replace(/[。；;]+$/, '');
+    const quoteLines = wrapText(ctx, quote, W - 160, 3);
+    quoteLines.forEach((ln, i) => ctx.fillText(ln, W / 2, 790 + i * 40));
 
-    // 简介（自动换行，最多 6 行）
-    ctx.fillStyle = dim;
-    ctx.font = '22px serif';
-    ctx.textAlign = 'center';
-    const introLines = wrapText(ctx, d.intro, W - 170, 6);
-    introLines.forEach((ln, i) => ctx.fillText(ln, W / 2, sep + 50 + i * 38));
+    // ===== 分区三：底部信息 + 二维码（900 - 1334）========
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(0, 911, W, H - 911);
+    ctx.strokeStyle = 'rgba(231,201,138,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(74, 912); ctx.lineTo(W - 74, 912); ctx.stroke();
 
-    // 底部信息
-    ctx.strokeStyle = 'rgba(231,201,138,.35)';
-    ctx.beginPath(); ctx.moveTo(74, H - 150); ctx.lineTo(W - 74, H - 150); ctx.stroke();
-    ctx.fillStyle = paper;
-    ctx.textAlign = 'left';
-    ctx.font = '600 22px "KaiTi","STKaiti",serif';
-    ctx.fillText('扫码或搜索 · 华韵非遗数字馆', 74, H - 112);
-    ctx.fillStyle = dim;
-    ctx.font = '18px serif';
-    ctx.fillText('分享码 ' + SHARE_CODE + '　·　让千年技艺被看见', 74, H - 78);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = gold;
-    ctx.font = '600 20px serif';
-    ctx.fillText('传承 · 记录 · 传播', W - 74, H - 112);
-    ctx.fillStyle = dim;
-    ctx.font = '16px serif';
-    ctx.fillText('CULTURE · HERITAGE', W - 74, H - 78);
+    // 二维码白底卡片
+    const qSize = 190, qx = 74, qy = 952;
+    ctx.fillStyle = '#fff';
+    roundRect(ctx, qx - 10, qy - 10, qSize + 20, qSize + 20, 12); ctx.fill();
+    const qr = makeQR(`${SHARE_BASE}/detail.html?type=${type}&id=${id}&sharecode=${SHARE_CODE}`);
+    if (qr && qr.complete !== false) {
+      try { ctx.drawImage(qr, qx, qy, qSize, qSize); } catch (e) {}
+    }
+
+    // 二维码右侧文案
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = paper; ctx.font = '600 24px "KaiTi","STKaiti",serif';
+    ctx.fillText('扫码看见非遗之美', qx + qSize + 34, qy + 48);
+    ctx.fillStyle = dim; ctx.font = '18px serif';
+    ctx.fillText('长按识别二维码，查看项目详情', qx + qSize + 34, qy + 82);
+    ctx.fillText('并与万千同好一起守护传承', qx + qSize + 34, qy + 110);
+    // 分享码胶囊
+    roundRect(ctx, qx + qSize + 34, qy + 132, 210, 40, 20);
+    ctx.fillStyle = 'rgba(231,201,138,.14)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(231,201,138,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = gold; ctx.font = '17px serif'; ctx.textAlign = 'center';
+    ctx.fillText('分享码 ' + SHARE_CODE, qx + qSize + 34 + 105, qy + 158);
+
+    // 落款
+    ctx.textAlign = 'center'; ctx.fillStyle = dim; ctx.font = '16px serif';
+    ctx.fillText('传承 · 记录 · 传播　|　CULTURE · HERITAGE', W / 2, H - 72);
   }
 
   let current = null, shareText = '';
@@ -263,7 +280,7 @@
       }
       current = d;
       drawCard(d);
-      const link = `${SHARE_BASE}/?sharecode=${SHARE_CODE}`;
+      const link = `${SHARE_BASE}/detail.html?type=${type}&id=${id}&sharecode=${SHARE_CODE}`;
       document.getElementById('share-title').textContent = d.title + ' · ' + (d.cat || '');
       shareText = `【${d.title}】${d.cat ? '｜' + d.cat : ''}\n${d.intro || ''}\n\n一起来华韵非遗数字馆，看见非遗之美 👇\n${link}\n（分享码 ${SHARE_CODE}）`;
       document.getElementById('shareText').value = shareText;
