@@ -133,6 +133,7 @@ heritage-platform/
 | `6c476c7` | feat: 新增音视频展示 - 详情页播放器与后台影音管理 | 5 files changed, 119 insertions(+), 6 deletions(-) |
 | `bdb2607` | fix: share.html 无项目参数时给出引导，避免 id=eq.null 无效查询 | 1 file changed, 6 insertions(+) |
 | `4243385` | feat: 新增非遗大事记时间线与众包投稿审核功能 | 6 files changed, 382 insertions(+), 5 deletions(-) |
+| `40e1754` | feat: SEO 改造 - sitemap/robots/全站 meta OG 标签/详情页动态 SEO/社交分享图 | 25 files changed, 752 insertions(+), 4 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
