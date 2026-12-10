@@ -116,6 +116,7 @@ heritage-platform/
 | `05625f7` | 新增每日一遗与趣味答题：日期确定性推荐、5题自动生成、判分解析、打卡记录 | 4 files changed, 508 insertions(+), 4 deletions(-) |
 | `1375c8a` | 新增访问统计看板：匿名设备去重上报，管理员查看累计/今日/趋势/热门页面 | 3 files changed, 201 insertions(+), 1 deletion(-) |
 | `e72fa61` | docs: 同步功能清单至全部 16 个页面与 5 张数据表 | 1 file changed, 35 insertions(+), 10 deletions(-) |
+| `6c476c7` | feat: 新增音视频展示 - 详情页播放器与后台影音管理 | 5 files changed, 119 insertions(+), 6 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
