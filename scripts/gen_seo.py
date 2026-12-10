@@ -116,8 +116,8 @@ PAGES = {
 }
 
 # sitemap 中的详情页（来自云数据库 heritage_items / folk_customs）
-HERITAGE_IDS = list(range(1, 21))   # 20 项非遗
-CUSTOM_IDS = list(range(1, 19))     # 18 项民俗
+HERITAGE_IDS = list(range(1, 21)) + list(range(31, 45))   # 34 项非遗（1-20 + 新增 31-44）
+CUSTOM_IDS = list(range(1, 19))                            # 18 项民俗
 
 
 def e(s):

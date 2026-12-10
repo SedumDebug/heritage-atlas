@@ -32,12 +32,12 @@
 - **前端**：原生 HTML / CSS / JavaScript，无构建步骤，东方美学设计系统（程序化生成封面，零图片依赖）
 - **后端**：WorkBuddy 云服务 —— 云数据库（PostgreSQL / PostgREST）、认证（邮箱 OTP）
 - **SDK**：`@tencent-ai/workbuddy-cloud-sdk`（CDN 引入，单一客户端初始化）
-- **数据**：11 个分类、20 项非遗、18 项民俗，全部存于云端
+- **数据**：11 个分类、34 项非遗、18 项民俗，全部存于云端
 
 ### 数据表
 
 - `categories` — 文化门类（11 条）
-- `heritage_items` — 非遗项目（20 条）
+- `heritage_items` — 非遗项目（34 条；2026-12-10 扩充 14 项，补齐民间文学/传统舞蹈/曲艺/传统医药/杂技等门类，数据含来源标注见 `scripts/new_items_20261210.json`）
 - `folk_customs` — 民俗条目（18 条）
 - `favorites` — 用户收藏（按用户隔离）
 - `page_visits` — 匿名访问记录（同设备同页面同天去重）
