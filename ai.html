@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 非遗讲解员 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<meta name="description" content="与 AI 非遗讲解员对话，深入了解非遗项目的历史、技艺与传承。">
+<meta name="robots" content="noindex,follow">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<main class="ai-page">
+  <div class="wrap ai-wrap">
+    <div class="ai-head">
+      <div class="sec-kicker">AI 讲解员</div>
+      <h1 class="serif">与传承对话</h1>
+      <p class="ai-head-sub">针对当前非遗项目提问，讲解员会依据平台收录的资料为你解答。</p>
+    </div>
+
+    <div class="ai-layout">
+      <section class="ai-context-card" id="ai-context-card">
+        <div class="loading">正在载入项目资料</div>
+      </section>
+
+      <section class="ai-chat-card">
+        <div class="ai-chat-head">
+          <span class="ai-bot-mark">韵</span>
+          <div><strong>华韵 AI 讲解员</strong><small id="ai-model-label">正在连接…</small></div>
+          <button class="ai-reset" id="ai-reset" title="重新开始对话">↻ 新对话</button>
+        </div>
+        <div class="ai-messages" id="ai-messages">
+          <div class="ai-msg bot">
+            <div class="ai-msg-body">你好，我是华韵 AI 讲解员。想了解这个项目的历史、技艺，还是传承故事？直接问我，或点下面的问题开始。</div>
+          </div>
+        </div>
+        <div class="ai-quick" id="ai-quick"></div>
+        <form class="ai-input-bar" id="ai-form">
+          <input id="ai-input" type="text" autocomplete="off" maxlength="400" placeholder="输入你的问题，例如：它的技艺特色是什么？">
+          <button type="submit" id="ai-send" class="btn btn-primary">发送</button>
+          <button type="button" id="ai-stop" class="btn btn-ghost" hidden>停止</button>
+        </form>
+        <p class="ai-disclaimer">AI 依据平台收录资料作答，可能有疏漏；涉及具体史实请以官方名录为准。</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  const params = new URLSearchParams(location.search);
+  const type = params.get('type') || 'heritage';
+  const id = params.get('id');
+
+  let contextItem = null;
+  let history = [];               // 应用自维护的对话上下文（含 user/assistant 轮次）
+  let conversationId = '';        // 应用自维护的会话关联 ID（非历史存储）
+  let controller = null;          // AbortController，用于停止生成
+  let generating = false;
+  const QUICK = ['它的历史渊源是什么？', '技艺特色体现在哪些地方？', '代表人物有哪些？', '为什么值得保护传承？'];
+
+  function newConversation() {
+    conversationId = 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    history = [];
+  }
+
+  function renderContext(item) {
+    const isHeritage = type === 'heritage';
+    const name = isHeritage ? item.title : item.name;
+    document.getElementById('ai-context-card').innerHTML = `
+      <div class="ai-ctx-top">
+        <div class="cover ${styleOf(item.category).cls}" style="width:96px;height:96px;flex:none">
+          <span class="cover-zh">${esc(styleOf(item.category).glyph)}</span>
+          <span class="cover-cat">${esc(item.category)}</span>
+        </div>
+        <div>
+          <div class="ai-ctx-kicker">正在讲解</div>
+          <h2 class="serif">${esc(name)}</h2>
+          <div class="tags" style="margin-top:10px">
+            ${item.level ? `<span class="tag">${esc(item.level)}</span>` : ''}
+            ${esc(item.province || item.region || '') ? `<span class="tag">${esc(item.province || item.region)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <p class="ai-ctx-intro">${esc((item.intro || '').slice(0, 160))}${(item.intro || '').length > 160 ? '…' : ''}</p>
+      <a href="detail.html?type=${type}&id=${item.id}" class="btn btn-ghost btn-sm ai-ctx-link">← 返回项目详情</a>`;
+  }
+
+  function renderQuick() {
+    document.getElementById('ai-quick').innerHTML = QUICK
+      .map(q => `<button type="button" class="ai-quick-chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  }
+
+  function scrollBottom() {
+    const box = document.getElementById('ai-messages');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function appendMsg(role, text) {
+    const box = document.getElementById('ai-messages');
+    const div = document.createElement('div');
+    div.className = 'ai-msg ' + (role === 'user' ? 'user' : 'bot');
+    const body = document.createElement('div');
+    body.className = 'ai-msg-body';
+    body.textContent = text;
+    div.appendChild(body);
+    box.appendChild(div);
+    scrollBottom();
+    return body;
+  }
+
+  function setGenerating(on) {
+    generating = on;
+    document.getElementById('ai-send').disabled = on;
+    document.getElementById('ai-stop').hidden = !on;
+    document.getElementById('ai-input').disabled = on;
+    if (!on) document.getElementById('ai-input').focus();
+  }
+
+  async function ask(question) {
+    if (generating || !contextItem) return;
+    appendMsg('user', question);
+    const answerEl = appendMsg('bot', '');
+    answerEl.classList.add('ai-typing');
+    setGenerating(true);
+    controller = new AbortController();
+    try {
+      const r = await AIGuide.ask({
+        item: contextItem, type, question,
+        history, signal: controller.signal, conversationId,
+      });
+      answerEl.textContent = r.text || '（未返回内容，请再试一次）';
+      history.push({ role: 'user', content: r.question });
+      history.push({ role: 'assistant', content: r.text });
+      if (history.length > 12) history = history.slice(-12);
+    } catch (e) {
+      const info = AIGuide.friendlyError(e);
+      answerEl.textContent = info.msg;
+      if (info.login) {
+        setTimeout(() => { location.href = 'account.html'; }, 1500);
+      }
+    } finally {
+      answerEl.classList.remove('ai-typing');
+      setGenerating(false);
+      controller = null;
+    }
+  }
+
+  document.getElementById('ai-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('ai-input');
+    const q = input.value.trim();
+    if (!q) return;
+    input.value = '';
+    ask(q);
+  });
+
+  document.getElementById('ai-quick').addEventListener('click', e => {
+    const chip = e.target.closest('.ai-quick-chip');
+    if (chip) ask(chip.dataset.q);
+  });
+
+  document.getElementById('ai-stop').addEventListener('click', () => {
+    if (controller) controller.abort();
+  });
+
+  document.getElementById('ai-reset').addEventListener('click', () => {
+    if (controller) controller.abort();
+    newConversation();
+    const box = document.getElementById('ai-messages');
+    box.innerHTML = '<div class="ai-msg bot"><div class="ai-msg-body">已重新开始。想了解这个项目的什么？</div></div>';
+    toast('已开始新对话');
+  });
+
+  (async function init() {
+    newConversation();
+    if (!id) {
+      document.getElementById('ai-context-card').innerHTML = '<div class="empty">请从项目详情页进入讲解</div>';
+      document.getElementById('ai-input').disabled = true;
+      document.getElementById('ai-send').disabled = true;
+      return;
+    }
+    try {
+      contextItem = type === 'custom' ? await DB.customOne(id) : await DB.heritageOne(id);
+      if (!contextItem) throw new Error('not found');
+      renderContext(contextItem);
+      renderQuick();
+      // 预取模型列表，失败不影响页面，只在首次提问时提示
+      try {
+        const model = await AIGuide.resolveModel();
+        document.getElementById('ai-model-label').textContent = '在线 · 已就绪';
+      } catch {
+        document.getElementById('ai-model-label').textContent = '模型连接异常，请稍后重试';
+      }
+    } catch {
+      document.getElementById('ai-context-card').innerHTML = '<div class="empty">未找到该项目，请从详情页重新进入</div>';
+      document.getElementById('ai-input').disabled = true;
+      document.getElementById('ai-send').disabled = true;
+    }
+  })();
+</script>
+</body>
+</html>

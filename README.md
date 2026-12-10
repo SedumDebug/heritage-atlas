@@ -9,7 +9,8 @@
 | 首页 | `index.html` | Hero 展示、数据统计、精选非遗、分类探索、民俗速览 |
 | 非遗名录 | `heritage.html` | 多维筛选（门类/地域/级别/传承人）、关键词搜索、卡片详情 |
 | 民俗图谱 | `customs.html` | 民俗分类浏览、搜索、岁时节令时间轴 |
-| 详情页 | `detail.html` | 非遗/民俗完整档案（历史渊源、技艺特色、传承现状、文化寓意）＋影音赏析（音频/视频播放器） |
+| 详情页 | `detail.html` | 非遗/民俗完整档案（历史渊源、技艺特色、传承现状、文化寓意）＋影音赏析（音频/视频播放器）＋AI 讲解员入口 |
+| AI 非遗讲解员 | `ai.html` | 免密钥大模型对话，以当前项目资料为上下文流式作答，支持快捷提问/停止/新对话，游客可用 |
 | 传承人专区 | `masters.html` | 传承人名录与代表项目关联 |
 | 岁时节令历 | `seasonal.html` | 按节气/节日组织的民俗日历 |
 | 数据看板 | `data.html` | 门类分布、地域 TOP、民俗类别分布可视化 |
@@ -30,7 +31,7 @@
 ## 技术架构
 
 - **前端**：原生 HTML / CSS / JavaScript，无构建步骤，东方美学设计系统（程序化生成封面，零图片依赖）
-- **后端**：WorkBuddy 云服务 —— 云数据库（PostgreSQL / PostgREST）、认证（邮箱 OTP）
+- **后端**：WorkBuddy 云服务 —— 云数据库（PostgreSQL / PostgREST）、认证（邮箱 OTP）、免密钥大模型 API（LLM，`cloud.llm.chat.completions.create` 流式调用）
 - **SDK**：`@tencent-ai/workbuddy-cloud-sdk`（CDN 引入，单一客户端初始化）
 - **数据**：11 个分类、34 项非遗、18 项民俗，全部存于云端
 
@@ -67,7 +68,8 @@ heritage-platform/
 ├── index.html        首页
 ├── heritage.html     非遗名录
 ├── customs.html      民俗图谱
-├── detail.html       详情页
+├── detail.html       详情页（含 AI 讲解员入口）
+├── ai.html           AI 非遗讲解员（免密钥大模型对话）
 ├── masters.html      传承人专区
 ├── seasonal.html     岁时节令历
 ├── data.html         数据看板
@@ -83,9 +85,9 @@ heritage-platform/
 ├── account.html      登录 / 注册
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
-├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta
+├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / AIGuide 讲解员
 ├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）
-├── sitemap.xml       站点地图（9 个内容页 + 38 个详情页）
+├── sitemap.xml       站点地图（9 个内容页 + 34 项非遗 + 18 项民俗详情页）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）
 ├── og-image.svg/png  社交分享图（1200×630）
 └── docs/             后台问题排查与修复记录、用户角色与导航权限说明

@@ -150,7 +150,12 @@
             ${infoRow('收录时间', x.created_at ? new Date(x.created_at).toLocaleDateString('zh-CN') : '')}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>
-          <div style="margin-top:20px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a href="ai.html?type=heritage&id=${x.id}" class="ai-guide-cta">
+            <span class="ai-guide-cta-mark">韵</span>
+            <span class="ai-guide-cta-txt"><strong>AI 讲解员</strong><small>和传承对话，随时提问</small></span>
+            <span class="ai-guide-cta-arrow">→</span>
+          </a>
+          <div style="margin-top:14px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
             ${favButtonHTML()}
             ${compareButtonHTML({ type: 'heritage', id: x.id, title: x.title, category: x.category }, 'btn-sm cmp-btn-detail')}
             <a href="share.html?type=heritage&id=${x.id}" class="btn btn-ghost btn-sm">⤴ 生成分享图</a>
@@ -190,7 +195,12 @@
             ${infoRow('流行地域', x.region)}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>
-          <div style="margin-top:20px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a href="ai.html?type=custom&id=${x.id}" class="ai-guide-cta">
+            <span class="ai-guide-cta-mark">韵</span>
+            <span class="ai-guide-cta-txt"><strong>AI 讲解员</strong><small>和传承对话，随时提问</small></span>
+            <span class="ai-guide-cta-arrow">→</span>
+          </a>
+          <div style="margin-top:14px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
             ${favButtonHTML()}
             <a href="share.html?type=custom&id=${x.id}" class="btn btn-ghost btn-sm">⤴ 生成分享图</a>
             <a href="customs.html" class="btn btn-ghost btn-sm">← 返回图谱</a>
