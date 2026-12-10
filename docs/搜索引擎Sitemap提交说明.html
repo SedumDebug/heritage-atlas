@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搜索引擎 Sitemap 提交说明 · 华韵 · 非遗数字馆</title>
+<style>
+  :root{
+    --ink:#2b2f2d;
+    --muted:#6b736e;
+    --line:#e5e4df;
+    --brand:#1f6f5c;
+    --brand-deep:#154a3e;
+    --accent:#a0442e;
+    --bg:#f6f5f1;
+    --card:#ffffff;
+    --code-bg:#1e2a27;
+    --code-fg:#e8f2ee;
+    --warn-bg:#fff5e9;
+    --warn-line:#e6a23c;
+    --info-bg:#eef5f2;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;
+    line-height:1.78;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px 64px;}
+
+  /* Header */
+  header.hero{
+    margin:0 -20px 26px;
+    padding:44px 40px 36px;
+    background:linear-gradient(135deg,#1f6f5c 0%,#154a3e 100%);
+    color:#fff;
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero::after{
+    content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;
+    border:1px solid rgba(255,255,255,.12);border-radius:50%;
+  }
+  header.hero::before{
+    content:"";position:absolute;right:20px;bottom:-90px;width:180px;height:180px;
+    border:1px solid rgba(255,255,255,.08);border-radius:50%;
+  }
+  .hero .eyebrow{font-size:12px;letter-spacing:2px;opacity:.75;margin:0 0 10px;}
+  .hero h1{font-size:29px;line-height:1.3;margin:0 0 18px;font-weight:700;letter-spacing:.5px;}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1;}
+  .hero .meta span{
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+    padding:5px 12px;border-radius:20px;font-size:12.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .hero .meta b{font-family:inherit;font-weight:600;opacity:.7;margin-right:6px;}
+
+  /* TOC */
+  nav.toc{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 22px;margin-bottom:24px;
+  }
+  nav.toc .toc-title{font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:10px;font-weight:600;}
+  nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:28px;}
+  nav.toc li{margin:4px 0;break-inside:avoid;}
+  nav.toc a{color:var(--brand-deep);text-decoration:none;font-size:14px;}
+  nav.toc a:hover{text-decoration:underline;}
+
+  /* Sections */
+  section{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:24px 28px;margin-bottom:18px;
+  }
+  h2{
+    font-size:19px;margin:0 0 16px;padding-left:13px;
+    border-left:4px solid var(--brand);color:var(--brand-deep);line-height:1.4;
+  }
+  h3{font-size:16px;margin:22px 0 8px;color:var(--ink);}
+  h3:first-of-type{margin-top:4px;}
+  p{margin:10px 0;}
+  strong{color:#1a1d1b;}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+  th{background:#f0f3f1;font-weight:600;color:var(--brand-deep);}
+  tr:nth-child(even) td{background:#fbfbfa;}
+  td code,p code,li code{
+    background:#eef1ef;color:#27483d;padding:1px 6px;border-radius:4px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
+  }
+  .yes{color:var(--brand);font-weight:700;}
+  .no{color:var(--accent);font-weight:700;}
+
+  /* Code blocks with copy */
+  pre{
+    position:relative;background:var(--code-bg);color:var(--code-fg);
+    padding:14px 16px;padding-right:74px;border-radius:8px;margin:12px 0;
+    overflow-x:auto;font-size:13px;line-height:1.6;
+  }
+  pre code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    background:none;color:inherit;padding:0;word-break:break-all;white-space:pre-wrap;
+  }
+  .copy-btn{
+    position:absolute;top:9px;right:9px;cursor:pointer;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.20);
+    color:#dcece6;border-radius:5px;padding:3px 10px;font-size:12px;
+    transition:background .15s,color .15s;
+  }
+  .copy-btn:hover{background:rgba(255,255,255,.2);color:#fff;}
+  .copy-btn.done{background:#2f8c72;border-color:#2f8c72;color:#fff;}
+
+  /* Callouts */
+  .callout{border-radius:8px;padding:13px 16px;margin:16px 0;font-size:14px;border:1px solid;}
+  .callout p{margin:0;}
+  .callout + .callout{margin-top:10px;}
+  .warn{background:var(--warn-bg);border-color:#f0c98a;color:#7a4a12;}
+  .warn b{color:#8a3b16;}
+  .info{background:var(--info-bg);border-color:#bcd8cd;color:#1d5346;}
+
+  /* Lists */
+  ol,ul{margin:10px 0;padding-left:24px;}
+  li{margin:6px 0;}
+
+  /* Checklist */
+  ul.check{list-style:none;padding-left:2px;}
+  ul.check li{padding-left:28px;position:relative;}
+  ul.check input[type=checkbox]{
+    position:absolute;left:0;top:5px;width:16px;height:16px;accent-color:var(--brand);cursor:pointer;
+  }
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:14px 0 0;}
+
+  @media (max-width:600px){
+    header.hero{padding:32px 24px;}
+    .hero h1{font-size:23px;}
+    section{padding:20px 18px;}
+    nav.toc ol{columns:1;}
+    th,td{padding:8px;}
+  }
+  @media print{
+    body{background:#fff;font-size:12px;}
+    header.hero{background:#1f6f5c !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    nav.toc{display:none;}
+    section{border:none;padding:10px 0;page-break-inside:avoid;}
+    .copy-btn{display:none;}
+    pre{background:#f2f2f2;color:#222;border:1px solid #ddd;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">SEARCH ENGINE SUBMISSION GUIDE</p>
+    <h1>搜索引擎 Sitemap 提交说明</h1>
+    <div class="meta">
+      <span><b>站点</b>华韵 · 非遗数字馆</span>
+      <span><b>域名</b>heritage-atlas-90444.app.workbuddy.host</span>
+      <span><b>分享码</b>W7WZC6GTFV</span>
+      <span><b>日期</b>2026-12-10</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <div class="toc-title">目录</div>
+    <ol>
+      <li><a href="#s1">拿来即用的地址</a></li>
+      <li><a href="#s2">验证站点归属</a></li>
+      <li><a href="#s3">各搜索引擎提交步骤</a></li>
+      <li><a href="#s4">robots.txt 被动发现</a></li>
+      <li><a href="#s5">提交后如何确认生效</a></li>
+      <li><a href="#s6">常见误区与提醒</a></li>
+      <li><a href="#s7">快速清单</a></li>
+    </ol>
+  </nav>
+
+  <section id="s1">
+    <h2>一、拿来即用的地址</h2>
+    <table>
+      <thead><tr><th>项目</th><th>地址</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Sitemap（提交给搜索引擎用这个）</strong></td><td><code>https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml?sharecode=W7WZC6GTFV</code></td></tr>
+        <tr><td>robots.txt</td><td><code>https://heritage-atlas-90444.app.workbuddy.host/robots.txt?sharecode=W7WZC6GTFV</code></td></tr>
+        <tr><td>站点首页</td><td><code>https://heritage-atlas-90444.app.workbuddy.host/?sharecode=W7WZC6GTFV</code></td></tr>
+      </tbody>
+    </table>
+    <p>Sitemap 共 <strong>48 条 URL</strong>：首页 + 9 个内容页 + 20 个非遗详情页 + 18 个民俗详情页。后台、登录、收藏、统计等页面已在 robots.txt 中屏蔽，且标记为 <code>noindex</code>。</p>
+    <div class="callout warn">
+      <p><b>⚠️ 关键：地址末尾的 <code>?sharecode=W7WZC6GTFV</code> 不能删。</b><br>
+      本应用开启了云数据库等云服务，WorkBuddy 平台在 HTTP 层强制要求分享码：不带码访问任何页面（含 sitemap、robots、图片）一律返回 <strong>403</strong>。带码首次访问会建立会话（下发 30 天 cookie），之后才能正常抓取。这是平台机制，没有关闭选项，所以所有提交地址都必须带码。</p>
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2>二、提交前的共同前提：验证站点归属</h2>
+    <p>所有搜索引擎都要求<strong>先验证你是站点所有者</strong>，才能提交 Sitemap。这里有一个绕不开的限制：</p>
+    <table>
+      <thead><tr><th>验证方式</th><th>本站点是否可行</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>文件验证（上传验证文件到根目录）</td><td class="yes">✅ 可行</td><td>需把平台给的验证文件加入项目根目录，然后重新发布（让我协助即可）</td></tr>
+        <tr><td>HTML 标签验证（首页 <code>&lt;head&gt;</code> 加 meta）</td><td class="yes">✅ 可行</td><td>同样需改代码后重新发布，让我协助即可</td></tr>
+        <tr><td>DNS / CNAME 验证</td><td class="no">❌ 不可行</td><td>域名 <code>app.workbuddy.host</code> 由平台托管，你无法修改 DNS 记录</td></tr>
+      </tbody>
+    </table>
+    <p><strong>操作建议</strong>：在平台申请验证方式后，把要求的<strong>验证文件内容或 meta 标签</strong>发给我，我加入项目并重新发布，你再回平台点“验证”。验证通过后即可提交 Sitemap。</p>
+    <div class="callout info">
+      <p>若暂时无法完成归属验证，可跳过验证直接走 robots.txt 被动发现路径（见第四节），但收录效果会弱很多。</p>
+    </div>
+  </section>
+
+  <section id="s3">
+    <h2>三、各搜索引擎提交步骤</h2>
+
+    <h3>1. 百度（国内最重要）</h3>
+    <ol>
+      <li>打开 <strong>百度搜索资源平台</strong> <code>https://ziyuan.baidu.com/</code>，用百度账号登录</li>
+      <li>站点管理 → 添加网站，填入站点地址（含协议与域名，末尾分享码按平台要求处理）</li>
+      <li>按第二节方式完成归属验证</li>
+      <li>左侧菜单 <strong>数据引入 → 普通收录 → Sitemap</strong>（部分版本路径为“链接提交 → Sitemap”）</li>
+      <li>点“添加新数据”，文件类型选 <strong>URL 列表</strong>，填入：</li>
+    </ol>
+    <pre><code>https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml?sharecode=W7WZC6GTFV</code></pre>
+    <ol start="6">
+      <li>在 Sitemap 列表查看抓取状态，显示“已生效”即提交成功</li>
+    </ol>
+    <p>补充：百度还提供<strong>手动提交</strong>（少量 URL，一次上限以页面提示为准）和 <strong>API 主动推送</strong>（效率最高，需 token）。Sitemap 适合全站批量、自动定期抓取。</p>
+
+    <h3>2. Google</h3>
+    <ol>
+      <li>打开 <strong>Google Search Console</strong> <code>https://search.google.com/search-console</code></li>
+      <li>添加资源：建议选 <strong>网址前缀（URL prefix）</strong>，填入站点完整地址</li>
+      <li>完成归属验证（HTML 标签 / 文件验证均需改代码后重新发布；域名验证本站点不可用）</li>
+      <li>左侧菜单 <strong>Sitemaps</strong> → “添加新的 sitemap”，填入：</li>
+    </ol>
+    <pre><code>sitemap.xml?sharecode=W7WZC6GTFV</code></pre>
+    <p style="margin-top:-4px;color:var(--muted);font-size:13px;">（GSC 会自动补全域名，也可填完整 URL）</p>
+    <ol start="5">
+      <li>状态显示“成功”即 Google 已读取；在 Sitemaps 报告里可看读取了多少 URL</li>
+    </ol>
+    <div class="callout warn">
+      <p>注意：Google 早已停用 <code>google.com/ping?sitemap=</code> 这种旧推送方式，只用 GSC 提交或 robots.txt 声明。</p>
+    </div>
+
+    <h3>3. Bing（必应，同时影响 ChatGPT / Copilot 的搜索结果）</h3>
+    <ol>
+      <li>打开 <strong>Bing Webmaster Tools</strong> <code>https://www.bing.com/webmasters</code>，用 Microsoft 账号登录</li>
+      <li>添加站点并完成验证；<strong>快捷方式</strong>：若已在 Google Search Console 验证过，直接选“从 Google 导入”，一步完成验证和 Sitemap 迁移</li>
+      <li>左侧 <strong>Sitemaps</strong>（Configure My Site 下）→ “Submit sitemap”，填入完整 URL：</li>
+    </ol>
+    <pre><code>https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml?sharecode=W7WZC6GTFV</code></pre>
+    <ol start="4">
+      <li>24–48 小时内查看抓取状态与 URL 数量</li>
+      <li>可选：配置 <strong>IndexNow</strong>，内容更新后实时推送（需把密钥文件传至站点根目录，可让我协助）</li>
+    </ol>
+  </section>
+
+  <section id="s4">
+    <h2>四、不登录平台也能被发现：robots.txt 声明</h2>
+    <p>站点 <code>robots.txt</code> 里已经写了：</p>
+    <pre><code>Sitemap: https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml?sharecode=W7WZC6GTFV</code></pre>
+    <p>Google、Bing 抓取 robots.txt 时会<strong>自动发现</strong>这条声明，即使你没在后台手动提交。百度对 robots 声明的支持不稳定，仍建议走第三节的后台提交。</p>
+  </section>
+
+  <section id="s5">
+    <h2>五、提交后如何确认是否生效</h2>
+    <ol>
+      <li><strong>看平台报告</strong>：Sitemap 状态是否为“成功/已生效”，读取了多少 URL，有无错误</li>
+      <li><strong>搜索验证收录</strong>：在搜索框输入</li>
+    </ol>
+    <pre><code>site:heritage-atlas-90444.app.workbuddy.host</code></pre>
+    <p style="margin-top:-4px;color:var(--muted);font-size:13px;">或用具体项目名搜索，如 <code>site:... 京剧</code></p>
+    <ol start="3">
+      <li><strong>用 URL 检查工具</strong>：GSC 的“网址检查”、Bing 的 URL Inspection，输入具体页面 URL 看是否被收录</li>
+    </ol>
+    <div class="callout info">
+      <p><strong>时间预期</strong>：Sitemap 提交后一般数天到数周才有收录，新站可能 1–4 周，属正常。</p>
+    </div>
+  </section>
+
+  <section id="s6">
+    <h2>六、常见误区与重要提醒</h2>
+    <ul>
+      <li><strong>Sitemap 只帮“发现”，不保证“收录”</strong>：提交成功 ≠ 页面进索引，搜索引擎仍会逐页评估质量。</li>
+      <li><strong>不要重复提交</strong>：反复提交同一 Sitemap 不会加快收录，反而可能触发平台限制。</li>
+      <li><strong>URL 必须与规范地址一致</strong>：本 Sitemap 里的 URL 均已带分享码，与平台门禁下实际可访问地址一致，不要手动改成不带码版本（会 403）。</li>
+      <li><strong>新增项目后要更新 Sitemap</strong>：运行 <code>python3 scripts/gen_seo.py</code>，它会按云数据库里的全部项目 ID 重新生成 48+ 条 URL（脚本幂等，不会重复注入 meta）。</li>
+      <li><strong>分享码会变的情况</strong>：若日后分享码变更，需同步修改 <code>scripts/gen_seo.py</code> 顶部的 <code>SHARE_CODE</code>，重跑脚本并重新发布，再在各平台更新 Sitemap 地址。</li>
+      <li><strong>平台不可控因素</strong>：若搜索引擎的爬虫 UA 被平台额外拦截，即使做了上述全部配置也可能无法收录——这一层不受站点代码控制。</li>
+    </ul>
+  </section>
+
+  <section id="s7">
+    <h2>七、快速清单（照着做）</h2>
+    <ul class="check">
+      <li><input type="checkbox">在百度 / Google / Bing 注册账号并添加站点</li>
+      <li><input type="checkbox">申请验证方式，把验证文件或 meta 标签发给我 → 我加入站点并重新发布</li>
+      <li><input type="checkbox">平台点“验证”，确认归属通过</li>
+      <li><input type="checkbox">三个平台分别提交 Sitemap 地址（本文第一节）</li>
+      <li><input type="checkbox">Bing 可“从 Google 导入”省去重复验证</li>
+      <li><input type="checkbox">数天后查看 Sitemap 报告与 <code>site:</code> 搜索结果</li>
+      <li><input type="checkbox">以后新增项目：重跑 <code>gen_seo.py</code> + 重新发布 +（必要时）平台点“更新所选”</li>
+    </ul>
+  </section>
+
+  <footer>华韵 · 非遗数字馆　|　搜索引擎 Sitemap 提交说明　|　整理于 2026-12-10</footer>
+</div>
+
+<script>
+(function(){
+  if(!navigator.clipboard) return;
+  document.querySelectorAll('pre').forEach(function(pre){
+    var code = pre.querySelector('code');
+    if(!code) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制';
+    btn.addEventListener('click', function(){
+      navigator.clipboard.writeText(code.textContent.trim()).then(function(){
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function(){ btn.textContent='复制'; btn.classList.remove('done'); }, 1600);
+      });
+    });
+    pre.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>
