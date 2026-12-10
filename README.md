@@ -136,6 +136,7 @@ heritage-platform/
 | `40e1754` | feat: SEO 改造 - sitemap/robots/全站 meta OG 标签/详情页动态 SEO/社交分享图 | 25 files changed, 752 insertions(+), 4 deletions(-) |
 | `57837cb` | fix: 适配平台分享码门禁 - sitemap/og:image/og:url 带 sharecode，保障爬虫与社交抓取可达 | 21 files changed, 122 insertions(+), 100 deletions(-) |
 | `45af246` | docs: 新增搜索引擎 Sitemap 提交说明（百度/Google/Bing 步骤与门禁注意事项） | 1 file changed, 129 insertions(+) |
+| `916a6ce` | docs: 新增搜索引擎 Sitemap 提交说明 HTML 版（自包含排版/一键复制/可勾选清单） | 1 file changed, 337 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
