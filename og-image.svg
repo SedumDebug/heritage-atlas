@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d2b26"/>
+      <stop offset="0.55" stop-color="#15201c"/>
+      <stop offset="1" stop-color="#0d1411"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9a35e"/>
+      <stop offset="0.5" stop-color="#f0d79b"/>
+      <stop offset="1" stop-color="#c9a35e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g fill="none" stroke="#c9a35e" stroke-opacity="0.28">
+    <circle cx="990" cy="315" r="250"/>
+    <circle cx="990" cy="315" r="205"/>
+    <circle cx="990" cy="315" r="160"/>
+    <path d="M990 40 V590 M715 315 H1265 M795 120 L1185 510 M1185 120 L795 510" stroke-opacity="0.14"/>
+  </g>
+  <circle cx="990" cy="315" r="118" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <text x="990" y="318" text-anchor="middle" dominant-baseline="central" font-family="serif" font-size="112" fill="url(#gold)" opacity="0.92">传承</text>
+  <text x="990" y="470" text-anchor="middle" font-family="serif" font-size="22" letter-spacing="8" fill="#c9a35e" opacity="0.75">INHERITANCE</text>
+  <rect x="0" y="0" width="9" height="630" fill="url(#gold)"/>
+  <g font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+    <text x="96" y="158" font-size="26" letter-spacing="6" fill="#c9a35e" opacity="0.85">中华优秀传统文化数字平台</text>
+    <text x="90" y="268" font-family="serif" font-size="92" font-weight="bold" fill="#f6f1e6" letter-spacing="4">华韵</text>
+    <text x="90" y="360" font-family="serif" font-size="52" fill="#f6f1e6" opacity="0.92" letter-spacing="6">非遗数字馆</text>
+    <rect x="92" y="404" width="112" height="3" fill="url(#gold)"/>
+    <text x="92" y="466" font-size="30" fill="#e7c98a" letter-spacing="3">一脉华韵 · 千年传承</text>
+    <text x="92" y="524" font-size="21" fill="#cfc7b4" opacity="0.78" letter-spacing="1">收录民间文学 · 传统技艺 · 戏曲曲艺 · 岁时节俗</text>
+  </g>
+</svg>

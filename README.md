@@ -83,10 +83,18 @@ heritage-platform/
 ├── account.html      登录 / 注册
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
-├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报
-├── scripts/          README 提交记录自动同步 hook
+├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta
+├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）
+├── sitemap.xml       站点地图（9 个内容页 + 38 个详情页）
+├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）
+├── og-image.svg/png  社交分享图（1200×630）
 └── docs/             后台问题排查与修复记录、用户角色与导航权限说明
 ```
+
+### SEO 基础设施
+- 全站 18 页均含 `meta description`、`og:*`、`twitter:card`、`canonical` 等价标签；后台/个人/工具页标记 `noindex,nofollow`。
+- 详情页内容为云数据库动态渲染：`core.js` 的 `setSEO()` 在数据加载后更新 title / description / og:title / og:description / og:url，社交分享可抓取到具体项目信息。
+- 新增非遗/民俗项目后，需更新 `scripts/gen_seo.py` 顶部的 `HERITAGE_IDS` / `CUSTOM_IDS` 并重跑 `python3 scripts/gen_seo.py` 刷新 sitemap；脚本幂等，不会重复注入 meta。
 
 ## Git 仓库与提交记录
 

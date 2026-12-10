@@ -9,6 +9,18 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="css/style.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+
+<meta name="description" content="了解非遗项目的历史渊源、技艺特色、传承现状与影音资料，深入认识中华非物质文化遗产。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="非遗项目详情 · 华韵非遗数字馆">
+<meta property="og:description" content="了解非遗项目的历史渊源、技艺特色、传承现状与影音资料，深入认识中华非物质文化遗产。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/detail.html">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 
@@ -99,7 +111,8 @@
 
   function renderHeritage(x) {
     const st = styleOf(x.category);
-    document.title = `${x.title} · 华韵非遗数字馆`;
+    const seoDesc = `${x.title}｜${x.category}·${x.level}。${(x.intro || '').slice(0, 110)}${(x.intro || '').length > 110 ? '…' : ''}`;
+    setSEO({ title: `${x.title} · 华韵非遗数字馆`, description: seoDesc, url: `${location.origin}${location.pathname}?type=heritage&id=${x.id}` });
     document.getElementById('detail-root').innerHTML = `
       <section class="detail-hero" style="background:linear-gradient(135deg,${st.cls==='jade'?'#24564b':st.cls==='cinnabar'?'#7d2626':st.cls==='gold'?'#7c5f2e':st.cls==='blue'?'#22384e':st.cls==='plum'?'#5f2f47':'#2a2724'},#1a1715)">
         <div class="wrap">
@@ -149,7 +162,8 @@
 
   function renderCustom(x) {
     const st = styleOf(x.category);
-    document.title = `${x.name} · 华韵非遗数字馆`;
+    const seoDesc = `${x.name}｜${x.category}·${x.region || ''}。${(x.intro || '').slice(0, 110)}${(x.intro || '').length > 110 ? '…' : ''}`;
+    setSEO({ title: `${x.name} · 华韵非遗数字馆`, description: seoDesc, url: `${location.origin}${location.pathname}?type=custom&id=${x.id}` });
     document.getElementById('detail-root').innerHTML = `
       <section class="detail-hero" style="background:linear-gradient(135deg,${st.cls==='jade'?'#24564b':st.cls==='cinnabar'?'#7d2626':st.cls==='gold'?'#7c5f2e':st.cls==='blue'?'#22384e':st.cls==='plum'?'#5f2f47':'#2a2724'},#1a1715)">
         <div class="wrap">

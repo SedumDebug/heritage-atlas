@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""SEO 基础设施生成器：sitemap.xml + robots.txt + 全站 meta/OG 标签注入。
+
+用法：python3 scripts/gen_seo.py
+幂等：重复运行不会重复插入标签，只更新 sitemap/robots。
+新增项目后重新运行即可刷新 sitemap。
+"""
+import os
+import re
+import html as html_mod
+
+BASE = "https://heritage-atlas-90444.app.workbuddy.host"
+SITE_NAME = "华韵 · 非遗数字馆"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 页面 SEO 元数据：title / description / 是否收录 / sitemap 权重与频率
+PAGES = {
+    "index.html": {
+        "title": "华韵 · 非遗数字馆｜中华非物质文化遗产数字平台",
+        "desc": "华韵非遗数字馆收录国家级与世界级非物质文化遗产，涵盖传统技艺、戏曲曲艺、民间文学与岁时节俗。一脉华韵，千年传承，让东方智慧被看见、被记住、被传承。",
+        "index": True, "priority": "1.0", "freq": "weekly",
+    },
+    "heritage.html": {
+        "title": "非遗名录 · 华韵非遗数字馆",
+        "desc": "浏览中国非物质文化遗产名录，按门类、地域、级别筛选，探索代表性非遗项目的历史渊源、技艺特色与传承现状。",
+        "index": True, "priority": "0.9", "freq": "weekly",
+    },
+    "customs.html": {
+        "title": "民俗图谱 · 华韵非遗数字馆",
+        "desc": "探索中华民俗图谱，了解春节、端午、中秋等岁时节令与各民族民俗活动的文化内涵与地域分布。",
+        "index": True, "priority": "0.8", "freq": "monthly",
+    },
+    "masters.html": {
+        "title": "传承人物 · 华韵非遗数字馆",
+        "desc": "认识非遗代表性传承人，了解他们的技艺人生、传承故事与守护非遗的坚守。",
+        "index": True, "priority": "0.7", "freq": "monthly",
+    },
+    "seasonal.html": {
+        "title": "岁时节令历 · 华韵非遗数字馆",
+        "desc": "按二十四节气与传统节日浏览民俗文化，感受中国人顺时而作、应节而行的生活智慧。",
+        "index": True, "priority": "0.7", "freq": "monthly",
+    },
+    "daily.html": {
+        "title": "每日一遗 · 华韵非遗数字馆",
+        "desc": "每天了解一项非物质文化遗产，通过每日一遗打卡与知识小测，让文化学习成为日常。",
+        "index": True, "priority": "0.8", "freq": "daily",
+    },
+    "graph.html": {
+        "title": "知识关系图谱 · 华韵非遗数字馆",
+        "desc": "通过知识图谱探索非遗项目、传承人与地域之间的关联，发现中华文化的内在脉络。",
+        "index": True, "priority": "0.6", "freq": "monthly",
+    },
+    "timeline.html": {
+        "title": "非遗大事记 · 华韵非遗数字馆",
+        "desc": "按年份梳理非物质文化遗产入选联合国教科文组织名录与国家级名录的大事记，纵览非遗保护历程。",
+        "index": True, "priority": "0.7", "freq": "monthly",
+    },
+    "submit.html": {
+        "title": "投稿线索 · 华韵非遗数字馆",
+        "desc": "参与非遗众包投稿，提交你身边的非遗线索与文化故事，共同守护与传承中华优秀传统文化。",
+        "index": True, "priority": "0.5", "freq": "monthly",
+    },
+    "detail.html": {
+        "title": "非遗项目详情 · 华韵非遗数字馆",
+        "desc": "了解非遗项目的历史渊源、技艺特色、传承现状与影音资料，深入认识中华非物质文化遗产。",
+        "index": True, "priority": "0.6", "freq": "monthly",
+    },
+    "search.html": {
+        "title": "全局搜索 · 华韵非遗数字馆",
+        "desc": "在华韵非遗数字馆搜索非遗项目、民俗条目与传承人。",
+        "index": False,
+    },
+    "compare.html": {
+        "title": "非遗对比 · 华韵非遗数字馆",
+        "desc": "对比不同非遗项目的门类、地域与文化价值。",
+        "index": False,
+    },
+    "share.html": {
+        "title": "生成分享图 · 华韵非遗数字馆",
+        "desc": "生成非遗项目分享卡片。",
+        "index": False,
+    },
+    "favorites.html": {
+        "title": "我的收藏 · 华韵非遗数字馆",
+        "desc": "查看个人收藏的非遗项目与民俗条目。",
+        "index": False,
+    },
+    "account.html": {
+        "title": "登录 / 注册 · 华韵非遗数字馆",
+        "desc": "登录或注册华韵非遗数字馆账号。",
+        "index": False,
+    },
+    "stats.html": {
+        "title": "访问统计 · 华韵非遗数字馆",
+        "desc": "站点访问统计看板。",
+        "index": False,
+    },
+    "data.html": {
+        "title": "数据看板 · 华韵非遗数字馆",
+        "desc": "非遗数据看板。",
+        "index": False,
+    },
+    "admin.html": {
+        "title": "管理后台 · 华韵非遗数字馆",
+        "desc": "站点内容管理后台。",
+        "index": False,
+    },
+}
+
+# sitemap 中的详情页（来自云数据库 heritage_items / folk_customs）
+HERITAGE_IDS = list(range(1, 21))   # 20 项非遗
+CUSTOM_IDS = list(range(1, 19))     # 18 项民俗
+
+
+def e(s):
+    return html_mod.escape(s, quote=True)
+
+
+def meta_block(page, cfg):
+    """生成要注入 </head> 前的 meta 标签块。"""
+    title = cfg["title"]
+    desc = cfg["desc"]
+    robots = "index,follow" if cfg["index"] else "noindex,nofollow"
+    url = BASE + "/" + page
+    lines = [
+        '<meta name="description" content="%s">' % e(desc),
+        '<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">',
+        '<meta name="robots" content="%s">' % robots,
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="%s">' % e(SITE_NAME),
+        '<meta property="og:title" content="%s">' % e(title),
+        '<meta property="og:description" content="%s">' % e(desc),
+        '<meta property="og:url" content="%s">' % e(url),
+        '<meta property="og:image" content="%s/og-image.png">' % BASE,
+        '<meta property="og:locale" content="zh_CN">',
+        '<meta name="twitter:card" content="summary_large_image">',
+    ]
+    return "\n" + "\n".join(lines)
+
+
+def inject_meta(path, page, cfg):
+    with open(path, "r", encoding="utf-8") as f:
+        src = f.read()
+    if '<meta name="description"' in src:
+        return False  # 幂等：已注入则跳过
+    # 在 </head> 前插入
+    if "</head>" not in src:
+        raise RuntimeError("no </head> in " + page)
+    src = src.replace("</head>", meta_block(page, cfg) + "\n</head>", 1)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(src)
+    return True
+
+
+def build_sitemap():
+    entries = []
+    for page, cfg in PAGES.items():
+        if not cfg["index"]:
+            continue
+        loc = BASE + "/" + ("" if page == "index.html" else page)
+        entries.append((loc, cfg.get("freq", "monthly"), cfg.get("priority", "0.5")))
+    for i in HERITAGE_IDS:
+        entries.append((BASE + "/detail.html?type=heritage&amp;id=%d" % i, "monthly", "0.6"))
+    for i in CUSTOM_IDS:
+        entries.append((BASE + "/detail.html?type=custom&amp;id=%d" % i, "monthly", "0.5"))
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, freq, priority in entries:
+        out += ["  <url>", "    <loc>%s</loc>" % loc,
+                "    <changefreq>%s</changefreq>" % freq,
+                "    <priority>%s</priority>" % priority, "  </url>"]
+    out.append("</urlset>")
+    with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out) + "\n")
+    return len(entries)
+
+
+def build_robots():
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin.html",
+        "Disallow: /stats.html",
+        "Disallow: /data.html",
+        "Disallow: /favorites.html",
+        "Disallow: /account.html",
+        "Disallow: /share.html",
+        "Disallow: /search.html",
+        "Disallow: /compare.html",
+        "",
+        "Sitemap: %s/sitemap.xml" % BASE,
+    ]
+    with open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def main():
+    changed = []
+    for page, cfg in PAGES.items():
+        path = os.path.join(ROOT, page)
+        if os.path.exists(path) and inject_meta(path, page, cfg):
+            changed.append(page)
+    n = build_sitemap()
+    build_robots()
+    print("meta injected:", ", ".join(changed) if changed else "(all already present)")
+    print("sitemap URLs:", n)
+    print("robots.txt written")
+
+
+if __name__ == "__main__":
+    main()

@@ -283,6 +283,28 @@ function styleOf(cat) {
   return CAT_STYLE[cat] || { cls: 'ink', ico: '华', glyph: '華' };
 }
 
+// ---------- SEO：运行时更新标题 / 描述 / OG 标签 ----------
+// 详情页内容来自云数据库，静态 HTML 里只能放通用兜底文案；
+// 数据加载后调用本函数，让社交分享与爬虫拿到具体项目的正确信息。
+function setSEO({ title, description, url }) {
+  if (title) document.title = title;
+  const apply = (selector, attr, value) => {
+    if (!value) return;
+    let el = document.head.querySelector(selector);
+    if (!el) {
+      el = document.createElement('meta');
+      if (selector.startsWith('meta[property')) el.setAttribute('property', selector.match(/property="([^"]+)"/)[1]);
+      else el.setAttribute('name', selector.match(/name="([^"]+)"/)[1]);
+      document.head.appendChild(el);
+    }
+    el.setAttribute(attr, value);
+  };
+  apply('meta[name="description"]', 'content', description);
+  apply('meta[property="og:title"]', 'content', title);
+  apply('meta[property="og:description"]', 'content', description);
+  apply('meta[property="og:url"]', 'content', url || location.href);
+}
+
 // ---------- 公共 UI 组件 ----------
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

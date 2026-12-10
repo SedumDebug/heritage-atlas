@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /stats.html
+Disallow: /data.html
+Disallow: /favorites.html
+Disallow: /account.html
+Disallow: /share.html
+Disallow: /search.html
+Disallow: /compare.html
+
+Sitemap: https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml
