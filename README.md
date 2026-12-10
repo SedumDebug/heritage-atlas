@@ -140,6 +140,7 @@ heritage-platform/
 | `d246ebe` | docs: 新增搜索引擎 Sitemap 提交说明 Word 版（封面/目录/七章完整内容，可直接转发平台） | 2 files changed, 1 insertion(+) |
 | `ab7c8a3` | docs: Word 版措辞改为中性表述（验证文件交由站点管理员，去掉对话式「发给我」） | 1 file changed, 0 insertions(+), 0 deletions(-) |
 | `d88c7a0` | chore: 输出目录忽略打印预览 PDF 产物 | 1 file changed, 2 insertions(+) |
+| `6365f70` | chore: 忽略打印预览渲染图片产物 | 1 file changed, 3 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
