@@ -141,6 +141,7 @@ heritage-platform/
 | `ab7c8a3` | docs: Word 版措辞改为中性表述（验证文件交由站点管理员，去掉对话式「发给我」） | 1 file changed, 0 insertions(+), 0 deletions(-) |
 | `d88c7a0` | chore: 输出目录忽略打印预览 PDF 产物 | 1 file changed, 2 insertions(+) |
 | `6365f70` | chore: 忽略打印预览渲染图片产物 | 1 file changed, 3 insertions(+) |
+| `5333a76` | feat: 扩充非遗项目数据 +14 项（34 项，补齐民间文学/传统舞蹈/曲艺/传统医药/杂技等空白门类，传承人与名录年份均核实）+ sitemap 增至 62 URL | 4 files changed, 328 insertions(+), 4 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
