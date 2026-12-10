@@ -232,6 +232,12 @@
 
   let current = null, shareText = '';
   (async function(){
+    // 未指定项目时给出引导，避免发起 id=eq.null 的无效查询
+    if (!id) {
+      document.getElementById('share-title').textContent = '请从项目详情页进入分享';
+      document.getElementById('shareText').value = '分享图需指定项目，请打开某件非遗或民俗的详情页，点击「生成分享图」进入。';
+      return;
+    }
     try {
       let x, d;
       if (type === 'custom') {
