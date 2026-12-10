@@ -126,6 +126,28 @@ const DB = {
     if (error) throw error;
     return data;
   },
+  // ---------- 影音资源（挂在非遗/民俗条目下） ----------
+  async media(itemType, itemId) {
+    const { data, error } = await cloud.database.from('media_assets')
+      .select('*')
+      .eq('item_type', itemType)
+      .eq('item_id', itemId)
+      .eq('status', 'published')
+      .order('sort_order');
+    if (error) throw error;
+    return data || [];
+  },
+  async upsertMedia(row) {
+    const { id, ...rest } = row;
+    const payload = { ...rest };
+    if (id) {
+      return unwrap(await cloud.database.from('media_assets').update(payload).eq('id', id).select());
+    }
+    return unwrap(await cloud.database.from('media_assets').insert(payload).select());
+  },
+  async deleteMedia(id) {
+    return unwrap(await cloud.database.from('media_assets').delete().eq('id', id).select());
+  },
 };
 
 // 匿名设备标识：localStorage 持久化，不含任何个人信息

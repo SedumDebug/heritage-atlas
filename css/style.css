@@ -280,6 +280,26 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .detail-section{margin-bottom:44px}
 .detail-section h3{font-family:var(--serif);font-size:22px;letter-spacing:2px;margin-bottom:18px;padding-left:14px;border-left:3px solid var(--cinnabar)}
 .detail-section p{font-size:15px;line-height:2.15;color:var(--ink-2);text-align:justify}
+/* 影音赏析 */
+.media-intro{font-size:14px!important;color:var(--ink-3)!important;margin-bottom:22px!important}
+.media-grid{display:grid;gap:24px}
+.media-item{background:#fbf8f1;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.media-item-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.media-kind{font-size:11px;letter-spacing:1px;padding:3px 9px;border-radius:2px;color:#fff}
+.media-kind.video{background:var(--cinnabar)}
+.media-kind.audio{background:var(--jade,#3d7d6a)}
+.media-title{font-family:var(--serif);font-size:16px;letter-spacing:1px;color:var(--ink-1)}
+.media-player{display:block;width:100%;max-height:420px;background:#1a1715;border-radius:4px}
+.media-player.audio{background:transparent;max-height:none}
+.media-fallback{font-size:12px;color:var(--ink-3);margin-top:10px;text-align:right}
+.media-fallback a{color:var(--cinnabar);text-decoration:none}
+.media-source{font-size:12px;color:var(--ink-3);margin-top:10px}
+.media-admin-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.media-admin-row strong{color:var(--ink-1)}
+.media-admin-url{font-size:11px;color:var(--ink-3);word-break:break-all;margin-top:4px;max-width:420px}
+.media-admin-row .media-kind{margin-right:6px}
+.media-add-form{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+.media-add-form h4{margin-bottom:14px;font-size:15px}
 .detail-aside{position:sticky;top:96px;align-self:start}
 .info-box{background:#fbf8f1;border:1px solid var(--line);padding:26px;border-radius:var(--radius)}
 .info-box h4{font-family:var(--serif);font-size:16px;letter-spacing:2px;margin-bottom:18px;text-align:center;padding-bottom:16px;border-bottom:1px solid var(--line)}

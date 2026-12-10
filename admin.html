@@ -110,16 +110,61 @@
       if (currentTab === 'heritage') {
         box.innerHTML = `<table class="admin-table"><thead><tr><th>项目名称</th><th>门类</th><th>级别</th><th>地域</th><th>操作</th></tr></thead><tbody>
           ${list.map(x => `<tr><td><strong>${esc(x.title)}</strong></td><td>${esc(x.category)}</td><td>${esc(x.level)}</td><td>${esc(x.province||x.region)}</td>
-          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('heritage',${x.id})">编辑</button><button class="icon-btn del" onclick="remove('heritage',${x.id})">删除</button></div></td></tr>`).join('')}
+          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('heritage',${x.id})">编辑</button><button class="icon-btn" onclick="openMedia('heritage',${x.id},'${esc(x.title)}')">影音</button><button class="icon-btn del" onclick="remove('heritage',${x.id})">删除</button></div></td></tr>`).join('')}
         </tbody></table>`;
       } else {
         box.innerHTML = `<table class="admin-table"><thead><tr><th>民俗名称</th><th>类别</th><th>时节</th><th>地域</th><th>操作</th></tr></thead><tbody>
           ${list.map(x => `<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.category)}</td><td>${esc(x.timing||'—')}</td><td>${esc(x.region)}</td>
-          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('custom',${x.id})">编辑</button><button class="icon-btn del" onclick="remove('custom',${x.id})">删除</button></div></td></tr>`).join('')}
+          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('custom',${x.id})">编辑</button><button class="icon-btn" onclick="openMedia('custom',${x.id},'${esc(x.name)}')">影音</button><button class="icon-btn del" onclick="remove('custom',${x.id})">删除</button></div></td></tr>`).join('')}
         </tbody></table>`;
       }
     } catch (e) { box.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`; }
   }
+
+  // ---------- 影音资源管理弹窗 ----------
+  window.openMedia = async function(type, id, name) {
+    const list = await DB.media(type, id);
+    const rows = list.length ? list.map(m => `<div class="media-admin-row">
+      <div><span class="media-kind ${m.kind}">${m.kind==='video'?'视频':'音频'}</span> <strong>${esc(m.title)}</strong>
+      <div class="media-admin-url">${esc(m.url)}</div></div>
+      <button class="icon-btn del" onclick="removeMedia(${m.id},'${type}',${id},'${esc(name)}')">删除</button>
+    </div>`).join('') : '<div class="empty">暂无影音资源，可在下方添加</div>';
+    document.getElementById('modal-root').innerHTML = `<div class="modal-mask" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-head"><h3 class="serif">影音资源 · ${esc(name)}</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+      <div class="modal-body">
+        ${rows}
+        <div class="media-add-form">
+          <h4 class="serif">添加影音</h4>
+          <div class="form-grid">
+            <div class="field"><label>类型</label><select id="m_kind"><option value="video">视频</option><option value="audio">音频</option></select></div>
+            <div class="field"><label>排序（越小越靠前）</label><input id="m_sort" type="number" value="99"></div>
+          </div>
+          <div class="field"><label>标题 *</label><input id="m_title" placeholder="如：古琴《阳关三叠》"></div>
+          <div class="field"><label>资源直链 *</label><input id="m_url" placeholder="https://... .mp4 / .webm / .ogg / .mp3"></div>
+          <div class="field"><label>来源署名</label><input id="m_source" placeholder="如：Wikimedia Commons · CC"></div>
+          <button class="btn btn-primary btn-sm" onclick="addMedia('${type}',${id},'${esc(name)}')">添加资源</button>
+        </div>
+      </div>
+      <div class="modal-foot"><a class="btn btn-ghost" href="detail.html?type=${type}&id=${id}" target="_blank" rel="noopener">查看详情页 ↗</a><button class="btn btn-ghost" onclick="closeModal()">关闭</button></div>
+    </div></div>`;
+  };
+
+  window.addMedia = async function(type, id, name) {
+    const val = x => document.getElementById(x)?.value?.trim() ?? '';
+    const title = val('m_title'), url = val('m_url');
+    if (!title || !url) return toast('请填写标题和资源直链', true);
+    if (!/^https?:\/\//i.test(url)) return toast('资源直链需以 http(s) 开头', true);
+    try {
+      await DB.upsertMedia({ item_type: type, item_id: id, kind: val('m_kind'), title, url, source: val('m_source'), sort_order: Number(val('m_sort')) || 99, status: 'published' });
+      toast('添加成功'); openMedia(type, id, name);
+    } catch (e) { toast('添加失败：' + e.message, true); }
+  };
+
+  window.removeMedia = async function(mid, type, id, name) {
+    if (!confirm('确定删除这条影音资源？')) return;
+    try { await DB.deleteMedia(mid); toast('已删除'); openMedia(type, id, name); }
+    catch (e) { toast('删除失败：' + e.message, true); }
+  };
 
   // ---------- 编辑弹窗 ----------
   window.openEditor = async function(type, id) {
