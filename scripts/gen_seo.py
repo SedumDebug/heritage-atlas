@@ -11,8 +11,15 @@ import re
 import html as html_mod
 
 BASE = "https://heritage-atlas-90444.app.workbuddy.host"
+SHARE_CODE = "W7WZC6GTFV"   # 平台门禁：首次带码访问建立会话后全站放行
 SITE_NAME = "华韵 · 非遗数字馆"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def url_with_code(u):
+    """给 URL 追加分享码，让平台门禁放行（社交抓取器/搜索引擎跟着 sitemap 抓取时可建立会话）。"""
+    sep = "&" if "?" in u else "?"
+    return u + sep + "sharecode=" + SHARE_CODE
 
 # 页面 SEO 元数据：title / description / 是否收录 / sitemap 权重与频率
 PAGES = {
@@ -122,7 +129,7 @@ def meta_block(page, cfg):
     title = cfg["title"]
     desc = cfg["desc"]
     robots = "index,follow" if cfg["index"] else "noindex,nofollow"
-    url = BASE + "/" + page
+    url = url_with_code(BASE + "/" + page)
     lines = [
         '<meta name="description" content="%s">' % e(desc),
         '<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">',
@@ -132,24 +139,37 @@ def meta_block(page, cfg):
         '<meta property="og:title" content="%s">' % e(title),
         '<meta property="og:description" content="%s">' % e(desc),
         '<meta property="og:url" content="%s">' % e(url),
-        '<meta property="og:image" content="%s/og-image.png">' % BASE,
+        '<meta property="og:image" content="%s">' % e(url_with_code(BASE + "/og-image.png")),
         '<meta property="og:locale" content="zh_CN">',
         '<meta name="twitter:card" content="summary_large_image">',
     ]
     return "\n" + "\n".join(lines)
 
 
+META_BEGIN = '<meta name="description"'
+META_END = '<meta name="twitter:card" content="summary_large_image">'
+
+
 def inject_meta(path, page, cfg):
     with open(path, "r", encoding="utf-8") as f:
         src = f.read()
-    if '<meta name="description"' in src:
-        return False  # 幂等：已注入则跳过
-    # 在 </head> 前插入
-    if "</head>" not in src:
-        raise RuntimeError("no </head> in " + page)
-    src = src.replace("</head>", meta_block(page, cfg) + "\n</head>", 1)
+    block = meta_block(page, cfg).strip()
+    if META_BEGIN in src:
+        # 已注入：整体替换旧标签块，实现可刷新（改分享码/描述后重跑即可）
+        i = src.index(META_BEGIN)
+        j = src.find(META_END, i)
+        if j == -1:
+            raise RuntimeError("incomplete meta block in " + page)
+        j += len(META_END)
+        new_src = src[:i] + block + src[j:]
+    else:
+        if "</head>" not in src:
+            raise RuntimeError("no </head> in " + page)
+        new_src = src.replace("</head>", block + "\n</head>", 1)
+    if new_src == src:
+        return False
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(src)
+        f.write(new_src)
     return True
 
 
@@ -161,13 +181,15 @@ def build_sitemap():
         loc = BASE + "/" + ("" if page == "index.html" else page)
         entries.append((loc, cfg.get("freq", "monthly"), cfg.get("priority", "0.5")))
     for i in HERITAGE_IDS:
-        entries.append((BASE + "/detail.html?type=heritage&amp;id=%d" % i, "monthly", "0.6"))
+        entries.append((BASE + "/detail.html?type=heritage&id=%d" % i, "monthly", "0.6"))
     for i in CUSTOM_IDS:
-        entries.append((BASE + "/detail.html?type=custom&amp;id=%d" % i, "monthly", "0.5"))
+        entries.append((BASE + "/detail.html?type=custom&id=%d" % i, "monthly", "0.5"))
+    # 所有 loc 追加分享码：平台门禁下裸 URL 返回 403，带码才能被抓取器访问
+    entries = [(url_with_code(loc), freq, priority) for loc, freq, priority in entries]
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for loc, freq, priority in entries:
-        out += ["  <url>", "    <loc>%s</loc>" % loc,
+        out += ["  <url>", "    <loc>%s</loc>" % e(loc),
                 "    <changefreq>%s</changefreq>" % freq,
                 "    <priority>%s</priority>" % priority, "  </url>"]
     out.append("</urlset>")
@@ -189,7 +211,7 @@ def build_robots():
         "Disallow: /search.html",
         "Disallow: /compare.html",
         "",
-        "Sitemap: %s/sitemap.xml" % BASE,
+        "Sitemap: %s" % url_with_code(BASE + "/sitemap.xml"),
     ]
     with open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")

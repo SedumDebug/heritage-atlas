@@ -9,4 +9,4 @@ Disallow: /share.html
 Disallow: /search.html
 Disallow: /compare.html
 
-Sitemap: https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml
+Sitemap: https://heritage-atlas-90444.app.workbuddy.host/sitemap.xml?sharecode=W7WZC6GTFV
