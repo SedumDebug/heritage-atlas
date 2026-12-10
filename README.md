@@ -124,6 +124,7 @@ heritage-platform/
 | `e72fa61` | docs: 同步功能清单至全部 16 个页面与 5 张数据表 | 1 file changed, 35 insertions(+), 10 deletions(-) |
 | `6c476c7` | feat: 新增音视频展示 - 详情页播放器与后台影音管理 | 5 files changed, 119 insertions(+), 6 deletions(-) |
 | `bdb2607` | fix: share.html 无项目参数时给出引导，避免 id=eq.null 无效查询 | 1 file changed, 6 insertions(+) |
+| `4243385` | feat: 新增非遗大事记时间线与众包投稿审核功能 | 6 files changed, 382 insertions(+), 5 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
