@@ -151,6 +151,7 @@ heritage-platform/
 | `5333a76` | feat: 扩充非遗项目数据 +14 项（34 项，补齐民间文学/传统舞蹈/曲艺/传统医药/杂技等空白门类，传承人与名录年份均核实）+ sitemap 增至 62 URL | 4 files changed, 328 insertions(+), 4 deletions(-) |
 | `c74237b` | feat: AI 非遗讲解员 - 免密钥大模型流式对话，以项目资料为上下文，详情页入口+独立对话页，游客可用 | 5 files changed, 385 insertions(+), 7 deletions(-) |
 | `2e78c26` | feat: 分享长图升级 - 大书法字主视觉+一句话金句+可扫码直达项目的真二维码(本地库)，750x1334 竖版 | 3 files changed, 93 insertions(+), 74 deletions(-) |
+| `23324b3` | feat: PWA 离线访问 - manifest+图标+Service Worker(预缓存全站/离线回退/公开数据缓存)，添加到主屏全屏启动 | 7 files changed, 193 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
