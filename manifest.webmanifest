@@ -1,0 +1,58 @@
+{
+  "name": "华韵 · 非遗数字馆",
+  "short_name": "华韵非遗",
+  "description": "数字化记录、整理与传播中华优秀传统文化，让千年技艺被看见。",
+  "id": "/?sharecode=W7WZC6GTFV",
+  "start_url": "/?sharecode=W7WZC6GTFV",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5efe0",
+  "theme_color": "#8f241c",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "categories": ["education", "culture", "entertainment"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "非遗名录",
+      "short_name": "名录",
+      "description": "浏览全部非遗项目",
+      "url": "/heritage.html?sharecode=W7WZC6GTFV",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "民俗图谱",
+      "short_name": "民俗",
+      "description": "探索中华民俗文化",
+      "url": "/customs.html?sharecode=W7WZC6GTFV",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "每日一遗",
+      "short_name": "每日一遗",
+      "description": "每天认识一项非遗",
+      "url": "/daily.html?sharecode=W7WZC6GTFV",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

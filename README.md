@@ -23,6 +23,7 @@
 | 访问统计看板 | `stats.html` | 仅管理员可见；累计/今日/独立设备、近 7 日趋势、热门页面 TOP8 |
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选 |
 | 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度 |
+| PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
 | 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索 |
 
@@ -87,6 +88,9 @@ heritage-platform/
 ├── css/style.css     设计系统
 ├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / AIGuide 讲解员
 ├── js/vendor/qrcode.min.js  本地二维码库（分享长图扫码，零 CDN 依赖）
+├── sw.js             PWA Service Worker（预缓存 + 离线回退 + 公开数据缓存）
+├── manifest.webmanifest  PWA 应用清单（主屏图标/主题色/快捷方式）
+├── icon-192.png / icon-512.png  PWA 主屏图标
 ├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）
 ├── sitemap.xml       站点地图（9 个内容页 + 34 项非遗 + 18 项民俗详情页）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）

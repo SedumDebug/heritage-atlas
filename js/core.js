@@ -579,6 +579,29 @@ window.chromeLogout = async function() {
   location.reload();
 };
 
+// ---------- PWA：manifest 注入 + Service Worker 注册 ----------
+(function initPWA() {
+  // manifest link（各页 head 统一注入，避免改 19 个 HTML）
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest.webmanifest?sharecode=W7WZC6GTFV';
+    document.head.appendChild(link);
+  }
+  if (!document.querySelector('meta[name="theme-color"]')) {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#8f241c';
+    document.head.appendChild(meta);
+  }
+  // SW 脚本带分享码，确保门禁下可拉取；scope 为根路径
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js?sharecode=W7WZC6GTFV').catch(function () {});
+    });
+  }
+})();
+
 // ---------- 访问自动上报 ----------
 // 每个页面加载后上报一次；统计页自身不上报，避免看板访问污染数据
 (function autoTrackVisit() {
