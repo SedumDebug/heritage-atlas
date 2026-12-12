@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>访问统计 · 华韵非遗数字馆</title>
+<title>运营统计 · 华韵非遗数字馆</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="css/style.css">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 
-<meta name="description" content="站点访问统计看板。">
+<meta name="description" content="站点访问统计与运营概览看板。">
 <meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:type" content="website">
@@ -43,20 +43,80 @@
   function pageLabel(p) {
     const map = {
       'index.html': '首页', 'heritage.html': '非遗名录', 'customs.html': '民俗图谱',
-      'detail.html': '非遗详情', 'data.html': '数据看板', 'masters.html': '传承人物',
-      'seasonal.html': '岁时节令', 'favorites.html': '我的收藏', 'share.html': '分享卡片',
-      'search.html': '全局搜索', 'compare.html': '非遗对比', 'graph.html': '关系图谱',
-      'daily.html': '每日一遗', 'account.html': '账号中心', 'admin.html': '管理后台',
+      'detail.html': '非遗/民俗详情', 'data.html': '数据看板', 'masters.html': '传承人物',
+      'master.html': '传承人档案', 'seasonal.html': '岁时节令', 'favorites.html': '我的收藏',
+      'share.html': '分享长图', 'search.html': '全局搜索', 'compare.html': '非遗对比',
+      'graph.html': '关系图谱', 'daily.html': '每日一遗', 'submit.html': '投稿线索',
+      'history.html': '浏览足迹', 'timeline.html': '非遗大事记', 'ai.html': 'AI 讲解员',
+      'account.html': '账号中心', 'admin.html': '管理后台', 'stats.html': '访问统计',
     };
     return map[p] || p;
   }
 
+  // 统一按本地时区取日期键，避免 UTC 切片与本地日期跨天错位
+  function dayKey(d) {
+    const t = new Date(d);
+    if (isNaN(t)) return String(d || '').slice(0, 10);
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  }
+
   function fmtDate(d) {
-    const [y, m, day] = String(d).slice(0, 10).split('-');
+    const [, m, day] = dayKey(d).split('-');
     return `${Number(m)}/${Number(day)}`;
   }
 
+  // 近 N 天日期键（本地时区），从今天往前推
+  function lastDays(n) {
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+      const m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+      out.push(`${d.getFullYear()}-${m}-${day}`);
+    }
+    return out;
+  }
+
+  // 按日期统计条数
+  function countByDay(rows, days) {
+    const m = {};
+    (rows || []).forEach(r => { const k = dayKey(r.created_at); m[k] = (m[k] || 0) + 1; });
+    return days.map(k => ({ date: k, count: m[k] || 0 }));
+  }
+
+  // 审核效率：通过数与平均审核时长（小时）
+  function reviewStats(rows) {
+    const decided = (rows || []).filter(r => r.status === 'approved' || r.status === 'rejected');
+    const approved = decided.filter(r => r.status === 'approved').length;
+    const withTime = decided.filter(r => r.created_at && r.reviewed_at);
+    let hours = 0;
+    withTime.forEach(r => { hours += (new Date(r.reviewed_at) - new Date(r.created_at)) / 3600000; });
+    return {
+      total: (rows || []).length,
+      approved,
+      rejected: decided.length - approved,
+      pending: (rows || []).filter(r => r.status === 'pending').length,
+      rate: decided.length ? Math.round(approved / decided.length * 100) : 0,
+      avgHours: withTime.length ? (hours / withTime.length) : null,
+    };
+  }
+
+  function renderTrend(series) {
+    const max = Math.max(1, ...series.flatMap(s => s.data.map(x => x.count)));
+    const days = series[0] ? series[0].data : [];
+    const cols = days.map((d, i) => `
+      <div class="st-bar-col">
+        <div class="st-bar-val">${d.count || ''}</div>
+        <div class="st-bar-track">
+          ${series.map(s => `<div class="st-bar-fill ${s.cls}" style="height:${Math.max((s.data[i] && s.data[i].count || 0) / max * 100, 2)}%" title="${esc(s.label)} ${d.date}：${(s.data[i] && s.data[i].count) || 0}"></div>`).join('')}
+        </div>
+        <div class="st-bar-label">${esc(fmtDate(d.date))}</div>
+      </div>`).join('');
+    const legend = series.map(s => `<span class="op-legend-item"><i class="${s.cls}"></i>${s.label}</span>`).join('');
+    return `<div class="op-legend">${legend}</div><div class="st-chart op-chart">${cols}</div>`;
+  }
+
   async function statsView() {
+    root.innerHTML = '<div class="wrap" style="padding:60px 28px"><div class="loading">正在汇总数据</div></div>';
     let s;
     try { s = await DB.visitStats(); }
     catch (e) {
@@ -64,6 +124,19 @@
       console.error(e);
       return;
     }
+    // 运营数据分项容错，单点失败不影响其他区块
+    const [subRes, cmtRes, herRes, cusRes, catRes, leadRes] = await Promise.allSettled([
+      DB.allSubmissions(), DB.allComments(), DB.heritage(), DB.customs(), DB.categories(), DB.leaderboard()
+    ]);
+    const val = (r, fb) => r.status === 'fulfilled' ? r.value : fb;
+    const subs = val(subRes, []), cmts = val(cmtRes, []);
+    const heritage = val(herRes, []), customs = val(cusRes, []), cats = val(catRes, []), leads = val(leadRes, []);
+    const masters = Masters.buildAll(heritage);
+
+    const sub = reviewStats(subs), cmt = reviewStats(cmts);
+    const days = lastDays(7);
+    const subTrend = countByDay(subs, days), cmtTrend = countByDay(cmts, days);
+
     const trend = Array.isArray(s.trend) ? s.trend : [];
     const top = Array.isArray(s.top_pages) ? s.top_pages : [];
     const maxTrend = Math.max(1, ...trend.map(x => x.visits || 0));
@@ -89,14 +162,94 @@
       </div>`;
     }).join('') : '<div class="empty" style="padding:20px">暂无页面访问数据</div>';
 
+    const pendSubs = subs.filter(x => x.status === 'pending').slice(0, 5);
+    const pendCmts = cmts.filter(x => x.status === 'pending').slice(0, 5);
+    const todoHTML = (pendSubs.length || pendCmts.length)
+      ? [...pendSubs.map(x => ({ ...x, _kind: '投稿', _label: x.name || '未命名线索', _tab: 'submission' })),
+         ...pendCmts.map(x => ({ ...x, _kind: '评论', _label: (x.item_type === 'heritage' ? '非遗' : '民俗') + ' · ' + (x.nickname || '匿名'), _tab: 'comment' }))]
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 8)
+          .map(x => `<a class="op-todo-row" href="admin.html?tab=${x._tab}" title="前往后台审核">
+            <span class="op-todo-kind ${x._kind === '投稿' ? 'sub' : 'cmt'}">${x._kind}</span>
+            <span class="op-todo-name">${esc(x._label)}</span>
+            <span class="op-todo-time">${esc(fmtDate(x.created_at))}</span>
+            <span class="op-todo-go">处理 →</span>
+          </a>`).join('')
+      : '<div class="empty" style="padding:24px 0">暂无待审内容，一切已处理完毕</div>';
+
+    const leadHTML = leads.length
+      ? leads.slice(0, 5).map((r, i) => `<div class="op-lead-row">
+          <span class="op-lead-rank">${['①','②','③','④','⑤'][i] || (i+1)}</span>
+          <span class="op-lead-name">${esc(r.name)}</span>
+          <span class="op-lead-num">${r.approved_count} 条</span>
+          <span class="op-lead-pts">${r.points} 分</span>
+        </div>`).join('')
+      : '<div class="empty" style="padding:20px 0">暂无通过的投稿</div>';
+
+    const avgText = h => h == null ? '—' : (h < 1 ? Math.round(h * 60) + ' 分钟' : h.toFixed(1) + ' 小时');
+
     root.innerHTML = `
       <div class="wrap stats-wrap">
         <div class="sec-head" style="text-align:left;margin-bottom:28px">
-          <span class="sec-kicker">ACCESS ANALYTICS</span>
-          <h2 class="sec-title serif">访问统计</h2>
-          <p class="sec-desc">基于匿名设备的页面访问统计，同一设备同页面每天只计一次。数据每日累积，仅供运营参考。</p>
+          <span class="sec-kicker">OPERATIONS & ACCESS ANALYTICS</span>
+          <h2 class="sec-title serif">运营与访问统计</h2>
+          <p class="sec-desc">内容资产、审核效率与匿名访问数据的综合看板，仅供管理员运营参考。</p>
         </div>
 
+        <div class="op-section-title serif">内容资产</div>
+        <div class="st-cards">
+          <div class="st-card"><div class="st-k">非遗项目</div><div class="st-v serif">${heritage.length}</div><div class="st-u">条名录数据</div></div>
+          <div class="st-card"><div class="st-k">民俗条目</div><div class="st-v serif">${customs.length}</div><div class="st-u">条民俗数据</div></div>
+          <div class="st-card"><div class="st-k">传承人物</div><div class="st-v serif">${masters.length}</div><div class="st-u">位关联传承人</div></div>
+          <div class="st-card"><div class="st-k">文化门类</div><div class="st-v serif">${cats.length}</div><div class="st-u">个分类标签</div></div>
+        </div>
+
+        <div class="op-section-title serif">审核待办</div>
+        <div class="op-todo-cards">
+          <a class="op-todo-card" href="admin.html?tab=submission">
+            <div class="op-todo-card-k">待审投稿</div>
+            <div class="op-todo-card-v serif">${sub.pending}</div>
+            <div class="op-todo-card-u">累计 ${sub.total} 条 · 前往审核 →</div>
+          </a>
+          <a class="op-todo-card" href="admin.html?tab=comment">
+            <div class="op-todo-card-k">待审评论</div>
+            <div class="op-todo-card-v serif">${cmt.pending}</div>
+            <div class="op-todo-card-u">累计 ${cmt.total} 条 · 前往审核 →</div>
+          </a>
+          <div class="op-todo-card static">
+            <div class="op-todo-card-k">审核通过率</div>
+            <div class="op-todo-card-v serif">${sub.rate}%</div>
+            <div class="op-todo-card-u">投稿 ${sub.approved} 通过 / ${sub.rejected} 未采纳</div>
+          </div>
+        </div>
+
+        <div class="st-panel">
+          <h3 class="serif">待处理内容（最近 8 条）</h3>
+          ${todoHTML}
+        </div>
+
+        <div class="st-panel">
+          <h3 class="serif">近 7 日互动趋势</h3>
+          ${renderTrend([
+            { label: '投稿', cls: 'fill-sub', data: subTrend },
+            { label: '评论', cls: 'fill-cmt', data: cmtTrend },
+          ])}
+        </div>
+
+        <div class="op-two-col">
+          <div class="st-panel">
+            <h3 class="serif">审核效率</h3>
+            <div class="op-eff-row"><span>投稿平均审核时长</span><b>${avgText(sub.avgHours)}</b></div>
+            <div class="op-eff-row"><span>评论平均审核时长</span><b>${avgText(cmt.avgHours)}</b></div>
+            <div class="op-eff-row"><span>投稿通过 / 未采纳</span><b>${sub.approved} / ${sub.rejected}</b></div>
+            <div class="op-eff-row"><span>评论通过 / 未采纳</span><b>${cmt.approved} / ${cmt.rejected}</b></div>
+          </div>
+          <div class="st-panel">
+            <h3 class="serif">投稿贡献榜 TOP 5</h3>
+            ${leadHTML}
+          </div>
+        </div>
+
+        <div class="op-section-title serif">访问统计</div>
         <div class="st-cards">
           <div class="st-card"><div class="st-k">累计访问</div><div class="st-v serif">${s.total || 0}</div><div class="st-u">次页面访问（去重）</div></div>
           <div class="st-card"><div class="st-k">今日访问</div><div class="st-v serif">${s.today || 0}</div><div class="st-u">${esc(String(s.trend && s.trend.length ? s.trend[s.trend.length-1].date : '').slice(0,10))}</div></div>
@@ -115,7 +268,7 @@
 
         <div class="st-note">
           <strong>统计说明</strong>
-          <p>本看板展示的是平台自建的匿名访问统计：访客首次访问时浏览器生成随机设备标识，同一设备访问同一页面每天只记一次，不含任何个人信息。平台另有一套访问统计脚本用于官方报表，二者数据独立，本页不展示官方报表数据。</p>
+          <p>访问数据为平台自建匿名统计：访客首次访问时浏览器生成随机设备标识，同一设备访问同一页面每天只记一次，不含任何个人信息。运营数据来自投稿与评论表，仅管理员可读；贡献榜为公开聚合，仅展示称呼与通过数。平台另有官方访问统计脚本，二者数据独立，本页不展示官方报表数据。</p>
         </div>
       </div>`;
   }
@@ -126,7 +279,7 @@
       root.innerHTML = `<div class="wrap" style="padding:80px 28px;text-align:center">
         <div class="empty" style="font-size:16px;padding:40px">
           <div style="font-size:40px;color:var(--gold);margin-bottom:12px">封</div>
-          访问统计仅管理员可见<br>
+          运营与访问统计仅管理员可见<br>
           <a href="account.html" style="color:var(--cinnabar);font-size:14px;margin-top:12px;display:inline-block">前往登录 →</a>
         </div></div>`;
       return;

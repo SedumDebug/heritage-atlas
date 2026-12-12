@@ -38,7 +38,10 @@
 <script>
   renderChrome('');
   const root = document.getElementById('admin-root');
-  let session = null, currentTab = 'heritage', pending = null;
+  let session = null, pending = null;
+  // 支持 ?tab=submission/comment 直达审核 tab（供运营看板待审入口跳转）
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  let currentTab = ['heritage', 'custom', 'submission', 'comment'].includes(tabParam) ? tabParam : 'heritage';
 
   // 管理员邮箱白名单（数据库 RLS 同步限制，此处仅做前置拦截与友好提示）
   const ADMIN_EMAILS = ['305114110@qq.com', 'guo_13566@163.com'];
