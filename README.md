@@ -163,6 +163,7 @@ heritage-platform/
 | `7987f11` | feat: 传承人档案与核实资料库 + JSON-LD 结构化数据 + AI语音朗读 + 留言评论与审核RLS | 15 files changed, 1024 insertions(+), 39 deletions(-) |
 | `dd6cf41` | feat: 浏览足迹 - 本机记录最近浏览的非遗/民俗，按今天/更早分组，支持单条移除与清空，接入导航页脚与PWA预缓存 | 8 files changed, 215 insertions(+), 8 deletions(-) |
 | `79a8ee7` | feat: 投稿积分 - 通过1条+10分、六级等级与进度、公开贡献榜(SECURITY DEFINER RPC 仅暴露称呼/通过数/积分) | 4 files changed, 119 insertions(+), 6 deletions(-) |
+| `428e8cd` | feat: 运营看板增强 - 内容资产/审核待办与通过率/待处理清单直达后台/近7日互动趋势/平均审核时长/投稿贡献榜TOP5，后台支持?tab=直达 | 4 files changed, 210 insertions(+), 15 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
