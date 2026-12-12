@@ -24,7 +24,7 @@
 | 分享长图 | `share.html` | Canvas 生成 1500×2668 竖版长图（大书法字主视觉 + 门类/标题/标签 + 一句话金句 + 可扫码直达项目的真二维码），可保存 PNG/复制文案 |
 | 访问统计看板 | `stats.html` | 仅管理员可见；累计/今日/独立设备、近 7 日趋势、热门页面 TOP8 |
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选 |
-| 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度 |
+| 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度；投稿积分（通过 1 条 +10 分）与等级进度、公开投稿贡献榜 |
 | 留言评论 | `detail.html` | 详情页游客留言（昵称+内容），经管理员审核后公开；本人凭本机凭证查留言状态与审核备注 |
 | PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
@@ -51,7 +51,7 @@
 - `comments` — 公开留言评论（游客仅可插入 status=pending、公开只读 approved；白名单管理员可读全部/审核/删除）
 - `heritage_items` 增补字段：`inscribed_year`（入选年份）、`batch`（入选名录），用于大事记时间轴
 
-统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面、`my_submissions(token)` 按匿名凭证只返回本人投稿（SECURITY DEFINER）、`my_comments(token)` 按匿名凭证只返回本人留言及状态（SECURITY DEFINER）。
+统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面、`my_submissions(token)` 按匿名凭证只返回本人投稿（SECURITY DEFINER）、`my_comments(token)` 按匿名凭证只返回本人留言及状态（SECURITY DEFINER）、`submission_leaderboard()` 聚合公开贡献榜（SECURITY DEFINER，仅返回称呼/通过数/积分，不暴露 token、联系方式与投稿内容）。投稿积分在前端按本人已通过投稿数 ×10 计算，等级门槛 1/3/5/10/20 条。
 
 行级安全（RLS）：全表开启。基础数据游客可读、白名单管理员可写；收藏按登录用户隔离；访问记录匿名上报且全员可读（统计不含隐私）；投稿仅游客可写、管理员可读审，投稿人凭本机匿名凭证经 RPC 查自己的记录；留言游客仅能插入待审状态（INSERT 策略强制 status=pending 且限制内容长度，无法绕过审核），公开只能读已通过评论，管理员可读全部并审核/删除，留言人凭本机匿名凭证经 RPC 查自己留言的状态与备注。
 

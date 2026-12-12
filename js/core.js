@@ -160,6 +160,12 @@ const DB = {
     if (error) throw error;
     return data || [];
   },
+  // 公开投稿贡献榜：仅返回昵称与通过数/积分，不含 token/联系方式/投稿内容
+  async leaderboard() {
+    const { data, error } = await cloud.database.rpc('submission_leaderboard');
+    if (error) throw error;
+    return data || [];
+  },
   async allSubmissions() {
     return unwrap(await cloud.database.from('submissions').select('*').order('created_at', { ascending: false }));
   },

@@ -68,11 +68,30 @@
     </form>
 
     <aside class="submit-side">
-      <h3 class="serif">我的投稿</h3>
+      <div class="points-panel" id="pointsPanel">
+        <div class="points-top">
+          <div><div class="points-kicker">MY POINTS</div><h3 class="serif">我的投稿积分</h3></div>
+          <div class="points-total"><strong id="ptTotal">0</strong><span>积分</span></div>
+        </div>
+        <div class="points-level"><span class="level-badge" id="ptLevel">见习记录员</span><span class="points-next" id="ptNext">再通过 1 条升级</span></div>
+        <div class="points-bar"><div class="points-bar-in" id="ptBar" style="width:0%"></div></div>
+        <div class="points-stat"><span>通过 <b id="ptApproved">0</b></span><span>待审 <b id="ptPending">0</b></span><span>未采纳 <b id="ptRejected">0</b></span></div>
+        <p class="points-rule">积分规则：线索每通过审核 1 条 +10 分；待审与未采纳不计分。积分按本机投稿凭证累计，清除浏览器数据会重置。</p>
+      </div>
+      <h3 class="serif submit-my-title">我的投稿</h3>
       <p class="side-desc">仅显示本机提交的线索</p>
       <div id="myList"><div class="loading">加载中</div></div>
     </aside>
   </div>
+
+  <section class="submit-leaderboard" id="leaderboardSection">
+    <div class="sec-head">
+      <span class="sec-kicker">CONTRIBUTORS</span>
+      <h2 class="sec-title serif">投稿贡献榜</h2>
+      <p class="sec-desc">感谢每一位提供线索的守护者。榜单按审核通过的投稿数排名，仅展示称呼与通过数。</p>
+    </div>
+    <div id="leaderList"><div class="loading">加载中</div></div>
+  </section>
 </div>
 
 <footer class="footer" id="site-foot"></footer>
@@ -84,6 +103,61 @@
 
   const token = anonDeviceId();
   const statusMap = { pending:'待审核', approved:'已通过', rejected:'未采纳' };
+  const POINTS_PER_ITEM = 10;
+  // 等级门槛按通过条数累计，末级为满级
+  const LEVELS = [
+    { need: 0,  name: '见习记录员' },
+    { need: 1,  name: '投稿新秀' },
+    { need: 3,  name: '线索达人' },
+    { need: 5,  name: '非遗守望者' },
+    { need: 10, name: '文化守护者' },
+    { need: 20, name: '华韵大使' },
+  ];
+
+  function renderPoints(list) {
+    const approved = list.filter(x => x.status === 'approved').length;
+    const pending = list.filter(x => x.status === 'pending').length;
+    const rejected = list.filter(x => x.status === 'rejected').length;
+    const points = approved * POINTS_PER_ITEM;
+    let idx = 0;
+    for (let i = 0; i < LEVELS.length; i++) if (approved >= LEVELS[i].need) idx = i;
+    const cur = LEVELS[idx];
+    const next = LEVELS[idx + 1];
+    document.getElementById('ptTotal').textContent = points;
+    document.getElementById('ptApproved').textContent = approved;
+    document.getElementById('ptPending').textContent = pending;
+    document.getElementById('ptRejected').textContent = rejected;
+    document.getElementById('ptLevel').textContent = cur.name;
+    if (next) {
+      document.getElementById('ptNext').textContent = `再通过 ${next.need - approved} 条升级为${next.name}`;
+      const span = next.need - cur.need;
+      document.getElementById('ptBar').style.width = Math.min(100, Math.round((approved - cur.need) / span * 100)) + '%';
+    } else {
+      document.getElementById('ptNext').textContent = '已达最高等级';
+      document.getElementById('ptBar').style.width = '100%';
+    }
+  }
+
+  async function loadLeaderboard() {
+    const box = document.getElementById('leaderList');
+    try {
+      const rows = await DB.leaderboard();
+      if (!rows.length) {
+        box.innerHTML = '<div class="submit-empty">还没有通过的投稿，成为第一位贡献者吧</div>';
+        return;
+      }
+      const medals = ['①','②','③'];
+      box.innerHTML = `<ol class="leader-list">${rows.map((r, i) => `
+        <li class="leader-item ${i < 3 ? 'top' : ''}">
+          <span class="leader-rank">${medals[i] || (i + 1)}</span>
+          <span class="leader-name">${esc(r.name)}</span>
+          <span class="leader-count">${r.approved_count} 条</span>
+          <span class="leader-points">${r.points} 分</span>
+        </li>`).join('')}</ol>`;
+    } catch (e) {
+      box.innerHTML = '<div class="submit-empty">榜单加载失败</div>';
+    }
+  }
 
   function renderMyList(list) {
     const box = document.getElementById('myList');
@@ -98,8 +172,13 @@
   }
 
   async function loadMine() {
-    try { renderMyList(await DB.mySubmissions(token)); }
-    catch (e) { document.getElementById('myList').innerHTML = '<div class="submit-empty">加载失败</div>'; }
+    try {
+      const list = await DB.mySubmissions(token);
+      renderMyList(list);
+      renderPoints(list);
+    } catch (e) {
+      document.getElementById('myList').innerHTML = '<div class="submit-empty">加载失败</div>';
+    }
   }
 
   document.getElementById('clueForm').addEventListener('submit', async e => {
@@ -128,6 +207,7 @@
   });
 
   loadMine();
+  loadLeaderboard();
 </script>
 </body>
 </html>
