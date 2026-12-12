@@ -161,6 +161,7 @@ heritage-platform/
 | `2e78c26` | feat: 分享长图升级 - 大书法字主视觉+一句话金句+可扫码直达项目的真二维码(本地库)，750x1334 竖版 | 3 files changed, 93 insertions(+), 74 deletions(-) |
 | `23324b3` | feat: PWA 离线访问 - manifest+图标+Service Worker(预缓存全站/离线回退/公开数据缓存)，添加到主屏全屏启动 | 7 files changed, 193 insertions(+) |
 | `7987f11` | feat: 传承人档案与核实资料库 + JSON-LD 结构化数据 + AI语音朗读 + 留言评论与审核RLS | 15 files changed, 1024 insertions(+), 39 deletions(-) |
+| `dd6cf41` | feat: 浏览足迹 - 本机记录最近浏览的非遗/民俗，按今天/更早分组，支持单条移除与清空，接入导航页脚与PWA预缓存 | 8 files changed, 215 insertions(+), 8 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
