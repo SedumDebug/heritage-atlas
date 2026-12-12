@@ -106,6 +106,78 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  // ---------- 语音朗读（浏览器内置 Web Speech API，零后端零依赖） ----------
+  // 说明：语音引擎由用户设备/浏览器提供；不支持的浏览器不显示朗读按钮，功能自然降级。
+  const Speech = (function () {
+    const synth = window.speechSynthesis;
+    const supported = typeof synth !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+    let activeBtn = null;
+
+    function reset(btn) {
+      if (!btn) return;
+      btn.classList.remove('speaking');
+      const ico = btn.querySelector('.ai-speak-ico');
+      const label = btn.querySelector('.ai-speak-label');
+      if (ico) ico.textContent = '🔊';
+      if (label) label.textContent = '朗读';
+      btn.setAttribute('aria-label', '朗读此段讲解');
+    }
+
+    function stop() {
+      if (!supported) return;
+      synth.cancel();
+      reset(activeBtn);
+      activeBtn = null;
+    }
+
+    // 回答文本生成完成后，把完整文本绑定到同条消息的朗读按钮
+    function bindText(bodyEl, text) {
+      const msg = bodyEl && bodyEl.parentElement;
+      const btn = msg && msg.querySelector('.ai-speak-btn');
+      if (btn) btn.dataset.text = text;
+    }
+
+    function pickVoice() {
+      const voices = synth.getVoices() || [];
+      return voices.find(v => /zh[-_]?CN/i.test(v.lang))
+        || voices.find(v => /^zh/i.test(v.lang))
+        || null;
+    }
+
+    function speak(btn, text) {
+      const content = (text || btn.dataset.text || '').trim();
+      if (!content) return;
+      const utter = new SpeechSynthesisUtterance(content);
+      utter.lang = 'zh-CN';
+      utter.rate = 0.96;
+      utter.pitch = 1;
+      const voice = pickVoice();
+      if (voice) utter.voice = voice;
+      activeBtn = btn;
+      btn.classList.add('speaking');
+      const ico = btn.querySelector('.ai-speak-ico');
+      const label = btn.querySelector('.ai-speak-label');
+      if (ico) ico.textContent = '⏹';
+      if (label) label.textContent = '停止';
+      btn.setAttribute('aria-label', '停止朗读');
+      const done = () => { reset(btn); if (activeBtn === btn) activeBtn = null; };
+      utter.onend = done;
+      utter.onerror = done;
+      synth.speak(utter);
+    }
+
+    function toggle(btn, text) {
+      if (!supported) return;
+      if (activeBtn === btn) { stop(); return; }
+      // 全局互斥：切到新的一段前先停掉正在播放的
+      if (activeBtn) reset(activeBtn);
+      synth.cancel();
+      speak(btn, text);
+    }
+
+    return { enabled: () => supported, stop, toggle, bindText };
+  })();
+
   function appendMsg(role, text) {
     const box = document.getElementById('ai-messages');
     const div = document.createElement('div');
@@ -114,6 +186,16 @@
     body.className = 'ai-msg-body';
     body.textContent = text;
     div.appendChild(body);
+    // 讲解回复附语音朗读按钮；无 Web Speech 支持时不渲染
+    if (role === 'bot' && Speech.enabled()) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ai-speak-btn';
+      btn.dataset.text = text;
+      btn.innerHTML = '<span class="ai-speak-ico">🔊</span><span class="ai-speak-label">朗读</span>';
+      btn.addEventListener('click', () => Speech.toggle(btn, text));
+      div.appendChild(btn);
+    }
     box.appendChild(div);
     scrollBottom();
     return body;
@@ -140,12 +222,14 @@
         history, signal: controller.signal, conversationId,
       });
       answerEl.textContent = r.text || '（未返回内容，请再试一次）';
+      Speech.bindText(answerEl, answerEl.textContent);
       history.push({ role: 'user', content: r.question });
       history.push({ role: 'assistant', content: r.text });
       if (history.length > 12) history = history.slice(-12);
     } catch (e) {
       const info = AIGuide.friendlyError(e);
       answerEl.textContent = info.msg;
+      Speech.bindText(answerEl, answerEl.textContent);
       if (info.login) {
         setTimeout(() => { location.href = 'account.html'; }, 1500);
       }
@@ -176,11 +260,15 @@
 
   document.getElementById('ai-reset').addEventListener('click', () => {
     if (controller) controller.abort();
+    Speech.stop();
     newConversation();
     const box = document.getElementById('ai-messages');
     box.innerHTML = '<div class="ai-msg bot"><div class="ai-msg-body">已重新开始。想了解这个项目的什么？</div></div>';
     toast('已开始新对话');
   });
+
+  // 离开页面时停止朗读，避免声音在切换页面后继续
+  window.addEventListener('pagehide', () => Speech.stop());
 
   (async function init() {
     newConversation();

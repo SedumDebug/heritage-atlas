@@ -72,6 +72,70 @@
     return `<div class="detail-section media-section"><h3>影音赏析</h3><p class="media-intro">听见技艺，看见传承——以下影音资源来自公开授权资料。</p><div class="media-grid">${blocks}</div></div>`;
   }
 
+  // ---------- 留言评论（游客提交，管理员审核后公开） ----------
+  const commentToken = anonDeviceId();
+  function commentSectionHTML() {
+    return `<div class="detail-section comment-section" id="commentSection">
+      <h3>留言评论 <span class="comment-count" id="cmtCount"></span></h3>
+      <p class="comment-intro">分享你与这项非遗的故事。留言经审核后公开显示。</p>
+      <form class="comment-form" id="cmtForm" onsubmit="submitComment(event)">
+        <div class="comment-form-row">
+          <input id="cmtNick" class="comment-input" maxlength="40" placeholder="你的称呼（必填）" required>
+          <button type="submit" class="btn btn-primary btn-sm" id="cmtSubmit">发表留言</button>
+        </div>
+        <textarea id="cmtContent" class="comment-input comment-textarea" maxlength="1000" rows="3" placeholder="写下你的想法，让更多人看见这项技艺……（最多 1000 字）" required></textarea>
+      </form>
+      <div class="my-comments" id="myComments"></div>
+      <div class="comment-list" id="commentList"><div class="comment-loading">正在加载留言…</div></div>
+    </div>`;
+  }
+  window.submitComment = async function(e) {
+    e.preventDefault();
+    const nick = document.getElementById('cmtNick').value.trim();
+    const content = document.getElementById('cmtContent').value.trim();
+    if (!nick || !content) return toast('请填写称呼和留言内容', true);
+    const btn = document.getElementById('cmtSubmit');
+    btn.disabled = true;
+    try {
+      await DB.addComment({ token: commentToken, item_type: type, item_id: id, nickname: nick, content });
+      document.getElementById('cmtContent').value = '';
+      toast('留言已提交，审核通过后将公开显示');
+      await loadMyComments();
+    } catch (err) {
+      toast('提交失败：' + (err.message || '请稍后再试'), true);
+    } finally { btn.disabled = false; }
+  };
+  async function loadComments() {
+    const listBox = document.getElementById('commentList');
+    if (!listBox) return;
+    try {
+      const list = await DB.publicComments(type, id);
+      const cnt = document.getElementById('cmtCount');
+      if (cnt) cnt.textContent = list.length ? `(${list.length})` : '';
+      listBox.innerHTML = list.length ? list.map(c => `<div class="comment-item">
+        <div class="comment-head"><span class="comment-avatar">${esc((c.nickname||'游').slice(0,1))}</span><strong>${esc(c.nickname||'匿名访客')}</strong><time>${new Date(c.created_at).toLocaleDateString('zh-CN')}</time></div>
+        <p class="comment-body">${esc(c.content)}</p>
+      </div>`).join('') : '<div class="comment-empty">还没有留言，来写下第一条吧。</div>';
+    } catch (e) {
+      listBox.innerHTML = '<div class="comment-empty">留言暂时无法加载</div>';
+    }
+  }
+  async function loadMyComments() {
+    const box = document.getElementById('myComments');
+    if (!box) return;
+    try {
+      const list = await DB.myComments(commentToken);
+      const mine = list.filter(c => String(c.item_type) === String(type) && Number(c.item_id) === Number(id));
+      if (!mine.length) { box.innerHTML = ''; return; }
+      const sm = { pending: '审核中', approved: '已公开', rejected: '未通过' };
+      box.innerHTML = `<div class="my-comments-title">我的留言</div>` + mine.map(c => `<div class="my-comment-row">
+        <span class="my-comment-status ${c.status}">${sm[c.status]||c.status}</span>
+        <span class="my-comment-text">${esc(c.content)}</span>
+        ${c.review_note ? `<span class="my-comment-note">审核备注：${esc(c.review_note)}</span>` : ''}
+      </div>`).join('');
+    } catch (e) { box.innerHTML = ''; }
+  }
+
   // 收藏按钮：未登录引导登录，登录后按收藏状态切换
   let _favType = type, _favId = id, _faved = false;
   function favButtonHTML() {
@@ -112,7 +176,37 @@
   function renderHeritage(x) {
     const st = styleOf(x.category);
     const seoDesc = `${x.title}｜${x.category}·${x.level}。${(x.intro || '').slice(0, 110)}${(x.intro || '').length > 110 ? '…' : ''}`;
-    setSEO({ title: `${x.title} · 华韵非遗数字馆`, description: seoDesc, url: `${location.origin}${location.pathname}?type=heritage&id=${x.id}&sharecode=W7WZC6GTFV` });
+    const detailUrl = `${SITE_ORIGIN}/detail.html?type=heritage&id=${x.id}&${SHARE_PARAM}`;
+    setSEO({ title: `${x.title} · 华韵非遗数字馆`, description: seoDesc, url: detailUrl });
+    // 结构化数据：非遗项目（schema.org 无专门"非遗"类型，用 CreativeWork 表达文化作品）
+    setJSONLD('detail', {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CreativeWork',
+          '@id': detailUrl + '#item',
+          name: x.title,
+          description: x.intro || seoDesc,
+          url: detailUrl,
+          image: OG_IMAGE_URL,
+          inLanguage: 'zh-CN',
+          genre: x.category || '',
+          creator: {
+            '@type': 'Organization',
+            name: SITE_NAME,
+            url: SITE_ORIGIN + '/index.html?' + SHARE_PARAM
+          },
+          about: { '@type': 'Thing', name: x.category || '非物质文化遗产' },
+          keywords: Array.isArray(x.tags) ? x.tags.join(',') : (x.tags || ''),
+          spatialCoverage: { '@type': 'Place', name: x.province || x.region || '' }
+        },
+        breadcrumb([
+          ['首页', SITE_ORIGIN + '/index.html?' + SHARE_PARAM],
+          ['非遗名录', SITE_ORIGIN + '/heritage.html?' + SHARE_PARAM],
+          [x.title, detailUrl]
+        ])
+      ]
+    });
     document.getElementById('detail-root').innerHTML = `
       <section class="detail-hero" style="background:linear-gradient(135deg,${st.cls==='jade'?'#24564b':st.cls==='cinnabar'?'#7d2626':st.cls==='gold'?'#7c5f2e':st.cls==='blue'?'#22384e':st.cls==='plum'?'#5f2f47':'#2a2724'},#1a1715)">
         <div class="wrap">
@@ -137,6 +231,7 @@
             <h3>文化价值</h3>
             <div class="quote-box">「${esc(x.title)}」承载着一方水土的记忆与智慧，是中华文化多样性的生动见证。保护与传承非遗，就是守护我们共同的文化根脉。</div>
           </div>
+          ${commentSectionHTML()}
         </div>
         <aside class="detail-aside">
           <div class="info-box">
@@ -168,7 +263,31 @@
   function renderCustom(x) {
     const st = styleOf(x.category);
     const seoDesc = `${x.name}｜${x.category}·${x.region || ''}。${(x.intro || '').slice(0, 110)}${(x.intro || '').length > 110 ? '…' : ''}`;
-    setSEO({ title: `${x.name} · 华韵非遗数字馆`, description: seoDesc, url: `${location.origin}${location.pathname}?type=custom&id=${x.id}&sharecode=W7WZC6GTFV` });
+    const detailUrl = `${SITE_ORIGIN}/detail.html?type=custom&id=${x.id}&${SHARE_PARAM}`;
+    setSEO({ title: `${x.name} · 华韵非遗数字馆`, description: seoDesc, url: detailUrl });
+    setJSONLD('detail', {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CreativeWork',
+          '@id': detailUrl + '#item',
+          name: x.name,
+          description: x.intro || seoDesc,
+          url: detailUrl,
+          image: OG_IMAGE_URL,
+          inLanguage: 'zh-CN',
+          genre: x.category || '',
+          creator: { '@type': 'Organization', name: SITE_NAME, url: SITE_ORIGIN + '/index.html?' + SHARE_PARAM },
+          keywords: Array.isArray(x.tags) ? x.tags.join(',') : (x.tags || ''),
+          spatialCoverage: { '@type': 'Place', name: x.region || '' }
+        },
+        breadcrumb([
+          ['首页', SITE_ORIGIN + '/index.html?' + SHARE_PARAM],
+          ['民俗图谱', SITE_ORIGIN + '/customs.html?' + SHARE_PARAM],
+          [x.name, detailUrl]
+        ])
+      ]
+    });
     document.getElementById('detail-root').innerHTML = `
       <section class="detail-hero" style="background:linear-gradient(135deg,${st.cls==='jade'?'#24564b':st.cls==='cinnabar'?'#7d2626':st.cls==='gold'?'#7c5f2e':st.cls==='blue'?'#22384e':st.cls==='plum'?'#5f2f47':'#2a2724'},#1a1715)">
         <div class="wrap">
@@ -185,6 +304,7 @@
           ${x.meaning ? `<div class="detail-section"><h3>文化寓意</h3><p>${esc(x.meaning)}</p></div>` : ''}
           ${mediaSectionHTML()}
           <div class="detail-section"><h3>文化传承</h3><div class="quote-box">民俗是 living culture——它活在每一次团聚、每一场仪式、每一代人的口耳相传之中。${esc(x.name)}正是这种生生不息的文化力量的体现。</div></div>
+          ${commentSectionHTML()}
         </div>
         <aside class="detail-aside">
           <div class="info-box">
@@ -220,6 +340,8 @@
         if (x) { found = true; _media = await DB.media('heritage', id); renderHeritage(x); }
       }
       if (!found) throw new Error('not found');
+      // 评论公开可见 + 本人留言状态（两个请求互不阻塞主渲染）
+      loadComments(); loadMyComments();
       // 登录用户查询是否已收藏（RLS 只返回本人记录）
       const role = await resolveRole();
       if (role !== 'guest') {

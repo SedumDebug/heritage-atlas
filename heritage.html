@@ -145,6 +145,23 @@
   (async function(){
     try {
       [all, cats] = await Promise.all([DB.heritage(), DB.categories()]);
+      // 结构化数据：名录页作为 ItemList，列出全部项目（基于全量而非筛选结果）
+      setJSONLD('list', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: '非遗名录 · ' + SITE_NAME,
+        url: SITE_ORIGIN + '/heritage.html?' + SHARE_PARAM,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: all.length,
+          itemListElement: all.map((x, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: x.title,
+            url: SITE_ORIGIN + '/detail.html?type=heritage&id=' + x.id + '&' + SHARE_PARAM
+          }))
+        }
+      });
       const p = new URLSearchParams(location.search);
       ['cat','level','province','q'].forEach(k => { const v = p.get(k); if (v) state[k] = v; });
       document.getElementById('search').value = state.q;

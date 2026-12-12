@@ -171,6 +171,48 @@ const DB = {
   async deleteSubmission(id) {
     return unwrap(await cloud.database.from('submissions').delete().eq('id', id).select());
   },
+  // ---------- 公开留言评论（游客提交，管理员审核后公开） ----------
+  async addComment(row) {
+    // 不带 select()：游客无表 SELECT 全量权限，插入后读回会触发 RLS；提交状态固定 pending
+    const { error } = await cloud.database.from('comments').insert({
+      token: row.token,
+      item_type: row.item_type,
+      item_id: Number(row.item_id),
+      nickname: row.nickname,
+      content: row.content,
+      status: 'pending',
+    });
+    if (error) throw error;
+    return true;
+  },
+  // 公开读：RLS 只放行 status='approved'，前端再加 item 过滤
+  async publicComments(itemType, itemId) {
+    const { data, error } = await cloud.database.from('comments')
+      .select('*')
+      .eq('item_type', itemType)
+      .eq('item_id', Number(itemId))
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data || [];
+  },
+  // 本人查自己评论（含待审/被拒状态与备注），走 SECURITY DEFINER RPC 避免开放表 SELECT
+  async myComments(token) {
+    const { data, error } = await cloud.database.rpc('my_comments', { p_token: token });
+    if (error) throw error;
+    return data || [];
+  },
+  async allComments() {
+    return unwrap(await cloud.database.from('comments').select('*').order('created_at', { ascending: false }));
+  },
+  async reviewComment(id, status, note) {
+    return unwrap(await cloud.database.from('comments')
+      .update({ status, review_note: note || null, reviewed_at: new Date().toISOString() })
+      .eq('id', id).select());
+  },
+  async deleteComment(id) {
+    return unwrap(await cloud.database.from('comments').delete().eq('id', id).select());
+  },
 };
 
 // ---------- AI 非遗讲解员：免密钥大模型调用 ----------
@@ -394,6 +436,70 @@ function setSEO({ title, description, url }) {
   apply('meta[property="og:description"]', 'content', description);
   apply('meta[property="og:url"]', 'content', url || location.href);
 }
+
+// ---------- SEO：结构化数据 JSON-LD（幂等注入） ----------
+// 详情页/档案页内容来自云数据库，静态 HTML 无法预置；数据加载后注入结构化数据。
+// id 用于区分同页多个区块（detail / master / list），重复调用会覆盖而非堆叠。
+function setJSONLD(id, data) {
+  const tagId = 'ld-json-' + id;
+  let el = document.getElementById(tagId);
+  if (!el) {
+    el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.id = tagId;
+    document.head.appendChild(el);
+  }
+  // 转义 < 防止内容里的文本提前闭合 </script> 造成解析失败
+  el.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+// 站点级常量：结构化数据里统一使用的绝对地址（带分享码，确保门禁下可访问）
+const SITE_ORIGIN = 'https://heritage-atlas-90444.app.workbuddy.host';
+const SITE_NAME = '华韵 · 非遗数字馆';
+const SHARE_PARAM = 'sharecode=W7WZC6GTFV';
+const OG_IMAGE_URL = SITE_ORIGIN + '/og-image.png?' + SHARE_PARAM;
+
+// 生成 BreadcrumbList 结构化数据：trail 为 [{name, url}]，最后一项可省略 url
+function breadcrumb(trail) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((t, i) => {
+      const item = { '@type': 'ListItem', position: i + 1, name: t.name };
+      if (t.url) item.item = t.url;
+      return item;
+    })
+  };
+}
+
+// ---------- 传承人聚合（名录页 masters.html / 档案页 master.html 共用） ----------
+// 仅做数据聚合，不含任何人物生平内容；生平资料见 js/masters-data.js（需逐条核实来源）
+const MASTER_NON_PERSON = new Set(['无', '群体传承', '', '不详', '未知', '暂无']);
+const Masters = {
+  // representative 字段按顿号/逗号拆成姓名，剔除"群体传承"等非人名占位
+  split(raw) {
+    return String(raw || '').trim().split(/[、,，;；]/).map(s => s.trim())
+      .filter(s => s && !MASTER_NON_PERSON.has(s));
+  },
+  // 从非遗项目数组聚合出人物，每人携带其关联项目（含传承现状原句）
+  buildAll(items) {
+    const map = new Map();
+    (items || []).forEach(item => {
+      const proj = {
+        id: item.id, title: item.title, category: item.category,
+        level: item.level, province: item.province || item.region || '',
+        inheritance: item.inheritance || '', intro: item.intro || '',
+      };
+      this.split(item.representative).forEach(name => {
+        if (!map.has(name)) map.set(name, { name, projects: [] });
+        map.get(name).projects.push(proj);
+      });
+    });
+    return [...map.values()].sort((a, b) => (a.projects[0] && a.projects[0].id || 0) - (b.projects[0] && b.projects[0].id || 0));
+  },
+  find(name, items) {
+    return this.buildAll(items).find(m => m.name === name) || null;
+  },
+};
 
 // ---------- 公共 UI 组件 ----------
 function esc(s) {

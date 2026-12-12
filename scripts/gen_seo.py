@@ -43,6 +43,11 @@ PAGES = {
         "desc": "认识非遗代表性传承人，了解他们的技艺人生、传承故事与守护非遗的坚守。",
         "index": True, "priority": "0.7", "freq": "monthly",
     },
+    "master.html": {
+        "title": "传承人档案 · 华韵非遗数字馆",
+        "desc": "非遗代表性传承人档案：代表项目、技艺传承与经核实来源的人物资料，每条信息标注出处。",
+        "index": True, "priority": "0.6", "freq": "monthly",
+    },
     "seasonal.html": {
         "title": "岁时节令历 · 华韵非遗数字馆",
         "desc": "按二十四节气与传统节日浏览民俗文化，感受中国人顺时而作、应节而行的生活智慧。",

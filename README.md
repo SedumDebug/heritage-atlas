@@ -10,8 +10,9 @@
 | 非遗名录 | `heritage.html` | 多维筛选（门类/地域/级别/传承人）、关键词搜索、卡片详情 |
 | 民俗图谱 | `customs.html` | 民俗分类浏览、搜索、岁时节令时间轴 |
 | 详情页 | `detail.html` | 非遗/民俗完整档案（历史渊源、技艺特色、传承现状、文化寓意）＋影音赏析（音频/视频播放器）＋AI 讲解员入口 |
-| AI 非遗讲解员 | `ai.html` | 免密钥大模型对话，以当前项目资料为上下文流式作答，支持快捷提问/停止/新对话，游客可用 |
+| AI 非遗讲解员 | `ai.html` | 免密钥大模型对话，以当前项目资料为上下文流式作答，支持快捷提问/停止/新对话，游客可用；回答可一键语音朗读（浏览器内置 Web Speech，零依赖，无语音引擎时自动隐藏按钮） |
 | 传承人专区 | `masters.html` | 传承人名录与代表项目关联 |
+| 传承人档案 | `master.html` | 独立档案页：人物头部、代表项目与传承原句、经核实生平资料（来源可追溯、查不到留空）、来源标注 |
 | 岁时节令历 | `seasonal.html` | 按节气/节日组织的民俗日历 |
 | 数据看板 | `data.html` | 门类分布、地域 TOP、民俗类别分布可视化 |
 | 我的收藏 | `favorites.html` | 登录用户收藏非遗/民俗，云端持久化 |
@@ -23,9 +24,10 @@
 | 访问统计看板 | `stats.html` | 仅管理员可见；累计/今日/独立设备、近 7 日趋势、热门页面 TOP8 |
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选 |
 | 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度 |
+| 留言评论 | `detail.html` | 详情页游客留言（昵称+内容），经管理员审核后公开；本人凭本机凭证查留言状态与审核备注 |
 | PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
-| 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索 |
+| 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索与留言评论 |
 
 > 访问统计采用自建匿名记录（`page_visits`）：浏览器生成随机设备标识，同设备同页面每天只计一次，不含个人信息；与平台官方 RUM 报表相互独立。
 
@@ -45,11 +47,12 @@
 - `page_visits` — 匿名访问记录（同设备同页面同天去重）
 - `media_assets` — 影音资源（关联非遗/民俗条目，视频/音频直链＋来源署名；游客只读已发布，管理员可写）
 - `submissions` — 众包投稿线索（游客可插入、不可读；白名单管理员可读/审核/删除）
+- `comments` — 公开留言评论（游客仅可插入 status=pending、公开只读 approved；白名单管理员可读全部/审核/删除）
 - `heritage_items` 增补字段：`inscribed_year`（入选年份）、`batch`（入选名录），用于大事记时间轴
 
-统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面、`my_submissions(token)` 按匿名凭证只返回本人投稿（SECURITY DEFINER）。
+统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面、`my_submissions(token)` 按匿名凭证只返回本人投稿（SECURITY DEFINER）、`my_comments(token)` 按匿名凭证只返回本人留言及状态（SECURITY DEFINER）。
 
-行级安全（RLS）：全表开启。基础数据游客可读、白名单管理员可写；收藏按登录用户隔离；访问记录匿名上报且全员可读（统计不含隐私）；投稿仅游客可写、管理员可读审，投稿人凭本机匿名凭证经 RPC 查自己的记录。
+行级安全（RLS）：全表开启。基础数据游客可读、白名单管理员可写；收藏按登录用户隔离；访问记录匿名上报且全员可读（统计不含隐私）；投稿仅游客可写、管理员可读审，投稿人凭本机匿名凭证经 RPC 查自己的记录；留言游客仅能插入待审状态（INSERT 策略强制 status=pending 且限制内容长度，无法绕过审核），公开只能读已通过评论，管理员可读全部并审核/删除，留言人凭本机匿名凭证经 RPC 查自己留言的状态与备注。
 
 ## 本地运行
 
@@ -72,6 +75,7 @@ heritage-platform/
 ├── detail.html       详情页（含 AI 讲解员入口）
 ├── ai.html           AI 非遗讲解员（免密钥大模型对话）
 ├── masters.html      传承人专区
+├── master.html       传承人档案页（按 ?name= 展示个人）
 ├── seasonal.html     岁时节令历
 ├── data.html         数据看板
 ├── favorites.html    我的收藏
@@ -86,7 +90,8 @@ heritage-platform/
 ├── account.html      登录 / 注册
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
-├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / AIGuide 讲解员
+├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / JSON-LD 结构化数据 / AIGuide 讲解员 / Masters 传承人聚合
+├── js/masters-data.js  传承人核实资料库（按姓名补录生平来源，查到才填、无来源留空）
 ├── js/vendor/qrcode.min.js  本地二维码库（分享长图扫码，零 CDN 依赖）
 ├── sw.js             PWA Service Worker（预缓存 + 离线回退 + 公开数据缓存）
 ├── manifest.webmanifest  PWA 应用清单（主屏图标/主题色/快捷方式）
@@ -101,7 +106,8 @@ heritage-platform/
 ### SEO 基础设施
 - 全站 18 页均含 `meta description`、`og:*`、`twitter:card`、`canonical` 等价标签；后台/个人/工具页标记 `noindex,nofollow`。
 - 详情页内容为云数据库动态渲染：`core.js` 的 `setSEO()` 在数据加载后更新 title / description / og:title / og:description / og:url，社交分享可抓取到具体项目信息。
-- 新增非遗/民俗项目后，需更新 `scripts/gen_seo.py` 顶部的 `HERITAGE_IDS` / `CUSTOM_IDS` 并重跑 `python3 scripts/gen_seo.py` 刷新 sitemap；脚本幂等，不会重复注入 meta。
+- **JSON-LD 结构化数据**（`core.js` 的 `setJSONLD(id, data)` 幂等注入，`breadcrumb()` 生成面包屑）：首页静态写死 `WebSite + Organization + SearchAction`；非遗/民俗详情页动态注入 `CreativeWork + BreadcrumbList`；传承人档案页 `Person + knowsAbout`（只写经核实字段）；三个列表页 `CollectionPage + ItemList`。所有 URL 均带 sharecode 以通过平台门禁。schema.org 无专门"非遗"类型，项目统一用 `CreativeWork` 表达。
+- 新增非遗/民俗项目后，需更新 `scripts/gen_seo.py` 顶部的 `HERITAGE_IDS` / `CUSTOM_IDS` 并重跑 `python3 scripts/gen_seo.py` 刷新 sitemap；脚本幂等，不会重复注入 meta。列表页 ItemList 基于全量数据动态生成，无需手改。
 
 ## Git 仓库与提交记录
 

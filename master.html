@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>传承人档案 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+
+<meta name="description" content="非遗代表性传承人档案：代表项目、技艺传承与经核实来源的人物资料，每条信息标注出处。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="传承人档案 · 华韵非遗数字馆">
+<meta property="og:description" content="非遗代表性传承人档案：代表项目、技艺传承与经核实来源的人物资料，每条信息标注出处。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/master.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div id="master-root"><div class="loading" style="margin-top:80px">正在加载传承人档案</div></div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script src="js/masters-data.js"></script>
+<script>
+  renderChrome('masters');
+  const params = new URLSearchParams(location.search);
+  const name = (params.get('name') || '').trim();
+  const root = document.getElementById('master-root');
+  const SHARE = '&sharecode=W7WZC6GTFV';
+
+  function backLink() {
+    return `<div class="master-back"><a href="masters.html?sharecode=W7WZC6GTFV">← 返回传承人物</a></div>`;
+  }
+
+  function notFound(title, desc) {
+    setSEO({ title: `${title} · 华韵非遗数字馆`, description: desc });
+    root.innerHTML = `<div class="wrap" style="padding-top:64px">${backLink()}
+      <div class="empty"><div class="serif">${title}</div><p>${desc}</p>
+      <a class="btn btn-primary btn-sm" href="masters.html?sharecode=W7WZC6GTFV">浏览全部传承人</a></div></div>`;
+  }
+
+  function render(master) {
+    const dossier = (typeof MASTER_DOSSIER !== 'undefined' && MASTER_DOSSIER[name]) || null;
+    const projects = master.projects;
+    const p0 = projects[0];
+    const st = styleOf(p0.category);
+    const glyph = esc(name.charAt(0));
+    const provinces = [...new Set(projects.map(p => p.province).filter(Boolean))];
+    const categories = [...new Set(projects.map(p => p.category).filter(Boolean))];
+    const levels = [...new Set(projects.map(p => p.level).filter(Boolean))];
+
+    const seoDesc = `传承人${name}，代表项目：${projects.map(p => p.title).join('、')}。${dossier && dossier.bio ? String(dossier.bio).slice(0, 90) : '了解其技艺传承与代表项目。'}`;
+    const masterUrl = `${SITE_ORIGIN}/master.html?name=${encodeURIComponent(name)}&${SHARE_PARAM}`;
+    setSEO({
+      title: `${name} · 传承人档案 · 华韵非遗数字馆`,
+      description: seoDesc,
+      url: `${location.origin}${location.pathname}?name=${encodeURIComponent(name)}${SHARE}`,
+    });
+    // 结构化数据：传承人 Person；只写经核实的字段，避免编造
+    const personLD = {
+      '@type': 'Person',
+      '@id': masterUrl + '#person',
+      name: name,
+      description: seoDesc,
+      url: `${location.origin}${location.pathname}?name=${encodeURIComponent(name)}${SHARE}`,
+      jobTitle: '非物质文化遗产代表性传承人',
+      knowsAbout: projects.map(p => p.title)
+    };
+    if (dossier) {
+      if (dossier.birthYear) personLD.birthDate = String(dossier.birthYear);
+      if (dossier.nativePlace) personLD.birthPlace = { '@type': 'Place', name: dossier.nativePlace };
+      if (dossier.source && dossier.source.url) personLD.sameAs = dossier.source.url;
+    }
+    setJSONLD('master', {
+      '@context': 'https://schema.org',
+      '@graph': [
+        personLD,
+        breadcrumb([
+          ['首页', SITE_ORIGIN + '/index.html?' + SHARE_PARAM],
+          ['传承人物', SITE_ORIGIN + '/masters.html?' + SHARE_PARAM],
+          [name, `${location.origin}${location.pathname}?name=${encodeURIComponent(name)}${SHARE}`]
+        ])
+      ]
+    });
+
+    // 区块二：关联项目（传承原句来自项目 inheritance 字段）
+    const projectCards = projects.map(p => `
+      <article class="master-rel-card" onclick="location.href='detail.html?type=heritage&id=${p.id}${SHARE}'">
+        <div class="master-rel-cover ${styleOf(p.category).cls}"><span class="serif">${esc(styleOf(p.category).glyph)}</span></div>
+        <div class="master-rel-body">
+          <div class="master-rel-meta">${esc(p.category)} · ${esc(p.level)} · ${esc(p.province || '')}</div>
+          <h3 class="serif">${esc(p.title)}</h3>
+          ${p.inheritance ? `<p class="master-rel-quote">${esc(p.inheritance)}</p>` : ''}
+          <span class="master-rel-more">查看项目档案 →</span>
+        </div>
+      </article>`).join('');
+
+    // 区块三：人物资料（仅当 dossier 含经核实字段时逐项显示）
+    let dossierHTML = '';
+    if (dossier) {
+      const field = (label, val) => val ? `<div class="master-field"><span>${label}</span><p>${esc(val)}</p></div>` : '';
+      const arr = (label, vals) => vals && vals.length ? `<div class="master-field"><span>${label}</span><ul>${vals.map(v => `<li>${esc(v)}</li>`).join('')}</ul></div>` : '';
+      const body = field('人物简介', dossier.bio)
+        + field('出生年', dossier.birthYear)
+        + field('籍贯', dossier.nativePlace)
+        + field('师承 / 学艺', dossier.school)
+        + arr('代表作品', dossier.works)
+        + arr('荣誉与认定', dossier.honors);
+      dossierHTML = body || '<p class="master-empty-note">该人物暂未收录经核实的生平资料。</p>';
+    } else {
+      dossierHTML = '<p class="master-empty-note">该人物暂未收录经核实的生平资料。平台只公开有明确来源的人物信息，查不到来源的内容一律不填。</p>';
+    }
+
+    // 区块四：来源标注
+    let sourceHTML = '';
+    if (dossier && dossier.source) {
+      const s = dossier.source;
+      sourceHTML = `<div class="master-source-item">
+        <span class="master-source-tag">人物资料</span>
+        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label || '查看来源')} ↗</a>` : `<span>${esc(s.label || '来源未注明')}</span>`}
+        ${dossier.verifiedAt ? `<span class="master-source-date">核实于 ${esc(dossier.verifiedAt)}</span>` : ''}
+      </div>`;
+    }
+    sourceHTML += `<div class="master-source-item">
+      <span class="master-source-tag">项目数据</span>
+      <span>传承人姓名、代表项目与传承现状均来自平台非遗名录条目，可在对应项目详情页核对。</span>
+    </div>`;
+
+    root.innerHTML = `<div class="wrap master-detail" style="padding-top:64px">
+      ${backLink()}
+      <section class="master-hero">
+        <div class="master-hero-portrait ${st.cls}">
+          <span class="master-hero-glyph serif">${glyph}</span>
+          <span class="master-hero-seal serif">传</span>
+        </div>
+        <div class="master-hero-info">
+          <div class="master-hero-kicker">HERITAGE MASTER · 传承人档案</div>
+          <h1 class="master-hero-name serif">${esc(name)}</h1>
+          <div class="master-hero-tags">
+            ${levels.map(l => `<span class="level-tag">${esc(l)}</span>`).join('')}
+            ${provinces.map(p => `<span class="master-hero-chip">${esc(p)}</span>`).join('')}
+          </div>
+          <p class="master-hero-sub">关联 ${projects.length} 项非遗 · ${categories.map(esc).join(' / ')}</p>
+        </div>
+      </section>
+
+      <div class="master-detail-grid">
+        <div class="master-detail-main">
+          <section class="master-block">
+            <h2 class="master-block-title serif">人物资料</h2>
+            <div class="master-dossier">${dossierHTML}</div>
+          </section>
+          <section class="master-block">
+            <h2 class="master-block-title serif">代表项目与传承</h2>
+            <div class="master-rel-grid">${projectCards}</div>
+          </section>
+        </div>
+        <aside class="master-detail-side">
+          <section class="master-block">
+            <h2 class="master-block-title serif">来源标注</h2>
+            <div class="master-source-list">${sourceHTML}</div>
+          </section>
+          <section class="master-block master-side-note">
+            <p>本页人物姓名由项目名录的传承人字段聚合而来；生平资料仅在有可核实来源时展示。</p>
+          </section>
+        </aside>
+      </div>
+    </div>`;
+  }
+
+  (async function () {
+    if (!name) { notFound('未指定传承人', '请从传承人物列表选择一位，或返回列表浏览。'); return; }
+    try {
+      const master = Masters.find(name, await DB.heritage());
+      if (!master) { notFound('未找到该传承人', '可能姓名不准确，或该人物尚未关联到平台项目。'); return; }
+      render(master);
+    } catch (e) {
+      console.error(e);
+      root.innerHTML = `<div class="wrap" style="padding-top:64px">${backLink()}<div class="empty"><div class="serif">加载失败</div><p>请刷新重试</p></div></div>`;
+    }
+  })();
+</script>
+</body>
+</html>

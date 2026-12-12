@@ -21,6 +21,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://heritage-atlas-90444.app.workbuddy.host/master.html?sharecode=W7WZC6GTFV</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://heritage-atlas-90444.app.workbuddy.host/seasonal.html?sharecode=W7WZC6GTFV</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

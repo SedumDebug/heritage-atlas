@@ -66,6 +66,22 @@
   (async function(){
     try {
       all = await DB.customs();
+      setJSONLD('list', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: '民俗图谱 · ' + SITE_NAME,
+        url: SITE_ORIGIN + '/customs.html?' + SHARE_PARAM,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: all.length,
+          itemListElement: all.map((x, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: x.name,
+            url: SITE_ORIGIN + '/detail.html?type=custom&id=' + x.id + '&' + SHARE_PARAM
+          }))
+        }
+      });
       document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-cat="">全部民俗</button>' + CATS.map(c => `<button class="filter-btn" data-cat="${c}">${c}</button>`).join('');
       document.getElementById('filters').addEventListener('click', e => {
         const b = e.target.closest('.filter-btn'); if(!b) return;

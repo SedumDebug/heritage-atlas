@@ -101,9 +101,10 @@
         <div class="admin-tab ${currentTab==='heritage'?'active':''}" data-tab="heritage">非遗项目</div>
         <div class="admin-tab ${currentTab==='custom'?'active':''}" data-tab="custom">民俗条目</div>
         <div class="admin-tab ${currentTab==='submission'?'active':''}" data-tab="submission">投稿审核 <span id="subCount" class="sub-badge" hidden>0</span></div>
+        <div class="admin-tab ${currentTab==='comment'?'active':''}" data-tab="comment">评论审核 <span id="cmtCount" class="sub-badge" hidden>0</span></div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
-        <button class="btn btn-primary btn-sm" id="addBtn" ${currentTab==='submission'?'style="display:none"':''}>+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
+        <button class="btn btn-primary btn-sm" id="addBtn" ${(currentTab==='submission'||currentTab==='comment')?'style="display:none"':''}>+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
       </div>
       <div id="admin-table"><div class="loading">加载数据中</div></div>
     </div>`;
@@ -138,6 +139,27 @@
             <button class="icon-btn del" onclick="removeSub(${x.id})">删除</button>
           </div></td></tr>`).join('')}
         </tbody></table>` : '<div class="empty">暂无投稿线索</div>';
+        return;
+      }
+      if (currentTab === 'comment') {
+        const list = await DB.allComments();
+        const pending = list.filter(x => x.status === 'pending').length;
+        const badge = document.getElementById('cmtCount');
+        if (badge) { badge.textContent = pending; badge.hidden = pending === 0; }
+        const addBtn = document.getElementById('addBtn');
+        if (addBtn) addBtn.style.display = 'none';
+        const sm = { pending:'待审核', approved:'已公开', rejected:'未通过' };
+        const itemName = c => c.item_type === 'heritage' ? '非遗项目 #' + c.item_id : '民俗条目 #' + c.item_id;
+        box.innerHTML = list.length ? `<table class="admin-table"><thead><tr><th>留言内容</th><th>留言人</th><th>所属项目</th><th>状态</th><th>操作</th></tr></thead><tbody>
+          ${list.map(c => `<tr><td class="sub-intro">${esc(c.content)}<div class="sub-date">${new Date(c.created_at).toLocaleString('zh-CN')}</div></td>
+          <td>${esc(c.nickname||'匿名')}</td>
+          <td>${esc(itemName(c))}</td>
+          <td><span class="my-status ${c.status}">${sm[c.status]||c.status}</span>${c.review_note?`<div class="sub-date">${esc(c.review_note)}</div>`:''}</td>
+          <td><div class="row-actions">
+            ${c.status==='pending'?`<button class="icon-btn" onclick="reviewCmt(${c.id},'approved')">通过</button><button class="icon-btn" onclick="reviewCmt(${c.id},'rejected')">拒绝</button>`:`<button class="icon-btn" onclick="reviewCmt(${c.id},'pending')">重置</button>`}
+            <button class="icon-btn del" onclick="removeCmt(${c.id})">删除</button>
+          </div></td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">暂无留言</div>';
         return;
       }
       const addBtn0 = document.getElementById('addBtn');
@@ -175,6 +197,29 @@
     if (!confirm('确定删除这条投稿？')) return;
     try {
       await DB.deleteSubmission(id);
+      toast('已删除');
+      await loadTable();
+    } catch (e) { toast('删除失败：' + e.message, true); }
+  };
+
+  // ---------- 评论审核 ----------
+  window.reviewCmt = async function(id, status) {
+    let note = '';
+    if (status === 'rejected') {
+      note = prompt('拒绝原因（可选，会显示给留言人）：', '') || '';
+    } else if (status === 'approved') {
+      note = prompt('审核备注（可选）：', '') || '';
+    }
+    try {
+      await DB.reviewComment(id, status, note);
+      toast('审核已更新');
+      await loadTable();
+    } catch (e) { toast('操作失败：' + e.message, true); }
+  };
+  window.removeCmt = async function(id) {
+    if (!confirm('确定删除这条留言？')) return;
+    try {
+      await DB.deleteComment(id);
       toast('已删除');
       await loadTable();
     } catch (e) { toast('删除失败：' + e.message, true); }

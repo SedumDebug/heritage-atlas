@@ -48,31 +48,9 @@
 <script>
   renderChrome('masters');
 
-  const NON_PERSON = new Set(['无', '群体传承', '', '不详', '未知', '暂无']);
   const params = new URLSearchParams(location.search);
   const focusName = params.get('name') || '';
   let masters = [], keyword = focusName;
-
-  // 把 representative 的顿号分隔文本拆成人物，并聚合其关联项目
-  function buildMasters(heritage) {
-    const map = new Map();
-    heritage.forEach(item => {
-      const raw = String(item.representative || '').trim();
-      if (NON_PERSON.has(raw) || !raw) return;
-      const names = raw.split(/[、,，;；]/).map(s => s.trim()).filter(s => s && !NON_PERSON.has(s));
-      names.forEach(name => {
-        if (!map.has(name)) map.set(name, { name, projects: [] });
-        map.get(name).projects.push({
-          id: item.id,
-          title: item.title,
-          category: item.category,
-          level: item.level,
-          province: item.province || item.region,
-        });
-      });
-    });
-    return [...map.values()].sort((a, b) => a.projects[0].id - b.projects[0].id);
-  }
 
   function render() {
     const q = keyword.toLowerCase();
@@ -86,7 +64,7 @@
       const p = m.projects[0];
       const st = styleOf(p.category);
       const focused = focusName && m.name === focusName;
-      return `<article class="master-card ${focused ? 'focused' : ''}" onclick="location.href='detail.html?type=heritage&id=${p.id}'">
+      return `<article class="master-card ${focused ? 'focused' : ''}" onclick="location.href='master.html?name=${encodeURIComponent(m.name)}&sharecode=W7WZC6GTFV'">
         <div class="master-portrait ${st.cls}">
           <span class="master-glyph serif">${esc(m.name.charAt(0))}</span>
           <span class="master-seal serif">传</span>
@@ -107,7 +85,23 @@
 
   (async function(){
     try {
-      masters = buildMasters(await DB.heritage());
+      masters = Masters.buildAll(await DB.heritage());
+      setJSONLD('list', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: '传承人物 · ' + SITE_NAME,
+        url: SITE_ORIGIN + '/masters.html?' + SHARE_PARAM,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: masters.length,
+          itemListElement: masters.map((m, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: m.name,
+            url: SITE_ORIGIN + '/master.html?name=' + encodeURIComponent(m.name) + '&' + SHARE_PARAM
+          }))
+        }
+      });
       const input = document.getElementById('master-search');
       input.value = keyword;
       input.addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
