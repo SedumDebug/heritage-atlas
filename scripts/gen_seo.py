@@ -98,6 +98,11 @@ PAGES = {
         "desc": "查看个人收藏的非遗项目与民俗条目。",
         "index": False,
     },
+    "history.html": {
+        "title": "浏览足迹 · 华韵非遗数字馆",
+        "desc": "查看本机最近浏览过的非遗项目与民俗条目。",
+        "index": False,
+    },
     "account.html": {
         "title": "登录 / 注册 · 华韵非遗数字馆",
         "desc": "登录或注册华韵非遗数字馆账号。",
@@ -211,6 +216,7 @@ def build_robots():
         "Disallow: /stats.html",
         "Disallow: /data.html",
         "Disallow: /favorites.html",
+        "Disallow: /history.html",
         "Disallow: /account.html",
         "Disallow: /share.html",
         "Disallow: /search.html",

@@ -334,10 +334,20 @@
       let found = false;
       if (type === 'custom') {
         const x = await DB.customOne(id);
-        if (x) { found = true; _media = await DB.media('custom', id); renderCustom(x); }
+        if (x) {
+          found = true;
+          _media = await DB.media('custom', id);
+          renderCustom(x);
+          History.add({ type: 'custom', id, title: x.name, category: x.category, region: x.timing || x.region || '', intro: x.intro });
+        }
       } else {
         const x = await DB.heritageOne(id);
-        if (x) { found = true; _media = await DB.media('heritage', id); renderHeritage(x); }
+        if (x) {
+          found = true;
+          _media = await DB.media('heritage', id);
+          renderHeritage(x);
+          History.add({ type: 'heritage', id, title: x.title, category: x.category, region: x.province || '', intro: x.intro });
+        }
       }
       if (!found) throw new Error('not found');
       // 评论公开可见 + 本人留言状态（两个请求互不阻塞主渲染）

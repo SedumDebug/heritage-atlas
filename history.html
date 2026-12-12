@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浏览足迹 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+
+<meta name="description" content="查看本机最近浏览过的非遗项目与民俗条目。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="浏览足迹 · 华韵非遗数字馆">
+<meta property="og:description" content="查看本机最近浏览过的非遗项目与民俗条目。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/history.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap" style="padding-top:64px">
+  <div class="sec-head">
+    <span class="sec-kicker">BROWSING TRAIL</span>
+    <h1 class="sec-title serif">浏览足迹</h1>
+    <p class="sec-desc">看过的不忘记录。这里收着你在这台设备上最近浏览过的非遗与民俗，随时接着逛。</p>
+  </div>
+  <div class="hist-toolbar">
+    <span class="hist-summary">最近浏览 <strong id="hist-count">0</strong> 条 · 最多保留 30 条</span>
+    <button class="hist-clear" id="hist-clear" onclick="clearHist()" hidden>清空全部足迹</button>
+  </div>
+  <div id="hist-root"><div class="loading">正在读取本机足迹</div></div>
+  <p class="hist-privacy">足迹仅保存在当前浏览器，不上传云端、不含个人信息；清除浏览器数据会一并清除。同一项目重复浏览只保留最新一次。</p>
+</div>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('history');
+
+  const histRoot = document.getElementById('hist-root');
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function fmtTime(at) {
+    const d = new Date(at || Date.now());
+    const now = new Date();
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (d.toDateString() === now.toDateString()) return '今天 ' + hm;
+    const yest = new Date(now.getTime() - 86400000);
+    if (d.toDateString() === yest.toDateString()) return '昨天 ' + hm;
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function isToday(at) {
+    return new Date(at || 0).toDateString() === new Date().toDateString();
+  }
+
+  function histCard(x) {
+    const href = `detail.html?type=${encodeURIComponent(x.type)}&id=${encodeURIComponent(x.id)}`;
+    return `<article class="hist-item">
+      <div class="hist-time">${esc(fmtTime(x.at))}</div>
+      <div class="hist-main">
+        <div class="card-meta">
+          <span class="level-tag">${esc(x.category || (x.type === 'custom' ? '民俗' : '非遗'))}</span>
+          ${x.region ? `<span class="dot"></span><span>${esc(x.region)}</span>` : ''}
+        </div>
+        <h3 class="hist-title" onclick="location.href='${href}'">${esc(x.title || '未命名项目')}</h3>
+        ${x.intro ? `<p class="hist-intro">${esc(x.intro)}</p>` : ''}
+      </div>
+      <div class="hist-actions">
+        <a href="${href}" class="hist-detail">查看详情 →</a>
+        <button class="hist-remove" onclick="removeHist('${esc(x.type)}','${esc(x.id)}')" title="从足迹中移除">移除</button>
+      </div>
+    </article>`;
+  }
+
+  function renderHistory() {
+    const list = History.all();
+    document.getElementById('hist-count').textContent = list.length;
+    document.getElementById('hist-clear').hidden = list.length === 0;
+    if (!list.length) {
+      histRoot.innerHTML = `<div class="fav-empty">
+        <div class="fav-empty-ico serif">◷</div>
+        <h2 class="serif">还没有浏览足迹</h2>
+        <p>点开任意非遗项目或民俗条目的详情页，这里就会留下记录，下次可以顺着足迹继续逛。</p>
+        <a href="index.html" class="btn btn-primary">去逛逛 →</a>
+      </div>`;
+      return;
+    }
+    const today = list.filter(x => isToday(x.at));
+    const older = list.filter(x => !isToday(x.at));
+    const section = (title, arr) => arr.length
+      ? `<section class="fav-group"><h2 class="serif fav-group-title">${title} <span class="fav-count">${arr.length}</span></h2><div class="hist-list">${arr.map(histCard).join('')}</div></section>`
+      : '';
+    histRoot.innerHTML = section('今天', today) + section('更早', older);
+  }
+
+  window.removeHist = function(type, id) {
+    History.remove(type, id);
+    renderHistory();
+    toast('已移出足迹');
+  };
+
+  window.clearHist = function() {
+    if (!confirm('确定清空这台设备上的全部浏览足迹吗？此操作不可撤销。')) return;
+    History.clear();
+    renderHistory();
+    toast('足迹已清空');
+  };
+
+  renderHistory();
+  window.addEventListener('storage', function(e) {
+    if (e.key === History.KEY) renderHistory();
+  });
+</script>
+</body>
+</html>

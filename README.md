@@ -16,6 +16,7 @@
 | 岁时节令历 | `seasonal.html` | 按节气/节日组织的民俗日历 |
 | 数据看板 | `data.html` | 门类分布、地域 TOP、民俗类别分布可视化 |
 | 我的收藏 | `favorites.html` | 登录用户收藏非遗/民俗，云端持久化 |
+| 浏览足迹 | `history.html` | 本机 localStorage 记录最近浏览的非遗/民俗（最多 30 条），按今天/更早分组，可单条移除或一键清空，无需登录 |
 | 全局智能搜索 | `search.html` | 跨非遗/民俗/传承人中文全文检索，支持简拼、标签、分类计数与直达 |
 | 非遗对比 | `compare.html` | 最多 3 项并排对照 10 个维度，差异行高亮 |
 | 知识关系图谱 | `graph.html` | Canvas 力导向图，按门类/地域/传承人三种关系视图 |
@@ -79,6 +80,7 @@ heritage-platform/
 ├── seasonal.html     岁时节令历
 ├── data.html         数据看板
 ├── favorites.html    我的收藏
+├── history.html      浏览足迹（本机 localStorage，不上传云端）
 ├── search.html       全局智能搜索
 ├── compare.html      非遗对比
 ├── graph.html        知识关系图谱

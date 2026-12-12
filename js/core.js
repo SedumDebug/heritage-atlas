@@ -357,6 +357,40 @@ const Compare = {
   count() { return this.all().length; }
 };
 
+// ---------- 浏览足迹（localStorage，仅本机，最多 30 条） ----------
+// 不含任何个人信息，不上传云端；清除浏览器数据会一并清除。
+const History = {
+  KEY: 'hy_browse_history',
+  MAX: 30,
+  all() {
+    try {
+      const a = JSON.parse(localStorage.getItem(this.KEY) || '[]');
+      return Array.isArray(a) ? a.slice(0, this.MAX) : [];
+    } catch { return []; }
+  },
+  add(item) {
+    const list = this.all().filter(x => !(x.type === item.type && String(x.id) === String(item.id)));
+    list.unshift({
+      type: item.type,
+      id: String(item.id),
+      title: item.title || '',
+      category: item.category || '',
+      region: item.region || '',
+      intro: (item.intro || '').slice(0, 120),
+      at: Date.now()
+    });
+    try { localStorage.setItem(this.KEY, JSON.stringify(list.slice(0, this.MAX))); } catch {}
+  },
+  remove(type, id) {
+    this.save(this.all().filter(x => !(x.type === type && String(x.id) === String(id))));
+  },
+  save(list) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(list.slice(0, this.MAX))); } catch {}
+  },
+  clear() { this.save([]); },
+  count() { return this.all().length; }
+};
+
 // 对比按钮 HTML（在名录卡片/详情页复用）
 function compareButtonHTML(item, cls = '') {
   const on = Compare.has(item.type, item.id);
@@ -578,18 +612,19 @@ function navAccountHTML(role, email) {
   email = email || '';
   const name = email ? email.split('@')[0] : '';
   const favLink = `<a href="favorites.html" title="我的收藏">♡ 收藏</a>`;
+  const histLink = `<a href="history.html" title="浏览足迹">◷ 足迹</a>`;
   if (role === 'admin') {
-    return `${favLink}
+    return `${favLink}${histLink}
       <a href="admin.html" class="nav-cta">管理后台</a>
       <span class="nav-user" title="${esc(email)}">${esc(name)}</span>
       <button class="nav-logout" onclick="chromeLogout()" title="退出登录">退出</button>`;
   }
   if (role === 'user') {
-    return `${favLink}
+    return `${favLink}${histLink}
       <span class="nav-user" title="${esc(email)}">${esc(name)}</span>
       <button class="nav-logout" onclick="chromeLogout()" title="退出登录">退出</button>`;
   }
-  return `<a href="account.html" class="nav-cta">登录 / 注册</a>`;
+  return `${histLink}<a href="account.html" class="nav-cta">登录 / 注册</a>`;
 }
 
 function renderChrome(active) {
@@ -633,7 +668,7 @@ function renderChrome(active) {
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
             <li><a href="customs.html">民俗图谱</a></li><li><a href="seasonal.html">岁时节令</a></li>
-            <li><a href="timeline.html">非遗大事记</a></li><li><a href="daily.html">每日一遗</a></li><li><a href="data.html">数据看板</a></li><li><a href="graph.html">关系图谱</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li><a href="submit.html">投稿线索</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
+            <li><a href="timeline.html">非遗大事记</a></li><li><a href="daily.html">每日一遗</a></li><li><a href="data.html">数据看板</a></li><li><a href="graph.html">关系图谱</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li><a href="submit.html">投稿线索</a></li><li><a href="history.html">浏览足迹</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
         </div>

@@ -4,6 +4,7 @@ Disallow: /admin.html
 Disallow: /stats.html
 Disallow: /data.html
 Disallow: /favorites.html
+Disallow: /history.html
 Disallow: /account.html
 Disallow: /share.html
 Disallow: /search.html
