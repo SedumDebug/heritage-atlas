@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的非遗护照 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<meta name="description" content="把浏览足迹化作一枚枚朱砂印章，记录你与非遗相遇的每一站。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="我的非遗护照 · 华韵非遗数字馆">
+<meta property="og:description" content="把浏览足迹化作一枚枚朱砂印章，记录你与非遗相遇的每一站。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/passport.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="我的非遗护照 · 华韵非遗数字馆">
+<meta name="twitter:description" content="把浏览足迹化作一枚枚朱砂印章，记录你与非遗相遇的每一站。">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<section class="pass-hero">
+  <div class="wrap pass-hero-inner">
+    <div class="pass-hero-copy">
+      <span class="sec-kicker">MY HERITAGE PASSPORT</span>
+      <h1 class="serif" data-no-i18n><span id="pass-h1"></span></h1>
+      <p class="pass-lead" data-pk="lead"></p>
+      <div class="pass-cover-stats" id="pass-cover-stats" data-no-i18n></div>
+    </div>
+    <div class="pass-cover-seal-wrap">
+      <div class="pass-cover-card" id="pass-cover-card" data-no-i18n>
+        <div class="pass-cover-top"><span class="serif" data-pk="coverBrand"></span></div>
+        <div class="pass-cover-seal serif" id="pass-cover-glyph">初</div>
+        <div class="pass-cover-level" id="pass-cover-level"></div>
+        <div class="pass-cover-no" id="pass-cover-no"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="pass-summary" id="pass-summary" data-no-i18n>
+      <div class="ach-sum-line"><span data-pk="loading"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">STAMP COLLECTION</span>
+      <h2 class="sec-title serif" data-pk="stampTitle"></h2>
+      <p class="sec-desc" data-pk="stampDesc"></p>
+    </div>
+    <div id="pass-stamps" data-no-i18n></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">REGIONAL FOOTPRINT</span>
+      <h2 class="sec-title serif" data-pk="regionTitle"></h2>
+      <p class="sec-desc" data-pk="regionDesc"></p>
+    </div>
+    <div id="pass-regions" data-no-i18n></div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">TRAVEL LOG</span>
+      <h2 class="sec-title serif" data-pk="logTitle"></h2>
+      <p class="sec-desc" data-pk="logDesc"></p>
+    </div>
+    <div id="pass-log" data-no-i18n></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap pass-share-wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">SHARE YOUR JOURNEY</span>
+      <h2 class="sec-title serif" data-pk="shareTitle"></h2>
+      <p class="sec-desc" data-pk="shareDesc"></p>
+    </div>
+    <div class="pass-share-grid">
+      <div class="pass-canvas-box">
+        <canvas id="pass-card" width="1500" height="2668" aria-label="探索长图预览"></canvas>
+      </div>
+      <div class="pass-share-side">
+        <div class="pass-share-hint" data-pk="shareHint"></div>
+        <button class="btn btn-primary" id="pass-dl" onclick="downloadPassCard()" data-pk="download"></button>
+        <p class="pass-share-note" data-pk="shareNote"></p>
+        <div class="pass-note-links">
+          <a href="heritage.html" class="btn btn-outline btn-sm" data-pk="goExplore"></a>
+          <a href="achievements.html" class="btn btn-outline btn-sm" data-pk="goAchieve"></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="ach-note">
+      <h4 class="serif" data-pk="aboutTitle"></h4>
+      <ul>
+        <li data-pk="about1"></li>
+        <li data-pk="about2"></li>
+        <li data-pk="about3"></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/vendor/qrcode.min.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('passport');
+
+  const SHARE_BASE = 'https://heritage-atlas-90444.app.workbuddy.host';
+  const SHARE_CODE = 'W7WZC6GTFV';
+  const inEN = () => (typeof I18N !== 'undefined' && I18N.isEN());
+
+  // 双语文案（本页专用，避免与全站字典耦合、规避多文本节点空格问题）
+  const STR = {
+    lead: '把浏览足迹化作一枚枚朱砂印章，盖下你与非遗相遇的每一站。集章、地域、通关文牒——这本护照只属于你的探索，不涉及任何排名。',
+    coverBrand: '华韵 · 非遗护照',
+    loading: '正在装订你的护照…',
+    stampTitle: '门类集章',
+    stampDesc: '每浏览一个门类的项目，便盖下一枚朱印。印章依据本机足迹自动点亮，门类和项目数均来自平台真实资料。',
+    regionTitle: '地域印记',
+    regionDesc: '足迹踏过的地域，会在这里留下深浅不一的印记。进度按本机浏览覆盖的地域统计。',
+    logTitle: '通关文牒',
+    logDesc: '最近浏览过的非遗与民俗，按时间倒序排列，点击可再次前往。最多保留 30 条，仅存本机。',
+    shareTitle: '把旅程画成长图',
+    shareDesc: '将你的集章与足迹绘成一竖版长图，含专属等级印章与可扫码回到平台的二维码，适合保存或分享。',
+    shareHint: '长图完全由本机足迹与平台真实资料即时绘制，不上传、不含个人信息。',
+    download: '↓ 保存探索长图',
+    shareNote: '长按或点击按钮可保存 PNG；二维码扫码可回到华韵非遗数字馆。',
+    goExplore: '继续探索 →',
+    goAchieve: '查看成就 →',
+    aboutTitle: '关于非遗护照',
+    about1: '印章、地域、等级全部依据本机浏览足迹与平台真实项目数据派生，只读不改任何数据。',
+    about2: '足迹仅保存在当前浏览器，不上传云端、不含个人信息；清除浏览器数据会使护照归零。',
+    about3: '护照是自我纪念，不做用户之间的横向排名，也不代表官方身份认证。',
+    h1a: '把走过的路，', h1b: '盖成一本护照',
+    lvlNovice: '初识', lvlAware: '相识', lvlExplorer: '探路', lvlScholar: '博闻', lvlMaster: '通达',
+    lvlSub: '探索等级', passportNo: '护照编号',
+    statItems: '已探索项目', statCats: '点亮门类', statRegs: '覆盖地域', statRate: '探索进度', statLevel: '当前等级',
+    stamped: '已点亮', unstamped: '未点亮', stampUnit: '项',
+    regCovered: '已踏足', regTotal: '共', regRoutes: '条足迹',
+    emptyLog: '还没有浏览足迹。去非遗名录逛一逛，第一枚印章就在等你。',
+    levelBadge: '探索等级',
+    cardTagline: '每一站相遇，都是一次传承',
+    cardFoot1: '扫码回到华韵非遗数字馆',
+    cardFoot2: '长按识别二维码，继续你的探索',
+    totalShort: '项非遗与民俗', catsShort: '个文化门类', regsShort: '个地域',
+    noData: '暂无足迹，先去逛逛吧',
+    // 英文
+    lead_en: 'Turn your browsing trail into vermilion seals, one for every encounter with intangible heritage. Stamps, regions and a travel log — a passport that is uniquely yours, with no rankings of any kind.',
+    coverBrand_en: 'Huayun · Passport',
+    loading_en: 'Binding your passport…',
+    stampTitle_en: 'Stamp Collection',
+    stampDesc_en: 'Browse an item in a category and its seal lights up. Stamps come from your local trail; categories and counts come from real platform data.',
+    regionTitle_en: 'Regional Footprint',
+    regionDesc_en: 'Places you have visited leave their mark here, deeper as you explore more. Progress reflects the regions covered by your local trail.',
+    logTitle_en: 'Travel Log',
+    logDesc_en: 'Heritage items and folk customs you recently viewed, newest first. Tap to revisit. The last 30 are kept, on this device only.',
+    shareTitle_en: 'Draw Your Journey',
+    shareDesc_en: 'Render your stamps and trail into a vertical image with a personal level seal and a QR code back to the platform — ready to save or share.',
+    shareHint_en: 'The image is drawn on your device from your local trail and real platform data. Nothing is uploaded and no personal data is included.',
+    download_en: '↓ Save Journey Image',
+    shareNote_en: 'Long-press or tap to save the PNG; the QR code returns to Huayun Heritage Atlas.',
+    goExplore_en: 'Keep exploring →',
+    goAchieve_en: 'View achievements →',
+    aboutTitle_en: 'About the Passport',
+    about1_en: 'Stamps, regions and levels are all derived from your local browsing trail and real platform data — read-only, never modifying any data.',
+    about2_en: 'Your trail stays in this browser only — nothing is uploaded and no personal data is collected. Clearing browser data resets your passport.',
+    about3_en: 'The passport is a personal memento: no ranking between users, and not an official identity credential.',
+    h1a_en: 'Every step you take, ', h1b_en: 'stamped into a passport',
+    lvlNovice_en: 'Novice', lvlAware_en: 'Acquainted', lvlExplorer_en: 'Explorer', lvlScholar_en: 'Scholar', lvlMaster_en: 'Master',
+    lvlSub_en: 'Explorer Level', passportNo_en: 'Passport No.',
+    statItems_en: 'Items explored', statCats_en: 'Stamps lit', statRegs_en: 'Regions', statRate_en: 'Progress', statLevel_en: 'Current level',
+    stamped_en: 'Lit', unstamped_en: 'Unlit', stampUnit_en: ' items',
+    regCovered_en: 'Visited', regTotal_en: 'of', regRoutes_en: ' trails',
+    emptyLog_en: 'No trail yet. Browse the heritage list — your first seal is waiting.',
+    levelBadge_en: 'Explorer Level',
+    cardTagline_en: 'Every encounter is a act of传承',
+    cardFoot1_en: 'Scan to return to Huayun Heritage Atlas',
+    cardFoot2_en: 'Long-press the QR code to keep exploring',
+    totalShort_en: 'heritage items & customs', catsShort_en: 'cultural categories', regsShort_en: 'regions',
+    noData_en: 'No trail yet — go explore first'
+  };
+  function S(k) { return inEN() ? (STR[k + '_en'] || STR[k]) : STR[k]; }
+
+  // 门类印章单字（展示用标签简化，非事实数据）
+  const CAT_GLYPH = {
+    '民间文学':'文','传统音乐':'乐','传统舞蹈':'舞','传统戏剧':'戏','曲艺':'曲',
+    '传统体育游艺与杂技':'武','传统美术':'美','传统技艺':'技','传统医药':'医','民俗':'俗',
+    '节庆':'节','饮食文化':'食','人生礼仪':'礼','岁时节令':'时','游艺':'游','生活':'生','礼仪':'仪'
+  };
+  function glyph(cat) { return CAT_GLYPH[cat] || (cat ? cat.slice(0,1) : '韵'); }
+  function catEN(cat) { return (window.I18N_DATA && I18N_DATA.cat) ? (I18N_DATA.cat(cat) || null) : null; }
+  function regEN(reg) { return (window.I18N_DATA && I18N_DATA.reg) ? (I18N_DATA.reg(reg) || null) : null; }
+  function itemEN(name, type) { return (window.I18N_DATA && I18N_DATA.itemName) ? I18N_DATA.itemName(name, type) : null; }
+
+  let PASS = null; // 汇总数据，供长图使用
+
+  function renderHero() {
+    document.getElementById('pass-h1').innerHTML =
+      '<span>' + S('h1a') + '</span><span class="em">' + S('h1b') + '</span>';
+  }
+
+  // 填充所有 data-pk 静态文案
+  function fillStatic() {
+    document.querySelectorAll('[data-pk]').forEach(function(el){
+      const v = S(el.getAttribute('data-pk'));
+      if (v) el.textContent = v;
+    });
+  }
+
+  function levelOf(n) {
+    if (n <= 0) return { key:'Novice', sub:'lvlNovice', glyph:'初' };
+    if (n <= 3) return { key:'Aware', sub:'lvlAware', glyph:'识' };
+    if (n <= 8) return { key:'Explorer', sub:'lvlExplorer', glyph:'探' };
+    if (n <= 15) return { key:'Scholar', sub:'lvlScholar', glyph:'博' };
+    return { key:'Master', sub:'lvlMaster', glyph:'通' };
+  }
+
+  function passNo(seed) {
+    // 由足迹条数派生，纯本地展示，非官方编号
+    const n = 100000 + (seed * 7919 % 899999);
+    return 'HY-' + String(n);
+  }
+
+  (async function init(){
+    renderHero();
+    fillStatic();
+
+    const trail = (typeof History !== 'undefined') ? History.all() : [];
+    let heritage = [], customs = [];
+    try {
+      [heritage, customs] = await Promise.all([DB.heritage(), DB.customs()]);
+    } catch (e) {}
+
+    const all = []
+      .concat((heritage||[]).map(x => ({ type:'heritage', id:String(x.id), name:x.title||'', category:x.category||'', region:x.province||'', intro:x.intro||'' })))
+      .concat((customs||[]).map(x => ({ type:'custom', id:String(x.id), name:x.name||'', category:x.category||'', region:x.region||x.timing||'', intro:x.intro||'' })));
+
+    const visitedKeys = new Set(trail.map(h => h.type + ':' + h.id));
+    const visitedCats = new Set(trail.map(h => h.category).filter(Boolean));
+    const visitedRegs = new Set(trail.map(h => h.region).filter(Boolean));
+
+    // 门类全集（真实数据聚合）
+    const catMap = {};
+    all.forEach(function(x){
+      if (!x.category) return;
+      if (!catMap[x.category]) catMap[x.category] = { total:0, seen:0 };
+      catMap[x.category].total++;
+      if (visitedCats.has(x.category)) catMap[x.category].seen++;
+    });
+    // 每个门类已浏览去重数（以足迹为准）
+    Object.keys(catMap).forEach(function(c){
+      catMap[c].seen = new Set(trail.filter(function(h){ return h.category === c; }).map(function(h){ return h.type+':'+h.id; })).size;
+    });
+
+    // 地域全集（真实数据聚合）
+    const regMap = {};
+    all.forEach(function(x){
+      if (!x.region) return;
+      if (!regMap[x.region]) regMap[x.region] = { total:0, seen:0 };
+      regMap[x.region].total++;
+    });
+    Object.keys(regMap).forEach(function(r){
+      regMap[r].seen = new Set(trail.filter(function(h){ return h.region === r; }).map(function(h){ return h.type+':'+h.id; })).size;
+    });
+
+    const explored = visitedKeys.size;
+    const catTotal = Object.keys(catMap).length;
+    const catLit = Object.keys(catMap).filter(function(c){ return catMap[c].seen > 0; }).length;
+    const regTotal = Object.keys(regMap).length;
+    const regLit = Object.keys(regMap).filter(function(r){ return regMap[r].seen > 0; }).length;
+    const itemTotal = all.length || 52;
+    const pct = Math.min(100, Math.round(explored / itemTotal * 100));
+    const level = levelOf(explored);
+
+    PASS = { trail:trail, catMap:catMap, regMap:regMap, explored:explored, catLit:catLit, catTotal:catTotal,
+             regLit:regLit, regTotal:regTotal, itemTotal:itemTotal, pct:pct, level:level,
+             no:passNo(explored + trail.length), all:all };
+
+    // 封面
+    document.getElementById('pass-cover-glyph').textContent = level.glyph;
+    document.getElementById('pass-cover-level').textContent = S(level.sub);
+    document.getElementById('pass-cover-no').textContent = S('passportNo') + '  ' + PASS.no;
+    document.getElementById('pass-cover-stats').innerHTML =
+      '<div class="pass-cover-stat"><b class="serif">' + explored + '</b><span>' + S('statItems') + '</span></div>' +
+      '<div class="pass-cover-stat"><b class="serif">' + catLit + '/' + catTotal + '</b><span>' + S('statCats') + '</span></div>' +
+      '<div class="pass-cover-stat"><b class="serif">' + pct + '%</b><span>' + S('statRate') + '</span></div>';
+
+    // 概览
+    document.getElementById('pass-summary').innerHTML =
+      '<div class="ach-summary-grid">' +
+        stat(explored, S('statItems')) +
+        stat(catLit + ' / ' + catTotal, S('statCats')) +
+        stat(regLit + ' / ' + regTotal, S('statRegs')) +
+        stat(pct + '%', S('statRate')) +
+        stat(S(level.sub), S('statLevel')) +
+      '</div>';
+
+    // 印章墙
+    const cats = Object.keys(catMap).sort(function(a,b){ return catMap[b].total - catMap[a].total; });
+    const stampBox = document.getElementById('pass-stamps');
+    if (!cats.length) {
+      stampBox.innerHTML = '<div class="loading">' + S('noData') + '</div>';
+    } else {
+      stampBox.innerHTML = '<div class="pass-stamp-grid">' + cats.map(function(c){
+        const d = catMap[c], lit = d.seen > 0;
+        const cn = inEN() && catEN(c) ? catEN(c) + ' (' + c + ')' : c;
+        return '<div class="pass-stamp ' + (lit?'lit':'unlit') + '" title="' + (lit?S('stamped'):S('unstamped')) + '">' +
+          '<div class="pass-stamp-face"><span class="pass-stamp-glyph serif">' + glyph(c) + '</span>' +
+          '<span class="pass-stamp-state">' + (lit?S('stamped'):S('unstamped')) + '</span></div>' +
+          '<div class="pass-stamp-name">' + cn + '</div>' +
+          '<div class="pass-stamp-count">' + d.seen + ' / ' + d.total + ' ' + S('stampUnit') + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    // 地域进度
+    const regs = Object.keys(regMap).sort(function(a,b){ return regMap[b].total - regMap[a].total; }).slice(0, 18);
+    const regBox = document.getElementById('pass-regions');
+    if (!regs.length) {
+      regBox.innerHTML = '<div class="loading">' + S('noData') + '</div>';
+    } else {
+      regBox.innerHTML = '<div class="pass-reg-grid">' + regs.map(function(r){
+        const d = regMap[r], lit = d.seen > 0;
+        const p = Math.min(100, Math.round(d.seen / d.total * 100));
+        const rn = inEN() && regEN(r) ? regEN(r) + ' (' + r + ')' : r;
+        return '<div class="pass-reg ' + (lit?'lit':'') + '">' +
+          '<div class="pass-reg-head"><span class="pass-reg-name">' + rn + '</span>' +
+          '<span class="pass-reg-num">' + d.seen + ' / ' + d.total + '</span></div>' +
+          '<div class="pass-reg-bar"><div class="pass-reg-in" style="width:' + p + '%"></div></div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    // 通关文牒
+    const logBox = document.getElementById('pass-log');
+    if (!trail.length) {
+      logBox.innerHTML = '<div class="pass-empty">' + S('emptyLog') + '</div>';
+    } else {
+      logBox.innerHTML = '<div class="pass-log">' + trail.map(function(h, i){
+        const href = 'detail.html?type=' + encodeURIComponent(h.type) + '&id=' + encodeURIComponent(h.id) + '&sharecode=' + SHARE_CODE;
+        const nm = inEN() ? (itemEN(h.title, h.type) || h.title) : h.title;
+        const cn = h.category ? (inEN() && catEN(h.category) ? catEN(h.category) : h.category) : '';
+        const rg = h.region ? (inEN() && regEN(h.region) ? regEN(h.region) : h.region) : '';
+        const date = new Date(h.at);
+        const dstr = (date.getMonth()+1) + '/' + date.getDate();
+        return '<a class="pass-log-row" href="' + href + '">' +
+          '<span class="pass-log-idx serif">' + String(i+1).padStart(2,'0') + '</span>' +
+          '<span class="pass-log-main"><strong>' + nm + '</strong>' +
+          '<small>' + [cn, rg].filter(Boolean).join(' · ') + '</small></span>' +
+          '<span class="pass-log-date">' + dstr + '</span>' +
+          '<span class="pass-log-arrow">→</span></a>';
+      }).join('') + '</div>';
+    }
+
+    drawPassCard();
+  })();
+
+  function stat(n, l) {
+    return '<div class="ach-stat"><div class="n serif">' + n + '</div><div class="l">' + l + '</div></div>';
+  }
+
+  // ---------- 探索长图（Canvas）----------
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapText(ctx, text, maxW, maxLines) {
+    const out = []; let line = '';
+    for (const ch of String(text)) {
+      if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; if (out.length >= maxLines) break; }
+      else line += ch;
+    }
+    if (line && out.length < maxLines) out.push(line);
+    return out;
+  }
+  function makeQR(text) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-9999px;top:0';
+    document.body.appendChild(box);
+    try {
+      new QRCode(box, { text:text, width:230, height:230, colorDark:'#173b34', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+    } catch (e) { return null; }
+    return box.querySelector('canvas') || box.querySelector('img');
+  }
+  function drawPassCard() {
+    if (!PASS) return;
+    const cv = document.getElementById('pass-card');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const SCALE = 2, W = 750, H = 1334;
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const gold = '#e7c98a', paper = 'rgba(245,238,222,.96)', dim = 'rgba(245,238,222,.68)';
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#173b34'); g.addColorStop(0.6, '#1d4a40'); g.addColorStop(1, '#12302a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    ctx.save(); ctx.globalAlpha = 0.05; ctx.fillStyle = '#fff';
+    for (let i=0;i<150;i++){ const x=(i*83)%W, y=(i*57)%760; ctx.beginPath(); ctx.arc(x,y,(i%5)+1,0,Math.PI*2); ctx.fill(); }
+    ctx.restore();
+
+    // 封面大字（等级印章字）
+    ctx.save(); ctx.globalAlpha = 0.14; ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 430px "KaiTi","STKaiti",serif';
+    ctx.fillText(PASS.level.glyph, W/2, 320);
+    ctx.restore();
+
+    // 双框
+    ctx.strokeStyle = 'rgba(231,201,138,.5)'; ctx.lineWidth = 2; ctx.strokeRect(34,34,W-68,H-68);
+    ctx.strokeStyle = 'rgba(231,201,138,.24)'; ctx.lineWidth = 1; ctx.strokeRect(44,44,W-88,H-88);
+
+    // 顶部品牌 + 印章
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = gold; ctx.font = '600 24px "KaiTi","STKaiti",serif';
+    ctx.fillText(S('coverBrand'), 74, 104);
+    ctx.fillStyle = dim; ctx.font = '16px serif'; ctx.fillText('HERITAGE ATLAS', 74, 130);
+    // 朱砂小印
+    ctx.save(); ctx.fillStyle = '#a83232'; roundRect(ctx, W-140, 66, 66, 66, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; roundRect(ctx, W-133, 73, 52, 52, 5); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font = 'bold 26px "KaiTi","STKaiti",serif'; ctx.fillText('华韵', W-107, 99);
+    ctx.restore();
+
+    // 标题
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = paper;
+    ctx.font = 'bold 62px "KaiTi","STKaiti",serif';
+    ctx.fillText(S('lvlSub'), W/2, 208);
+    ctx.fillStyle = gold; ctx.font = 'bold 96px "KaiTi","STKaiti",serif';
+    ctx.fillText(S(PASS.level.sub), W/2, 300);
+    ctx.fillStyle = dim; ctx.font = '20px serif'; ctx.fillText(S('passportNo') + '  ' + PASS.no, W/2, 372);
+
+    // 分隔线 + 金句
+    ctx.strokeStyle = 'rgba(231,201,138,.4)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(68,410); ctx.lineTo(W-68,410); ctx.stroke();
+    ctx.fillStyle = paper; ctx.font = '26px "KaiTi","STKaiti",serif';
+    ctx.fillText(S('cardTagline'), W/2, 452);
+
+    // 四项统计（2x2）
+    const stats = [
+      [String(PASS.explored), S('statItems')],
+      [PASS.catLit + '/' + PASS.catTotal, S('statCats')],
+      [PASS.regLit + '/' + PASS.regTotal, S('statRegs')],
+      [PASS.pct + '%', S('statRate')]
+    ];
+    stats.forEach(function(st, i){
+      const col = i%2, row = Math.floor(i/2);
+      const bx = 74 + col*310, by = 510 + row*130;
+      ctx.fillStyle = 'rgba(245,238,222,.08)'; roundRect(ctx, bx, by, 292, 112, 10); ctx.fill();
+      ctx.strokeStyle = 'rgba(231,201,138,.3)'; ctx.lineWidth = 1; roundRect(ctx, bx, by, 292, 112, 10); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = gold; ctx.font = 'bold 46px serif';
+      ctx.fillText(st[0], bx+146, by+52);
+      ctx.fillStyle = dim; ctx.font = '20px serif'; ctx.fillText(st[1], bx+146, by+88);
+    });
+
+    // 已点亮门类印章缩略（最多 12）
+    const litCats = Object.keys(PASS.catMap).filter(function(c){ return PASS.catMap[c].seen>0; }).slice(0,12);
+    ctx.textAlign = 'left'; ctx.fillStyle = gold; ctx.font = '600 22px "KaiTi","STKaiti",serif';
+    ctx.fillText(S('stampTitle'), 74, 812);
+    if (litCats.length) {
+      const per = 6, cw = 100, ch = 92, gx = 18, gy = 14;
+      litCats.forEach(function(c, i){
+        const col = i%per, row = Math.floor(i/per);
+        const bx = 74 + col*(cw+gx), by = 836 + row*(ch+gy);
+        ctx.save(); ctx.translate(bx+cw/2, by+ch/2); ctx.rotate((i%2?1:-1)*4*Math.PI/180);
+        ctx.fillStyle = 'rgba(168,50,50,.9)'; roundRect(ctx, -cw/2, -ch/2, cw, ch, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; roundRect(ctx, -cw/2+6, -ch/2+6, cw-12, ch-12, 5); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.font = 'bold 40px "KaiTi","STKaiti",serif'; ctx.fillText(glyph(c), 0, -6);
+        ctx.font = '12px serif'; ctx.fillText(String(PASS.catMap[c].seen), 0, 26);
+        ctx.restore();
+      });
+    } else {
+      ctx.fillStyle = dim; ctx.font = '20px serif'; ctx.fillText(S('noData'), 74, 858);
+    }
+
+    // 底部区（二维码）
+    ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(0, 1060, W, H-1060);
+    ctx.strokeStyle = 'rgba(231,201,138,.35)';
+    ctx.beginPath(); ctx.moveTo(74,1061); ctx.lineTo(W-74,1061); ctx.stroke();
+
+    const qSize = 190, qx = 74, qy = 1096;
+    ctx.fillStyle = '#fff'; roundRect(ctx, qx-10, qy-10, qSize+20, qSize+20, 12); ctx.fill();
+    const qr = makeQR(SHARE_BASE + '/?sharecode=' + SHARE_CODE);
+    if (qr) { try { ctx.drawImage(qr, qx, qy, qSize, qSize); } catch(e){} }
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = paper; ctx.font = '600 24px "KaiTi","STKaiti",serif';
+    ctx.fillText(S('cardFoot1'), qx+qSize+30, qy+60);
+    ctx.fillStyle = dim; ctx.font = '18px serif';
+    ctx.fillText(S('cardFoot2'), qx+qSize+30, qy+96);
+    ctx.fillStyle = gold; ctx.font = '20px serif';
+    ctx.fillText('huayun · heritage atlas', qx+qSize+30, qy+140);
+
+    // 页脚
+    ctx.textAlign = 'center'; ctx.fillStyle = dim; ctx.font = '16px serif';
+    ctx.fillText('© 2026 华韵非遗数字馆 · ' + S('cardTagline'), W/2, H-58);
+
+    const dl = document.getElementById('pass-dl');
+    if (dl) { dl.disabled = false; dl.textContent = S('download'); }
+  }
+
+  window.downloadPassCard = function(){
+    const a = document.createElement('a');
+    a.download = (inEN()?'Huayun-Passport-':'华韵非遗护照-') + (PASS ? PASS.no : '') + '.png';
+    a.href = document.getElementById('pass-card').toDataURL('image/png');
+    a.click();
+  };
+</script>
+</body>
+</html>

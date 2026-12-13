@@ -118,6 +118,11 @@ PAGES = {
         "desc": "按门类与地域定制你的非遗参观路线，每一步都是平台收录的真实项目。",
         "index": False,
     },
+    "passport.html": {
+        "title": "我的非遗护照 · 华韵非遗数字馆",
+        "desc": "把浏览足迹化作一枚枚朱砂印章，记录你与非遗相遇的每一站。",
+        "index": False,
+    },
     "account.html": {
         "title": "登录 / 注册 · 华韵非遗数字馆",
         "desc": "登录或注册华韵非遗数字馆账号。",
@@ -234,6 +239,7 @@ def build_robots():
         "Disallow: /history.html",
         "Disallow: /achievements.html",
         "Disallow: /tour.html",
+        "Disallow: /passport.html",
         "Disallow: /account.html",
         "Disallow: /share.html",
         "Disallow: /search.html",
