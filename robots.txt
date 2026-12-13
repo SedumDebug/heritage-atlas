@@ -6,6 +6,7 @@ Disallow: /data.html
 Disallow: /favorites.html
 Disallow: /history.html
 Disallow: /achievements.html
+Disallow: /tour.html
 Disallow: /account.html
 Disallow: /share.html
 Disallow: /search.html

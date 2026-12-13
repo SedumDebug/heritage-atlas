@@ -400,6 +400,135 @@ const AIGuide = {
     return { text: full, question: clean };
   },
 
+  // ---------- 个性化参观路线 ----------
+  // 设计原则：路线上的每一个站点都来自数据库中真实存在的项目（含真实 ID、门类、地域、级别）。
+  // AI 仅负责为已选好的站点写一句导览理由，且只能依据传入的真实字段；解析失败或调用失败时
+  // 回退到用真实字段拼装的理由。AI 不参与"选哪些项目"，从机制上杜绝虚构项目。
+  async routePool() {
+    if (this._routePool) return this._routePool;
+    const [rawHeritage, rawCustoms] = await Promise.all([DB.heritage(), DB.customs()]);
+    const heritage = (rawHeritage || []).filter(x => x.status !== 'draft');
+    const customs = (rawCustoms || []).filter(x => x.status !== 'draft');
+    this._routePool = [
+      ...heritage.map(x => ({
+        id: x.id, type: 'heritage', name: x.title, category: x.category || '未标注',
+        level: x.level || '', province: x.province || '', region: x.region || '',
+        intro: x.intro || '', year: x.inscribed_year || '', representative: x.representative || '',
+      })),
+      ...customs.map(x => ({
+        id: x.id, type: 'custom', name: x.name, category: x.category || '未标注',
+        level: '', province: '', region: x.region || '',
+        intro: x.intro || '', year: '', timing: x.timing || '', representative: '',
+      })),
+    ];
+    return this._routePool;
+  },
+
+  // 本地按偏好从真实项目里挑选，保证覆盖度与门类多样性
+  selectRoute(items, { category = 'all', region = 'all', count = 5 } = {}) {
+    const catHit = x => category && category !== 'all' && x.category === category;
+    const regHit = x => {
+      if (!region || region === 'all') return false;
+      const r = (x.province || '') + ' ' + (x.region || '');
+      return r.indexOf(region) >= 0;
+    };
+    const scored = items.map(x => ({ x, s: (catHit(x) ? 3 : 0) + (regHit(x) ? 3 : 0) + (x.intro ? 1 : 0) }));
+    const matched = scored.filter(o => o.s >= 3).sort((a, b) => b.s - a.s);
+    const rest = scored.filter(o => o.s < 3).sort((a, b) => b.s - a.s);
+    const pool = matched.concat(rest);
+    const chosen = [];
+    const catCount = {};
+    // 第一轮：尽量让门类分散（同门类最多 2 站）
+    for (const o of pool) {
+      if (chosen.length >= count) break;
+      const c = o.x.category;
+      if ((catCount[c] || 0) >= 2) continue;
+      chosen.push(o.x);
+      catCount[c] = (catCount[c] || 0) + 1;
+    }
+    // 第二轮：不足则补齐
+    for (const o of pool) {
+      if (chosen.length >= count) break;
+      if (chosen.some(c => c.id === o.x.id && c.type === o.x.type)) continue;
+      chosen.push(o.x);
+    }
+    return chosen.slice(0, count);
+  },
+
+  // 用真实字段拼装兜底理由（无任何 AI 时也成立）
+  localReason(x, category, region) {
+    const bits = [];
+    if (x.category && x.category !== '未标注') bits.push('属' + x.category + '门类');
+    if (x.province) bits.push('发源于' + x.province);
+    else if (x.region) bits.push('流布于' + x.region);
+    if (x.level) bits.push(x.level);
+    const tail = bits.length ? bits.join('，') : '平台收录项目';
+    return '这一站' + tail + '。' + (x.intro ? x.intro.slice(0, 60) : '');
+  },
+
+  parseRouteNarration(text, stops) {
+    if (!text) return stops;
+    let raw = String(text).replace(/```(?:json)?/gi, '').trim();
+    const a = raw.indexOf('['), b = raw.lastIndexOf(']');
+    if (a < 0 || b <= a) return stops;
+    try {
+      const arr = JSON.parse(raw.slice(a, b + 1));
+      if (!Array.isArray(arr)) return stops;
+      arr.forEach((v, i) => {
+        if (!stops[i] || !v) return;
+        let why = typeof v === 'string' ? v : (v.why || v.reason || v.text || '');
+        why = String(why).replace(/\s+/g, ' ').trim().slice(0, 140);
+        if (why) stops[i].reason = why;
+      });
+    } catch (e) { /* 解析失败：保留本地真实理由 */ }
+    return stops;
+  },
+
+  async planRoute({ category = 'all', region = 'all', count = 5, signal } = {}) {
+    const pool = await this.routePool();
+    if (!pool.length) return { stops: [], category, region, count };
+    const stops = this.selectRoute(pool, { category, region, count });
+    // 兜底理由先写好（真实字段）
+    stops.forEach(x => { x.reason = this.localReason(x, category, region); });
+    // AI 优化导览词：只依据给定字段，不新增事实
+    try {
+      const model = await this.resolveModel();
+      const clip = (s, n) => { const v = String(s || '').replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n) + '…' : v; };
+      const facts = stops.map((s, i) => [
+        (i + 1) + '.', s.name,
+        '｜门类:' + s.category,
+        '｜地域:' + (s.province || s.region || '未标注'),
+        '｜级别:' + (s.level || '未标注'),
+        '｜简介:' + clip(s.intro, 70),
+      ].join('')).join('\n');
+      const enMode = typeof I18N !== 'undefined' && I18N.isEN();
+      const sys = [
+        '你是「华韵 · 非遗数字馆」的参观路线讲解员。下面是一份已经选好的真实参观路线站点清单。',
+        '【站点清单（唯一事实依据）】\n' + facts,
+        '',
+        '【任务】为每一站写一句简短的导览理由（30–60 字），说明这一站为什么值得参观、它与其他站的关联。',
+        '【硬性规则】',
+        '1. 只能使用清单里出现的名称、门类、地域、级别与简介，绝不能新增年份、人名、作品、数据或任何外部知识。',
+        '2. 严格输出 JSON 数组，长度与站点数一致，格式为 [{"why":"第1站理由"},{"why":"第2站理由"}, ...]，每一项对应一个站点，顺序一致。',
+        '3. 只输出 JSON 数组本身，不要任何解释文字、标题或代码块标记。',
+        enMode ? '4. Use English for each reason, but keep item names as given in Chinese.' : '4. 用简体中文输出。',
+      ].join('\n');
+      const opts = {
+        model: model.id,
+        messages: [{ role: 'system', content: sys }, { role: 'user', content: '请按清单顺序输出导览理由的 JSON 数组。' }],
+        temperature: 0.4, stream: true, signal,
+      };
+      let full = '';
+      for await (const chunk of cloud.llm.chat.completions.create(opts)) {
+        const choice = chunk && chunk.choices && chunk.choices[0];
+        const delta = choice && choice.delta;
+        if (delta && delta.content) full += delta.content;
+      }
+      this.parseRouteNarration(full, stops);
+    } catch (e) { /* AI 不可用：保留本地真实理由 */ }
+    return { stops, category, region, count };
+  },
+
   // 错误码 → 面向访客的清晰提示
   friendlyError(err) {
     const code = (err && err.error && err.error.code) || (err && err.code) || '';
@@ -771,6 +900,7 @@ function renderChrome(active) {
         ${links.map(([href, label, key]) => `<a href="${href}" class="${active === key ? 'active' : ''}">${label}</a>`).join('')}
         <a href="compare.html" class="nav-compare-link ${active === 'compare' ? 'active' : ''}" title="非遗对比">⚖ 对比<span class="cmp-badge" id="cmp-badge" hidden>0</span></a>
         <a href="ai.html?scope=all" class="nav-compare-link ${active === 'ai' ? 'active' : ''}" title="全站跨项目问答">✧ 问答</a>
+        <a href="tour.html" class="nav-compare-link ${active === 'tour' ? 'active' : ''}" title="AI 定制参观路线">◈ 路线</a>
         ${typeof I18N !== 'undefined' ? `<button class="nav-lang" onclick="I18N.toggle()" data-no-i18n title="Switch language / 切换语言">${I18N.isEN() ? '中' : 'EN'}</button>` : ''}
         <span id="nav-account"></span>
       </div>`;
@@ -787,7 +917,7 @@ function renderChrome(active) {
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
             <li><a href="customs.html">民俗图谱</a></li><li><a href="seasonal.html">岁时节令</a></li>
-            <li><a href="timeline.html">非遗大事记</a></li><li><a href="daily.html">每日一遗</a></li><li><a href="data.html">数据看板</a></li><li><a href="graph.html">关系图谱</a></li><li><a href="ai.html?scope=all">全站 AI 问答</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li><a href="submit.html">投稿线索</a></li><li><a href="achievements.html">我的成就</a></li><li><a href="history.html">浏览足迹</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
+            <li><a href="timeline.html">非遗大事记</a></li><li><a href="daily.html">每日一遗</a></li><li><a href="data.html">数据看板</a></li><li><a href="graph.html">关系图谱</a></li><li><a href="ai.html?scope=all">全站 AI 问答</a></li><li><a href="tour.html">AI 参观路线</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li><a href="submit.html">投稿线索</a></li><li><a href="achievements.html">我的成就</a></li><li><a href="history.html">浏览足迹</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
         </div>

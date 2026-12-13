@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 参观路线 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<meta name="description" content="按门类与地域定制你的非遗参观路线，每一步都是平台收录的真实项目。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="AI 参观路线 · 华韵非遗数字馆">
+<meta property="og:description" content="按门类与地域定制你的非遗参观路线，每一步都是平台收录的真实项目。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/tour.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<section class="tour-hero">
+  <div class="wrap tour-hero-inner">
+    <div class="tour-hero-copy">
+      <span class="sec-kicker">AI TOUR PLANNER</span>
+      <h1 class="serif" data-no-i18n><span id="tour-h1-zh">规划你的<span class="em">非遗路线</span></span></h1>
+      <p class="tour-lead">选好感兴趣的门类与地域，AI 讲解员为你串起一条参观路线。每一个站点都是平台收录的真实项目，导览词只依据资料生成，不虚构内容。</p>
+    </div>
+    <div class="tour-seal-wrap"><div class="tour-seal serif">游</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="tour-planner">
+      <div class="tour-planner-head">
+        <h3 class="serif">定制参数</h3>
+        <span class="tour-planner-tip" id="tour-planner-tip">选择偏好，生成专属路线</span>
+      </div>
+      <div class="tour-fields">
+        <label class="tour-field">
+          <span class="tour-field-label">兴趣门类</span>
+          <select id="tour-category"><option value="all">全部门类</option></select>
+        </label>
+        <label class="tour-field">
+          <span class="tour-field-label">地域</span>
+          <select id="tour-region"><option value="all">不限地域</option></select>
+        </label>
+        <label class="tour-field">
+          <span class="tour-field-label">站点数</span>
+          <select id="tour-count">
+            <option value="3">3 站 · 轻览</option>
+            <option value="5" selected>5 站 · 半日</option>
+            <option value="8">8 站 · 深度</option>
+          </select>
+        </label>
+        <button type="button" id="tour-generate" class="btn btn-primary tour-gen">✧ 生成路线</button>
+      </div>
+    </div>
+
+    <div id="tour-result" class="tour-result">
+      <div class="tour-empty" id="tour-empty">
+        <div class="tour-empty-ico serif">游</div>
+        <p>设置好偏好后点击「生成路线」，参观路线会呈现在这里。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('tour');
+  const inEN = () => (typeof I18N !== 'undefined' && I18N.isEN());
+  const L = (zh, en) => inEN() ? en : zh;
+  let poolCache = null;
+  let lastPlan = null;
+
+  function renderHero() {
+    const el = document.getElementById('tour-h1-zh');
+    if (!el) return;
+    el.innerHTML = inEN()
+      ? 'Plan your <span class="em">heritage tour</span>'
+      : '规划你的<span class="em">非遗路线</span>';
+  }
+
+  function fillOptions() {
+    const catSel = document.getElementById('tour-category');
+    const regSel = document.getElementById('tour-region');
+    const cats = [...new Set(poolCache.map(x => x.category).filter(Boolean))].sort();
+    const regs = [...new Set(poolCache.map(x => x.province || x.region).filter(Boolean))].sort();
+    cats.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c;
+      o.textContent = (window.I18N_DATA && I18N_DATA.category && I18N_DATA.category[c])
+        ? I18N_DATA.category[c].en + ' (' + c + ')' : c;
+      catSel.appendChild(o);
+    });
+    regs.forEach(r => {
+      const o = document.createElement('option');
+      o.value = r;
+      o.textContent = (window.I18N_DATA && I18N_DATA.region && I18N_DATA.region[r])
+        ? I18N_DATA.region[r].en + ' (' + r + ')' : r;
+      regSel.appendChild(o);
+    });
+  }
+
+  function itemName(x) {
+    if (!inEN() || !window.I18N_DATA || !I18N_DATA.itemName) return x.name;
+    return I18N_DATA.itemName(x.name, x.type) || x.name;
+  }
+
+  function renderRoute(plan) {
+    lastPlan = plan;
+    const box = document.getElementById('tour-result');
+    if (!plan.stops.length) {
+      box.innerHTML = '<div class="tour-empty"><p>' + esc(L('没有符合条件的项目，换个偏好试试。', 'No items match. Try different preferences.')) + '</p></div>';
+      return;
+    }
+    const catLabel = plan.category && plan.category !== 'all' ? plan.category : L('全门类', 'All categories');
+    const regLabel = plan.region && plan.region !== 'all' ? plan.region : L('不限地域', 'Any region');
+    const summary = L(
+      '这条路线含 ' + plan.stops.length + ' 站，覆盖 ' + catLabel + ' · ' + regLabel,
+      'This route has ' + plan.stops.length + ' stops · ' + catLabel + ' · ' + regLabel
+    );
+    const mins = plan.stops.length * 20;
+    const stopsHTML = plan.stops.map((x, i) => {
+      const tags = [x.category, x.province || x.region, x.level].filter(Boolean).filter((v, j, a) => a.indexOf(v) === j);
+      return `<li class="tour-stop">
+        <div class="tour-stop-node serif">${i + 1}</div>
+        <div class="tour-stop-body">
+          <div class="tour-stop-head">
+            <h3 class="serif">${esc(itemName(x))}</h3>
+            <div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+          </div>
+          <p class="tour-stop-why">${esc(x.reason)}</p>
+          ${x.intro ? `<p class="tour-stop-intro">${esc(x.intro.slice(0, 110))}${x.intro.length > 110 ? '…' : ''}</p>` : ''}
+          <div class="tour-stop-actions">
+            <a href="detail.html?type=${x.type}&id=${x.id}" class="btn btn-ghost btn-sm">${L('查看详情', 'View details')} →</a>
+            <a href="ai.html?scope=all" class="btn btn-ghost btn-sm">✧ ${L('问 AI 讲解员', 'Ask the AI docent')}</a>
+          </div>
+        </div>
+      </li>`;
+    }).join('');
+    box.innerHTML = `
+      <div class="tour-summary">
+        <div class="tour-summary-main">
+          <span class="sec-kicker">${L('你的路线', 'YOUR ROUTE')}</span>
+          <h2 class="serif">${L('非遗文化参观路线', 'Heritage Culture Tour')}</h2>
+          <p>${esc(summary)}</p>
+        </div>
+        <div class="tour-summary-stats">
+          <div><div class="n serif">${plan.stops.length}</div><div class="l">${L('站点', 'Stops')}</div></div>
+          <div><div class="n serif">~${mins}</div><div class="l">${L('分钟', 'Minutes')}</div></div>
+        </div>
+      </div>
+      <ol class="tour-timeline">${stopsHTML}</ol>
+      <div class="tour-note">${L(
+        '说明：路线站点全部来自平台已收录的非遗项目与民俗条目，为真实数据；导览理由由 AI 依据平台资料生成，如有细节请以官方名录为准。',
+        'Note: every stop is a real item from the platform collection. Guide notes are generated by AI from platform materials; for specific facts, please refer to the official lists.'
+      )}</div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function generate() {
+    const btn = document.getElementById('tour-generate');
+    const box = document.getElementById('tour-result');
+    const category = document.getElementById('tour-category').value;
+    const region = document.getElementById('tour-region').value;
+    const count = parseInt(document.getElementById('tour-count').value, 10) || 5;
+    btn.disabled = true;
+    btn.textContent = L('正在规划…', 'Planning…');
+    box.innerHTML = '<div class="tour-empty"><div class="tour-loading"></div><p>' + esc(L('正在依据真实项目规划路线并撰写导览词…', 'Selecting real items and writing the guide notes…')) + '</p></div>';
+    try {
+      const plan = await AIGuide.planRoute({ category, region, count });
+      renderRoute(plan);
+    } catch (e) {
+      const info = AIGuide.friendlyError(e);
+      box.innerHTML = '<div class="tour-empty"><p>' + esc(info.msg) + '</p></div>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = L('✧ 生成路线', '✧ Generate route');
+    }
+  }
+
+  document.getElementById('tour-generate').addEventListener('click', generate);
+
+  (async function init() {
+    renderHero();
+    try {
+      poolCache = await AIGuide.routePool();
+      fillOptions();
+    } catch (e) {
+      toast(L('资料加载失败，请刷新重试', 'Failed to load data. Please refresh.'), true);
+    }
+  })();
+</script>
+</body>
+</html>

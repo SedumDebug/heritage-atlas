@@ -33,6 +33,7 @@
         <div class="ai-chat-head">
           <span class="ai-bot-mark">韵</span>
           <div><strong>华韵 AI 讲解员</strong><small id="ai-model-label">正在连接…</small></div>
+          <label class="ai-autospeak" title="回答后自动朗读"><input type="checkbox" id="ai-autospeak"><span>自动朗读</span></label>
           <button class="ai-reset" id="ai-reset" title="重新开始对话">↻ 新对话</button>
         </div>
         <div class="ai-messages" id="ai-messages">
@@ -41,6 +42,12 @@
           </div>
         </div>
         <div class="ai-quick" id="ai-quick"></div>
+        <div class="ai-toolbar" id="ai-toolbar" hidden>
+          <button type="button" id="ai-mic" class="ai-mic" title="按住或点击开始语音输入">
+            <span class="ai-mic-ico">🎤</span><span class="ai-mic-label" id="ai-mic-label">语音提问</span>
+          </button>
+          <span class="ai-toolbar-hint" id="ai-toolbar-hint">用语音说出你的问题，识别后自动填入</span>
+        </div>
         <form class="ai-input-bar" id="ai-form">
           <input id="ai-input" type="text" autocomplete="off" maxlength="400" placeholder="输入你的问题，例如：它的技艺特色是什么？">
           <button type="submit" id="ai-send" class="btn btn-primary">发送</button>
@@ -206,8 +213,107 @@
       speak(btn, text);
     }
 
-    return { enabled: () => supported, stop, toggle, bindText };
+    return { enabled: () => supported, stop, toggle, speak, bindText };
   })();
+
+  // ---------- 语音输入（浏览器内置 SpeechRecognition，零后端零依赖） ----------
+  // 点击麦克风开始识别，再次点击结束；识别结果填入输入框，可自动发送。
+  // 不支持的浏览器（如无 webkitSpeechRecognition）隐藏整条工具栏，功能自然降级。
+  const Voice = (function () {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const supported = !!SR;
+    let rec = null;
+    let listening = false;
+    let finalText = '';
+    let wantAutoSend = false;
+
+    function setUI(on) {
+      listening = on;
+      const btn = document.getElementById('ai-mic');
+      const label = document.getElementById('ai-mic-label');
+      const hint = document.getElementById('ai-toolbar-hint');
+      if (btn) btn.classList.toggle('listening', on);
+      if (label) label.textContent = on ? '停止聆听' : '语音提问';
+      if (hint) hint.textContent = on ? '正在聆听…说完点击停止，或稍等自动结束' : '用语音说出你的问题，识别后自动填入';
+    }
+
+    function stop() {
+      if (rec && listening) {
+        wantAutoSend = false;
+        try { rec.stop(); } catch (e) {}
+      }
+    }
+
+    function start() {
+      if (!supported || listening) return;
+      Speech.stop();
+      finalText = '';
+      const cur = document.getElementById('ai-input').value.trim();
+      rec = new SR();
+      rec.lang = (typeof I18N !== 'undefined' && I18N.isEN()) ? 'en-US' : 'zh-CN';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      rec.onstart = () => setUI(true);
+      rec.onresult = e => {
+        let interim = '';
+        finalText = cur;
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) finalText += r[0].transcript;
+          else interim += r[0].transcript;
+        }
+        const input = document.getElementById('ai-input');
+        input.value = (finalText + interim).slice(0, 400);
+      };
+      rec.onerror = ev => {
+        setUI(false);
+        const msg = ev.error === 'not-allowed' || ev.error === 'service-not-allowed'
+          ? '麦克风权限被拒绝，请在浏览器设置中允许后重试'
+          : (ev.error === 'no-speech' ? '没有听到声音，请靠近麦克风再试' : '语音识别暂不可用，请改用文字输入');
+        toast(msg, true);
+      };
+      rec.onend = () => {
+        setUI(false);
+        const q = (document.getElementById('ai-input').value || '').trim();
+        if (q && wantAutoSend) {
+          wantAutoSend = false;
+          document.getElementById('ai-input').value = '';
+          ask(q);
+        }
+      };
+      try { rec.start(); } catch (e) { setUI(false); toast('无法启动语音识别，请改用文字输入', true); }
+    }
+
+    function toggle() {
+      if (listening) { wantAutoSend = false; stop(); }
+      else start();
+    }
+
+    function init() {
+      const bar = document.getElementById('ai-toolbar');
+      if (!bar) return;
+      if (!supported) { bar.hidden = true; return; }
+      bar.hidden = false;
+      const btn = document.getElementById('ai-mic');
+      btn.addEventListener('click', toggle);
+    }
+
+    // 语音识别进行中时，用户点「发送」应先结束识别再发送
+    function flushBeforeSend() {
+      if (!listening) return false;
+      wantAutoSend = false;
+      try { rec.stop(); } catch (e) {}
+      return false;
+    }
+
+    return { enabled: () => supported, init, stop, toggle, flushBeforeSend };
+  })();
+
+  function autoSpeakOn() {
+    const el = document.getElementById('ai-autospeak');
+    return !!(el && el.checked && Speech.enabled());
+  }
 
   function appendMsg(role, text) {
     const box = document.getElementById('ai-messages');
@@ -256,6 +362,10 @@
           });
       answerEl.textContent = r.text || '（未返回内容，请再试一次）';
       Speech.bindText(answerEl, answerEl.textContent);
+      if (autoSpeakOn()) {
+        const btn = answerEl.parentElement && answerEl.parentElement.querySelector('.ai-speak-btn');
+        if (btn) Speech.speak(btn, answerEl.textContent);
+      }
       history.push({ role: 'user', content: r.question });
       history.push({ role: 'assistant', content: r.text });
       if (history.length > 12) history = history.slice(-12);
@@ -275,6 +385,7 @@
 
   document.getElementById('ai-form').addEventListener('submit', e => {
     e.preventDefault();
+    Voice.flushBeforeSend();
     const input = document.getElementById('ai-input');
     const q = input.value.trim();
     if (!q) return;
@@ -288,10 +399,13 @@
   });
 
   document.getElementById('ai-stop').addEventListener('click', () => {
+    Voice.stop();
+    Speech.stop();
     if (controller) controller.abort();
   });
 
   document.getElementById('ai-reset').addEventListener('click', () => {
+    Voice.stop();
     if (controller) controller.abort();
     Speech.stop();
     newConversation();
@@ -307,8 +421,8 @@
     toast('已开始新对话');
   });
 
-  // 离开页面时停止朗读，避免声音在切换页面后继续
-  window.addEventListener('pagehide', () => Speech.stop());
+  // 离开页面时停止朗读与识别，避免声音/麦克风在切换页面后继续
+  window.addEventListener('pagehide', () => { Voice.stop(); Speech.stop(); });
 
   async function prefetchModel() {
     try {
@@ -321,6 +435,7 @@
 
   (async function init() {
     newConversation();
+    Voice.init();
     if (globalMode) {
       const inEN = typeof I18N !== 'undefined' && I18N.isEN();
       document.getElementById('ai-head-sub').textContent = inEN

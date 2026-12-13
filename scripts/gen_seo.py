@@ -113,6 +113,11 @@ PAGES = {
         "desc": "查看你的探索勋章、打卡成就与投稿贡献。",
         "index": False,
     },
+    "tour.html": {
+        "title": "AI 参观路线 · 华韵非遗数字馆",
+        "desc": "按门类与地域定制你的非遗参观路线，每一步都是平台收录的真实项目。",
+        "index": False,
+    },
     "account.html": {
         "title": "登录 / 注册 · 华韵非遗数字馆",
         "desc": "登录或注册华韵非遗数字馆账号。",
@@ -228,6 +233,7 @@ def build_robots():
         "Disallow: /favorites.html",
         "Disallow: /history.html",
         "Disallow: /achievements.html",
+        "Disallow: /tour.html",
         "Disallow: /account.html",
         "Disallow: /share.html",
         "Disallow: /search.html",
