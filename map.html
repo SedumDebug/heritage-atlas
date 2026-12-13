@@ -232,6 +232,7 @@
   }
 
   function startMap() {
+    refresh();  // 项目清单始终渲染，与地图底图是否可用无关
     if (typeof TMap !== 'undefined') initMap();
     else {
       var tries = 0;
@@ -242,7 +243,6 @@
           if (typeof TMap !== 'undefined') initMap(); else showMapError();
         }
       }, 250);
-      refresh();
     }
   }
 
@@ -251,11 +251,8 @@
   bind();
   (async function () {
     try {
-      console.log('[map] init start');
       await initData();
-      console.log('[map] data loaded', all.length);
       startMap();
-      console.log('[map] started');
     } catch (e) {
       console.error('map init error', e);
       document.getElementById('map-loading').hidden = true;
