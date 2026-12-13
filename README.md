@@ -188,6 +188,7 @@ heritage-platform/
 | `a779d6a` | feat: AI导览升级 - 语音提问(SpeechRecognition,不支持自动降级)+自动朗读开关,AI参观路线页(站点全部来自真实DB项目,AI仅据实写导览词,解析失败回退),接入导航/页脚/首页/图谱,双语与SEO,PWA缓存v8 | 11 files changed, 582 insertions(+), 10 deletions(-) |
 | `3c3b116` | feat: 我的非遗护照 - 足迹派生朱砂集章墙(门类印章/地域进度/通关文牒)+探索等级+Canvas竖版探索长图(含回平台二维码),入口页脚/成就页,双语与SEO noindex,修复英文导航溢出,PWA缓存v9 | 10 files changed, 765 insertions(+), 3 deletions(-) |
 | `a220947` | perf: 页面加载与交互优化 - jsdelivr CDN预连接/dns-prefetch；i18n动态补翻改为只翻译新增节点+rAF同帧批处理(消除筛选/搜索时全站body扫描)；6个搜索框140ms防抖；全站返回顶部按钮(rAF节流+平滑滚动+尊重减少动效)；英文动态计数与空状态语言感知化消除中英夹杂 | 29 files changed, 181 insertions(+), 44 deletions(-) |
+| `04aeb89` | perf: 页面加载速度优化 - 统计脚本(analytics约503KB)由head async改为load后idle动态加载,完全移出首屏关键路径且DCL前不下载(统计对象最终仍正常就绪);评估并回退defer/external-SDK-preload/SW导航SWR三种高风险方案(分别因破坏内联脚本依赖/双份下载/门禁与新鲜度风险) | 26 files changed, 226 insertions(+), 26 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
