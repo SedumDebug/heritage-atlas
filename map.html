@@ -84,8 +84,11 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function shownTitle(item) { return t(item.title); }
 
-  function initData() {
-    return Promise.all([DB.heritage(), DB.customs()]).then(function (res) {
+  function initData(attempt) {
+    attempt = attempt || 0;
+    var query = Promise.all([DB.heritage(), DB.customs()]);
+    var timeout = new Promise(function (_, reject) { setTimeout(function () { reject(new Error('query timeout')); }, 3000); });
+    return Promise.race([query, timeout]).then(function (res) {
       var heritages = (res[0] || []).filter(x => x.lat != null && x.lng != null && x.status !== 'draft');
       var customs = (res[1] || []).filter(x => x.lat != null && x.lng != null && x.status !== 'draft');
       all = heritages.map(x => ({
@@ -99,6 +102,11 @@
       })));
       buildCategoryOptions();
       return all;
+    }).catch(function (e) {
+      // cloud SDK 可能尚未就绪，延迟重试（最多 5 次）
+      if (attempt >= 5) throw e;
+      return new Promise(function (resolve) { setTimeout(resolve, 800); })
+        .then(function () { return initData(attempt + 1); });
     });
   }
 
@@ -243,8 +251,11 @@
   bind();
   (async function () {
     try {
+      console.log('[map] init start');
       await initData();
+      console.log('[map] data loaded', all.length);
       startMap();
+      console.log('[map] started');
     } catch (e) {
       console.error('map init error', e);
       document.getElementById('map-loading').hidden = true;
