@@ -187,6 +187,7 @@ heritage-platform/
 | `3b4b454` | feat: 社区与激励 - 成就中心勋章墙(聚合足迹/打卡/投稿,只读现有数据),打卡页最长连续与连续天数bug修复,投稿页本人激励反馈,PWA缓存v7,双语与SEO | 10 files changed, 310 insertions(+), 8 deletions(-) |
 | `a779d6a` | feat: AI导览升级 - 语音提问(SpeechRecognition,不支持自动降级)+自动朗读开关,AI参观路线页(站点全部来自真实DB项目,AI仅据实写导览词,解析失败回退),接入导航/页脚/首页/图谱,双语与SEO,PWA缓存v8 | 11 files changed, 582 insertions(+), 10 deletions(-) |
 | `3c3b116` | feat: 我的非遗护照 - 足迹派生朱砂集章墙(门类印章/地域进度/通关文牒)+探索等级+Canvas竖版探索长图(含回平台二维码),入口页脚/成就页,双语与SEO noindex,修复英文导航溢出,PWA缓存v9 | 10 files changed, 765 insertions(+), 3 deletions(-) |
+| `a220947` | perf: 页面加载与交互优化 - jsdelivr CDN预连接/dns-prefetch；i18n动态补翻改为只翻译新增节点+rAF同帧批处理(消除筛选/搜索时全站body扫描)；6个搜索框140ms防抖；全站返回顶部按钮(rAF节流+平滑滚动+尊重减少动效)；英文动态计数与空状态语言感知化消除中英夹杂 | 29 files changed, 181 insertions(+), 44 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
