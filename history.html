@@ -10,7 +10,15 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<script>
+// 统计脚本延后到空闲期加载，不占用首屏带宽与主线程
+(function(){
+  function load(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js';s.async=true;document.head.appendChild(s);}
+  if(window.requestIdleCallback)requestIdleCallback(load,{timeout:3000});
+  else if(document.readyState==='complete')setTimeout(load,0);
+  else window.addEventListener('load',function(){setTimeout(load,0)});
+})();
+</script>
 
 <meta name="description" content="查看本机最近浏览过的非遗项目与民俗条目。">
 <meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
