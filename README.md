@@ -173,6 +173,7 @@ heritage-platform/
 | `0f89b48` | feat: 非遗地理分布地图 - 52项经纬度(GCJ-02地域参考点)+腾讯地图合规代理打点+类型/门类/级别筛选+中英双语，附代理不可用时的降级清单；修正stats页SEO配置 | 9 files changed, 335 insertions(+), 6 deletions(-) |
 | `7dda655` | fix: map.html 补入 cloud SDK 引入脚本（否则线上 WorkBuddyCloud 未定义、数据加载失败） | 1 file changed, 1 insertion(+) |
 | `056dbb7` | fix: map.html 数据加载改为顶层 async IIFE（与名录页一致），修复线上 map-count 不更新 | 1 file changed, 26 insertions(+), 24 deletions(-) |
+| `759f726` | debug: 地图页加载诊断日志 + DB查询超时重试 | 1 file changed, 13 insertions(+), 2 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
