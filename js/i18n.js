@@ -100,6 +100,7 @@
     '非物质文化遗产数字展示与传播平台': 'A digital platform for displaying and sharing intangible cultural heritage',
     'AI 服务暂时繁忙，请稍后重试': 'The AI service is busy. Please try again later.',
     '☀ 今日非遗 · 每日一遗 →': '\u2600 Today\u2019s Heritage \u00b7 Daily ICH \u2192',
+    '✧ 向 AI 提问 · 全站问答 →': '\u2727 Ask the AI \u00b7 Collection Q&A \u2192',
     '访问授权异常，请刷新页面后重试': 'Access authorisation failed. Please refresh and try again.',
     '◆ 中华优秀传统文化数字平台': '\u25c6 A digital platform for fine Chinese traditional culture',
     '提问格式有误，请换个说法再试': 'The question format was not recognised. Try rephrasing it.',
