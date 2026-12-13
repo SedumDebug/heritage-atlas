@@ -174,6 +174,7 @@ heritage-platform/
 | `7dda655` | fix: map.html 补入 cloud SDK 引入脚本（否则线上 WorkBuddyCloud 未定义、数据加载失败） | 1 file changed, 1 insertion(+) |
 | `056dbb7` | fix: map.html 数据加载改为顶层 async IIFE（与名录页一致），修复线上 map-count 不更新 | 1 file changed, 26 insertions(+), 24 deletions(-) |
 | `759f726` | debug: 地图页加载诊断日志 + DB查询超时重试 | 1 file changed, 13 insertions(+), 2 deletions(-) |
+| `77c1d76` | fix: 地图页项目清单始终渲染（此前地图代理不可用时 refresh 未调用导致列表空白）；清理诊断日志 | 1 file changed, 1 insertion(+), 4 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
