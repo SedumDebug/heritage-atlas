@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>非遗地理分布 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+
+<!-- 合规：腾讯地图 GL JS 代理模式，密钥由 WorkBuddy 后端持有，前端零密钥 -->
+<script type="text/javascript">
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+
+<meta name="description" content="在地图上探索中华非物质文化遗产与民俗的地域分布，按门类与级别筛选，定位每一项技艺与习俗的地域参考点。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="非遗地理分布 · 华韵非遗数字馆">
+<meta property="og:description" content="在地图上探索中华非物质文化遗产与民俗的地域分布，按门类与级别筛选，定位每一项技艺与习俗的地域参考点。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/map.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<div class="wrap map-wrap">
+  <div class="sec-head map-head">
+    <span class="sec-kicker">HERITAGE MAP</span>
+    <h1 class="sec-title serif">非遗地理分布</h1>
+    <p class="sec-desc">循着地域的脉络，看见非遗与民俗在中华大地上的分布。点击地图上的标记，了解每一项技艺与习俗的地域参考点。</p>
+  </div>
+
+  <div class="map-toolbar">
+    <div class="map-filters" id="map-filters">
+      <button class="map-filter active" data-type="all">全部</button>
+      <button class="map-filter" data-type="heritage">非遗项目</button>
+      <button class="map-filter" data-type="custom">民俗条目</button>
+    </div>
+    <div class="map-selects">
+      <select id="map-category" title="按门类筛选"><option value="">全部门类</option></select>
+      <select id="map-level" title="按级别筛选"><option value="">全部级别</option><option value="世界级">世界级</option><option value="国家级">国家级</option></select>
+      <span class="map-count" id="map-count">—</span>
+    </div>
+  </div>
+
+  <div class="map-stage">
+    <div id="map-canvas"></div>
+    <div class="map-loading" id="map-loading">正在加载地图…</div>
+    <div class="map-guide" id="map-guide" hidden>拖动地图探索 · 滚轮缩放 · 点击标记查看详情</div>
+  </div>
+
+  <p class="map-note">说明：地图标记为地域参考点（多为行政中心或项目流布代表地），用于展示项目的大致地域归属，并非项目的精确发生地。坐标为 GCJ-02 近似值，仅供浏览定位，不作导航用途。</p>
+
+  <div class="map-list-head">
+    <h2 class="sec-title serif" style="font-size:22px">项目清单</h2>
+    <input type="search" id="map-search" placeholder="搜索项目名称…" title="搜索项目">
+  </div>
+  <div class="map-list" id="map-list"></div>
+</div>
+
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var all = [];       // { type, id, title, category, level, region, province, lat, lng, geo_note, intro }
+  var map = null, markerLayer = null, infoWin = null;
+  var state = { type: 'all', category: '', level: '', keyword: '' };
+
+  function t(s) { return (window.I18N && I18N.isEN()) ? I18N.translateText(s) : s; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function shownTitle(item) { return t(item.title); }
+
+  function initData() {
+    return Promise.all([DB.heritage(), DB.customs()]).then(function (res) {
+      var heritages = (res[0] || []).filter(x => x.lat != null && x.lng != null && x.status !== 'draft');
+      var customs = (res[1] || []).filter(x => x.lat != null && x.lng != null && x.status !== 'draft');
+      all = heritages.map(x => ({
+        type: 'heritage', id: x.id, title: x.title, category: x.category, level: x.level,
+        region: x.region, province: x.province, lat: x.lat, lng: x.lng, geo_note: x.geo_note,
+        intro: x.intro || ''
+      })).concat(customs.map(x => ({
+        type: 'custom', id: x.id, title: x.name, category: x.category, level: '',
+        region: x.region, province: x.province, lat: x.lat, lng: x.lng, geo_note: x.geo_note,
+        intro: x.intro || ''
+      })));
+      buildCategoryOptions();
+      return all;
+    });
+  }
+
+  function buildCategoryOptions() {
+    var cats = {};
+    all.forEach(x => { if (x.category) cats[x.category] = 1; });
+    var sel = document.getElementById('map-category');
+    Object.keys(cats).sort().forEach(function (c) {
+      var o = document.createElement('option'); o.value = c; o.textContent = t(c); sel.appendChild(o);
+    });
+  }
+
+  function filtered() {
+    var kw = state.keyword.trim().toLowerCase();
+    return all.filter(function (x) {
+      if (state.type !== 'all' && x.type !== state.type) return false;
+      if (state.category && x.category !== state.category) return false;
+      if (state.level && x.level !== state.level) return false;
+      if (kw) {
+        var hay = (x.title + ' ' + (x.region || '') + ' ' + (x.province || '') + ' ' + t(x.title)).toLowerCase();
+        if (hay.indexOf(kw) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function markerStyle(color) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="34" viewBox="0 0 24 34">' +
+      '<path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 22 12 22s12-13 12-22C24 5.4 18.6 0 12 0z" fill="' + color + '" stroke="#fff" stroke-width="2"/>' +
+      '<circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>';
+    return 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+
+  function initMap() {
+    // 合规代理占位符若未被运行时替换（如公网静态访问），本地代理不可用 → 走降级视图
+    var host = (window._TMapSecurityConfig && window._TMapSecurityConfig.serviceHost) || '';
+    if (host.indexOf('__WB_') !== -1) { showMapError(); return; }
+    if (typeof TMap === 'undefined') { showMapError(); return; }
+    try {
+      map = new TMap.Map('map-canvas', {
+        zoom: 4,
+        center: new TMap.LatLng(35.5, 104),
+      });
+      markerLayer = new TMap.MultiMarker({
+        map: map,
+        styles: {
+          heritage: new TMap.MarkerStyle({ width: 24, height: 34, anchor: { x: 12, y: 34 }, src: markerStyle('#9e2b25') }),
+          custom: new TMap.MarkerStyle({ width: 24, height: 34, anchor: { x: 12, y: 34 }, src: markerStyle('#b8863b') })
+        },
+        geometries: []
+      });
+      infoWin = new TMap.InfoWindow({ map: map, position: new TMap.LatLng(35.5, 104), offset: { x: 0, y: -32 }, enableCustom: true, content: '' });
+      infoWin.close();
+      markerLayer.on('click', function (evt) {
+        var item = all.find(function (x) { return String(x.type + '-' + x.id) === String(evt.geometry.id); });
+        if (item) openInfo(item);
+      });
+      document.getElementById('map-loading').hidden = true;
+      document.getElementById('map-guide').hidden = false;
+      refresh();
+    } catch (e) { console.error(e); showMapError(); }
+  }
+
+  function showMapError() {
+    document.getElementById('map-loading').hidden = true;
+    var el = document.getElementById('map-canvas');
+    el.innerHTML = '<div class="map-fallback"><div class="mf-icon">◈</div><p>' + esc(t('地图底图暂不可用，请通过下方项目清单按地域浏览。')) + '</p></div>';
+  }
+
+  function openInfo(item) {
+    if (!map || !infoWin) return;
+    var url = 'detail.html?type=' + item.type + '&id=' + item.id + '&sharecode=W7WZC6GTFV';
+    var html = '<div class="map-info">' +
+      '<div class="mi-cat">' + esc(t(item.category || (item.type === 'heritage' ? '非遗项目' : '民俗条目'))) + '</div>' +
+      '<h3>' + esc(shownTitle(item)) + '</h3>' +
+      '<div class="mi-meta">' + esc(t(item.region || item.province || '')) + (item.level ? ' · ' + esc(t(item.level)) : '') + '</div>' +
+      '<p class="mi-note">' + esc(t(item.geo_note || '')) + '</p>' +
+      '<a href="' + url + '" class="mi-link">' + esc(t('查看详情 →')) + '</a></div>';
+    infoWin.setContent(html);
+    infoWin.setPosition(new TMap.LatLng(item.lat, item.lng));
+    infoWin.open();
+  }
+
+  function refresh() {
+    var rows = filtered();
+    document.getElementById('map-count').textContent = t('共') + ' ' + rows.length + ' ' + t('项');
+    if (markerLayer) {
+      markerLayer.setGeometries(rows.map(function (x) {
+        return { id: String(x.type + '-' + x.id), styleId: x.type, position: new TMap.LatLng(x.lat, x.lng) };
+      }));
+      if (infoWin) infoWin.close();
+    }
+    renderList(rows);
+  }
+
+  function renderList(rows) {
+    var box = document.getElementById('map-list');
+    if (!rows.length) { box.innerHTML = '<div class="map-empty">' + esc(t('没有符合条件的项目')) + '</div>'; return; }
+    box.innerHTML = rows.map(function (x) {
+      var url = 'detail.html?type=' + x.type + '&id=' + x.id + '&sharecode=W7WZC6GTFV';
+      return '<a class="map-card" href="' + url + '" data-key="' + x.type + '-' + x.id + '">' +
+        '<span class="mc-dot ' + x.type + '"></span>' +
+        '<span class="mc-main"><strong>' + esc(shownTitle(x)) + '</strong>' +
+        '<small>' + esc(t(x.category || '')) + (x.level ? ' · ' + esc(t(x.level)) : '') + '</small></span>' +
+        '<span class="mc-region">' + esc(t(x.region || x.province || '')) + '</span></a>';
+    }).join('');
+  }
+
+  function bind() {
+    document.getElementById('map-filters').addEventListener('click', function (e) {
+      var b = e.target.closest('.map-filter'); if (!b) return;
+      state.type = b.dataset.type;
+      this.querySelectorAll('.map-filter').forEach(function (x) { x.classList.toggle('active', x === b); });
+      refresh();
+    });
+    document.getElementById('map-category').addEventListener('change', function () { state.category = this.value; refresh(); });
+    document.getElementById('map-level').addEventListener('change', function () { state.level = this.value; refresh(); });
+    var timer;
+    document.getElementById('map-search').addEventListener('input', function () {
+      var v = this.value; clearTimeout(timer);
+      timer = setTimeout(function () { state.keyword = v; refresh(); }, 180);
+    });
+  }
+
+  function boot() {
+    renderChrome('map');
+    bind();
+    initData().then(function () {
+      if (typeof TMap !== 'undefined') initMap();
+      else {
+        // SDK 可能异步加载未完成，稍等重试
+        var tries = 0;
+        var wait = setInterval(function () {
+          tries++;
+          if (typeof TMap !== 'undefined' || tries > 6) {
+            clearInterval(wait);
+            if (typeof TMap !== 'undefined') initMap(); else showMapError();
+          }
+        }, 250);
+        refresh();
+      }
+    }).catch(function (e) {
+      console.error(e);
+      document.getElementById('map-loading').hidden = true;
+      document.getElementById('map-list').innerHTML = '<div class="map-empty">' + esc(t('数据加载失败，请稍后重试')) + '</div>';
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

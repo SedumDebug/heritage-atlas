@@ -9,13 +9,13 @@
    注意：平台分享码门禁，注册与预缓存请求均带 sharecode；
         缓存 key 统一剔除 sharecode，使带码/不带码请求命中同一份缓存。
    ============================================================ */
-const CACHE = 'hy-pwa-v4';
+const CACHE = 'hy-pwa-v5';
 const SHARE = '?sharecode=W7WZC6GTFV';
 
 const SHELL = [
   '/', '/index.html',
   '/heritage.html', '/customs.html', '/masters.html', '/master.html', '/timeline.html',
-  '/daily.html', '/seasonal.html', '/graph.html', '/data.html',
+  '/daily.html', '/seasonal.html', '/graph.html', '/map.html', '/data.html',
   '/search.html', '/compare.html', '/favorites.html', '/history.html', '/submit.html',
   '/ai.html', '/share.html', '/account.html', '/detail.html',
   '/css/style.css', '/js/core.js', '/js/i18n.js', '/js/i18n-data.js', '/js/masters-data.js', '/js/vendor/qrcode.min.js',

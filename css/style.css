@@ -1263,3 +1263,51 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
   .st-bar-col .st-bar-val{font-size:11px}
   .st-top-row{grid-template-columns:20px 70px 1fr 30px;gap:8px}
 }
+
+/* ---------- 非遗地理分布地图 ---------- */
+.map-wrap{padding:44px 0 80px}
+.map-head{margin-bottom:26px}
+.map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.map-filters{display:flex;gap:8px;flex-wrap:wrap}
+.map-filter{border:1px solid var(--line);background:var(--paper-2);color:var(--ink-2);font-family:var(--sans);font-size:13px;padding:8px 16px;border-radius:20px;cursor:pointer;transition:.2s}
+.map-filter:hover{border-color:var(--cinnabar);color:var(--cinnabar)}
+.map-filter.active{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.map-selects{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.map-selects select{font-family:var(--sans);font-size:13px;color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:8px 12px;cursor:pointer;outline:none}
+.map-selects select:focus{border-color:var(--cinnabar)}
+.map-count{font-size:13px;color:var(--ink-3);white-space:nowrap}
+.map-stage{position:relative;width:100%;height:560px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--paper-2)}
+#map-canvas{width:100%;height:100%}
+.map-loading,.map-guide{position:absolute;z-index:5;background:rgba(255,255,255,.92);color:var(--ink-2);font-size:12px;padding:8px 14px;border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow-sm)}
+.map-loading{top:16px;left:16px}
+.map-guide{bottom:16px;left:16px;pointer-events:none}
+.map-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink-3);text-align:center;padding:30px}
+.map-fallback .mf-icon{font-size:48px;color:var(--cinnabar)}
+.map-fallback p{font-size:14px;line-height:1.9;max-width:420px}
+.map-note{margin-top:14px;font-size:12px;color:var(--ink-3);line-height:1.9;background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+.map-note strong{color:var(--ink-2)}
+.map-list-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:38px 0 18px;flex-wrap:wrap}
+.map-list-head input[type=search]{font-family:var(--sans);font-size:13px;padding:9px 14px;border:1px solid var(--line);border-radius:20px;background:var(--paper-2);color:var(--ink);outline:none;width:240px}
+.map-list-head input[type=search]:focus{border-color:var(--cinnabar)}
+.map-list{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.map-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--paper-2);text-decoration:none;color:var(--ink);transition:.2s}
+.map-card:hover{border-color:var(--cinnabar);box-shadow:var(--shadow-sm);transform:translateY(-2px)}
+.mc-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.mc-dot.heritage{background:var(--cinnabar)}
+.mc-dot.custom{background:var(--gold)}
+.mc-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.mc-main strong{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-main small{font-size:11px;color:var(--ink-3)}
+.mc-region{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.map-empty{grid-column:1/-1;text-align:center;padding:40px;color:var(--ink-3);font-size:14px}
+.map-info{min-width:200px;max-width:280px;font-family:var(--sans)}
+.map-info .mi-cat{display:inline-block;font-size:11px;color:var(--cinnabar);border:1px solid var(--cinnabar);border-radius:3px;padding:1px 7px;margin-bottom:8px}
+.map-info h3{font-family:var(--serif);font-size:17px;color:var(--ink);margin-bottom:6px}
+.map-info .mi-meta{font-size:12px;color:var(--ink-2);margin-bottom:8px}
+.map-info .mi-note{font-size:11px;color:var(--ink-3);line-height:1.7;margin-bottom:10px}
+.map-info .mi-link{display:inline-block;font-size:12px;color:var(--cinnabar);text-decoration:none;border-bottom:1px solid var(--cinnabar);padding-bottom:1px}
+@media(max-width:860px){
+  .map-stage{height:440px}
+  .map-list{grid-template-columns:1fr}
+  .map-list-head input[type=search]{width:100%}
+}

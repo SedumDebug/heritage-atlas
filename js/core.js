@@ -663,6 +663,7 @@ function renderChrome(active) {
     ['timeline.html', '大事记', 'timeline'],
     ['data.html', '数据看板', 'data'],
     ['graph.html', '关系图谱', 'graph'],
+    ['map.html', '非遗地图', 'map'],
     ['submit.html', '投稿', 'submit'],
   ];
   if (nav) {
