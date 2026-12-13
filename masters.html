@@ -8,6 +8,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 
 <meta name="description" content="认识非遗代表性传承人，了解他们的技艺人生、传承故事与守护非遗的坚守。">
@@ -106,7 +108,8 @@
       });
       const input = document.getElementById('master-search');
       input.value = keyword;
-      input.addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
+      const onSearch = debounce(function (v) { keyword = v; render(); }, 140);
+      input.addEventListener('input', e => onSearch(e.target.value.trim()));
       render();
       if (focusName) {
         const el = document.querySelector('.master-card.focused');

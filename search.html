@@ -8,6 +8,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 
 <meta name="description" content="在华韵非遗数字馆搜索非遗项目、民俗条目与传承人。">
@@ -241,11 +243,11 @@
   const params = new URLSearchParams(location.search);
   curQ = params.get('q') || '';
 
+  const renderDebounced = debounce(function () { render(); renderSuggest(curQ); }, 140);
   function onInput() {
     curQ = input.value;
-    clearBtn.hidden = !curQ;
-    render();
-    renderSuggest(curQ);
+    clearBtn.hidden = !curQ;   // 立即响应，不延迟
+    renderDebounced();
   }
   input.addEventListener('input', onInput);
   input.addEventListener('keydown', e => {

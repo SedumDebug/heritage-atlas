@@ -8,6 +8,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 
 <meta name="description" content="浏览中国非物质文化遗产名录，按门类、地域、级别筛选，探索代表性非遗项目的历史渊源、技艺特色与传承现状。">
@@ -108,10 +110,15 @@
       (!q || [x.title, x.province, x.region, x.representative, x.intro]
         .some(v => String(v || '').toLowerCase().includes(q)))
     );
-    document.getElementById('result-count').textContent = `共 ${list.length} 项非遗项目`;
+    const rcEl = document.getElementById('result-count');
+    rcEl.textContent = (typeof I18N !== 'undefined' && I18N.isEN())
+      ? `${list.length} heritage items` : `共 ${list.length} 项非遗项目`;
+    rcEl.setAttribute('data-i18n-done', '1'); // 语言感知字符串，跳过 i18n 碎片替换
     document.getElementById('grid').innerHTML = list.length
       ? list.map(heritageCard).join('')
-      : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到匹配项目</div><p>试试调整筛选条件或关键词</p></div>';
+      : (typeof I18N !== 'undefined' && I18N.isEN())
+        ? '<div class="empty" style="grid-column:1/-1" data-no-i18n><div class="serif">No matching items</div><p>Try adjusting the filters or keywords</p></div>'
+        : '<div class="empty" style="grid-column:1/-1"><div class="serif">未找到匹配项目</div><p>试试调整筛选条件或关键词</p></div>';
     renderActive();
     syncURL();
   }
@@ -168,9 +175,8 @@
       ['cat','level','province','q'].forEach(k => { const v = p.get(k); if (v) state[k] = v; });
       document.getElementById('search').value = state.q;
       initFilterUI();
-      document.getElementById('search').addEventListener('input', e => {
-        state.q = e.target.value.trim(); applyFilters();
-      });
+      const onSearch = debounce(function (v) { state.q = v; applyFilters(); }, 140);
+      document.getElementById('search').addEventListener('input', e => onSearch(e.target.value.trim()));
       applyFilters();
     } catch (e) {
       document.getElementById('grid').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';

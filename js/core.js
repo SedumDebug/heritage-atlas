@@ -780,6 +780,17 @@ const Masters = {
 };
 
 // ---------- 公共 UI 组件 ----------
+// 防抖：高频输入（搜索框）避免每次按键都全量重建列表 + 触发 i18n 增量翻译
+function debounce(fn, wait = 150) {
+  let timer = null;
+  function wrapped(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), wait);
+  }
+  wrapped.cancel = () => { clearTimeout(timer); timer = null; };
+  return wrapped;
+}
+
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -990,6 +1001,32 @@ window.chromeLogout = async function() {
       navigator.serviceWorker.register('/sw.js?sharecode=W7WZC6GTFV').catch(function () {});
     });
   }
+})();
+
+// ---------- 返回顶部（全站通用，滚动超过一屏显示；rAF 节流） ----------
+(function initBackToTop() {
+  if (document.getElementById('hy-backtop')) return;
+  const btn = document.createElement('button');
+  btn.id = 'hy-backtop';
+  btn.type = 'button';
+  btn.className = 'hy-backtop';
+  btn.setAttribute('aria-label', '返回顶部');
+  btn.title = '返回顶部';
+  btn.innerHTML = '↑';
+  btn.addEventListener('click', () => {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  });
+  (document.body || document.documentElement).appendChild(btn);
+  let ticking = false;
+  function update() {
+    ticking = false;
+    btn.classList.toggle('show', (window.pageYOffset || document.documentElement.scrollTop || 0) > 600);
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; (window.requestAnimationFrame || setTimeout)(update, 0); }
+  }, { passive: true });
+  update();
 })();
 
 // ---------- 访问自动上报 ----------

@@ -8,6 +8,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 
 <meta name="description" content="按二十四节气与传统节日浏览民俗文化，感受中国人顺时而作、应节而行的生活智慧。">
@@ -152,7 +154,8 @@
         document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
         b.classList.add('active'); activeSeason = b.dataset.season; render();
       });
-      document.getElementById('search').addEventListener('input', e => { keyword = e.target.value.trim(); render(); });
+      const onSearch = debounce(function (v) { keyword = v; render(); }, 140);
+      document.getElementById('search').addEventListener('input', e => onSearch(e.target.value.trim()));
       render();
     } catch(e) {
       document.getElementById('calendar').innerHTML = '<div class="empty">数据加载失败，请刷新重试</div>';

@@ -602,40 +602,61 @@
   // 已翻译的文本节点用 WeakSet 记录，避免动态追加内容触发重扫时二次翻译膨胀
   var doneText = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
 
+  // 判定一个文本节点是否应翻译（全量 apply 与增量 applyAdded 共用同一套规则）
+  function shouldAcceptText(node) {
+    if (!node.nodeValue || !node.nodeValue.trim()) return false;
+    if (doneText && doneText.has(node)) return false;
+    var p = node.parentElement;
+    if (!p || p.closest('script,style,textarea,input,[data-no-i18n],[data-i18n-done]')) return false;
+    // 数据库正文容器：保留中文原文，避免逐词替换成中英夹杂
+    if (p.closest('.item-intro,.item-desc,.card-intro,.card-desc,.heritage-intro,.custom-intro,.daily-intro,.quiz-stem,.quiz-option,.quiz-explain,.master-bio,.bio-text,.keyword,.tag,.result-intro,.comment-body,.quote-box,.media-source,.search-snippet')) return false;
+    return true;
+  }
+  function translateNode(node) {
+    node.nodeValue = translateText(node.nodeValue);
+    if (doneText) doneText.add(node);
+  }
+  function translateAttrs(el, attrs) {
+    if (!el || el.nodeType !== 1 || el.hasAttribute('data-i18n-done')) return;
+    if (el.matches('script,style,textarea,input,[data-no-i18n]')) return;
+    var touched = false;
+    for (var a = 0; a < attrs.length; a++) {
+      var name = attrs[a];
+      if (el.hasAttribute(name)) {
+        el.setAttribute(name, translateText(el.getAttribute(name)));
+        touched = true;
+      }
+    }
+    if (touched) el.setAttribute('data-i18n-done', '1');
+  }
+  var I18N_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+
   function apply(root) {
     if (I18N.get() !== 'en') return;
     root = root || document.body;
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: function (node) {
-        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-        if (doneText && doneText.has(node)) return NodeFilter.FILTER_REJECT;
-        var p = node.parentElement;
-        if (!p || p.closest('script,style,textarea,input,[data-no-i18n],[data-i18n-done]')) return NodeFilter.FILTER_REJECT;
-        // 数据库正文容器：保留中文原文，避免逐词替换成中英夹杂
-        if (p.closest('.item-intro,.item-desc,.card-intro,.card-desc,.heritage-intro,.custom-intro,.daily-intro,.quiz-stem,.quiz-option,.quiz-explain,.master-bio,.bio-text,.keyword,.tag,.result-intro,.comment-body,.quote-box,.media-source,.search-snippet')) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
+      acceptNode: function (node) { return shouldAcceptText(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; }
     });
     var nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
-    for (var i = 0; i < nodes.length; i++) {
-      nodes[i].nodeValue = translateText(nodes[i].nodeValue);
-      if (doneText) doneText.add(nodes[i]);
-    }
-    var attrs = ['placeholder', 'title', 'aria-label', 'alt'];
+    for (var i = 0; i < nodes.length; i++) translateNode(nodes[i]);
+    translateAttrs(root, I18N_ATTRS);
     var els = root.querySelectorAll('*:not([data-i18n-done])');
-    for (var j = 0; j < els.length; j++) {
-      var el = els[j];
-      var touched = false;
-      for (var a = 0; a < attrs.length; a++) {
-        var name = attrs[a];
-        if (el.hasAttribute(name)) {
-          el.setAttribute(name, translateText(el.getAttribute(name)));
-          touched = true;
-        }
+    for (var j = 0; j < els.length; j++) translateAttrs(els[j], I18N_ATTRS);
+  }
+
+  // 增量翻译：只处理 MutationObserver 收集到的新增节点，避免每次全量扫描 body。
+  // 文本节点单独判定；元素节点连同其子树一起 apply（复用相同的过滤器与 WeakSet 去重）。
+  function applyAdded(additions) {
+    if (I18N.get() !== 'en' || !additions || !additions.length) return;
+    for (var i = 0; i < additions.length; i++) {
+      var n = additions[i];
+      if (n.nodeType === 3) {
+        if (shouldAcceptText(n)) translateNode(n);
+      } else if (n.nodeType === 1) {
+        apply(n);
       }
-      if (touched) el.setAttribute('data-i18n-done', '1');
     }
   }
 
@@ -718,18 +739,26 @@
     applyHeadSEO();
     apply(document.body);
     if (!window.__i18nObserver && window.MutationObserver) {
+      // rAF 批量节流：同一帧内的多次 DOM 变更合并为一次增量翻译。
+      // 只翻译新增节点而非全量 body —— 筛选/搜索高频重渲染时不再反复全站扫描。
+      var pending = [];
+      var scheduled = false;
+      function flush() {
+        scheduled = false;
+        var batch = pending;
+        pending = [];
+        applyAdded(batch);
+      }
       window.__i18nObserver = new MutationObserver(function (muts) {
         if (!I18N.isEN()) return;
-        var changed = false;
         for (var i = 0; i < muts.length; i++) {
           var m = muts[i];
-          if (m.type === 'childList' && m.addedNodes.length) { changed = true; break; }
+          if (m.type !== 'childList' || !m.addedNodes.length) continue;
+          for (var j = 0; j < m.addedNodes.length; j++) pending.push(m.addedNodes[j]);
         }
-        if (!changed) return;
-        window.__i18nObserver.disconnect();
-        try { apply(document.body); } finally {
-          window.__i18nObserver.observe(document.body, { childList: true, subtree: true });
-        }
+        if (!pending.length || scheduled) return;
+        scheduled = true;
+        (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(flush);
       });
       window.__i18nObserver.observe(document.body, { childList: true, subtree: true });
     }
