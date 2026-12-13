@@ -271,13 +271,26 @@ const AIGuide = {
     ].join('\n');
   },
 
+  // 英文模式：在中文事实资料基础上追加指令，让讲解员用英文作答（事实仍以中文原文为准）
+  systemPromptEN(item, type) {
+    const zh = this.systemPrompt(item, type);
+    const enName = (window.I18N_DATA && I18N_DATA.itemName(
+      type === 'heritage' ? item.title : item.name, type)) || '';
+    return zh + '\n\n[Additional instruction] The visitor is using the English interface. ' +
+      'Answer entirely in English, using the Chinese reference material above as your only source of facts. ' +
+      (enName ? `Refer to this item as "${enName}". ` : '') +
+      'Do not invent details that are absent from the material; if something is not recorded, say so in English. ' +
+      'Keep the same role and content rules.';
+  },
+
   // 单轮流式问答：history 由调用方维护，onDelta 增量回调，signal 用于中止
   async ask({ item, type, question, history = [], onDelta, signal, conversationId }) {
     const model = await this.resolveModel();
     const clean = String(question || '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim().slice(0, 500);
     if (!clean) throw new Error('请输入你的问题');
+    const enMode = typeof I18N !== 'undefined' && I18N.isEN();
     const messages = [
-      { role: 'system', content: this.systemPrompt(item, type) },
+      { role: 'system', content: enMode ? this.systemPromptEN(item, type) : this.systemPrompt(item, type) },
       ...history.slice(-8),
       { role: 'user', content: clean },
     ];
@@ -459,6 +472,10 @@ function styleOf(cat) {
 // 详情页内容来自云数据库，静态 HTML 里只能放通用兜底文案；
 // 数据加载后调用本函数，让社交分享与爬虫拿到具体项目的正确信息。
 function setSEO({ title, description, url }) {
+  if (typeof I18N !== 'undefined' && I18N.isEN()) {
+    title = title ? I18N.translateText(title) : title;
+    description = description ? I18N.translateText(description) : description;
+  }
   if (title) document.title = title;
   const apply = (selector, attr, value) => {
     if (!value) return;
@@ -659,6 +676,7 @@ function renderChrome(active) {
         <a href="search.html" class="nav-search-link" title="全局搜索 (快捷键 /)">⌕ 搜索</a>
         ${links.map(([href, label, key]) => `<a href="${href}" class="${active === key ? 'active' : ''}">${label}</a>`).join('')}
         <a href="compare.html" class="nav-compare-link ${active === 'compare' ? 'active' : ''}" title="非遗对比">⚖ 对比<span class="cmp-badge" id="cmp-badge" hidden>0</span></a>
+        ${typeof I18N !== 'undefined' ? `<button class="nav-lang" onclick="I18N.toggle()" data-no-i18n title="Switch language / 切换语言">${I18N.isEN() ? '中' : 'EN'}</button>` : ''}
         <span id="nav-account"></span>
       </div>`;
   }

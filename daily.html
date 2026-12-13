@@ -128,6 +128,8 @@
 <footer class="footer" id="site-foot"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
 <script>
   renderChrome('daily');
@@ -369,7 +371,10 @@
   // ---------- 初始化 ----------
   (async function init() {
     const d = new Date();
-    document.getElementById('daily-date').textContent = `${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;
+    const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+    document.getElementById('daily-date').textContent = (typeof I18N !== 'undefined' && I18N.isEN())
+      ? `${wd}, ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+      : `${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;
     document.getElementById('daily-day').textContent = String(d.getDate()).padStart(2, '0');
     renderCheckins();
     try {

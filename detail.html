@@ -31,6 +31,8 @@
 <footer class="footer" id="site-foot"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
 <script>
   renderChrome('');
@@ -212,7 +214,7 @@
         <div class="wrap">
           <div class="crumb serif"><a href="index.html">首页</a> / <a href="heritage.html">非遗名录</a> / ${esc(x.title)}</div>
           <h1 class="serif">${esc(x.title)}</h1>
-          <p style="font-size:15px;color:rgba(240,233,216,.72);max-width:720px;line-height:2">${esc(x.intro)}</p>
+          <p data-no-i18n style="font-size:15px;color:rgba(240,233,216,.72);max-width:720px;line-height:2">${esc(x.intro)}</p>
           <div class="detail-badges">
             <span class="detail-badge">${esc(x.category)}</span>
             <span class="detail-badge">${esc(x.level)}</span>
@@ -222,10 +224,10 @@
       </section>
       <div class="wrap detail-grid">
         <div>
-          <div class="detail-section"><h3>项目概览</h3><p>${esc(x.intro)}</p></div>
-          ${x.history ? `<div class="detail-section"><h3>历史渊源</h3><p>${esc(x.history)}</p></div>` : ''}
-          ${x.technique ? `<div class="detail-section"><h3>技艺特色</h3><p>${esc(x.technique)}</p></div>` : ''}
-          ${x.inheritance ? `<div class="detail-section"><h3>传承现状</h3><p>${esc(x.inheritance)}</p></div>` : ''}
+          <div class="detail-section"><h3>项目概览</h3><p data-no-i18n>${esc(x.intro)}</p></div>
+          ${x.history ? `<div class="detail-section"><h3>历史渊源</h3><p data-no-i18n>${esc(x.history)}</p></div>` : ''}
+          ${x.technique ? `<div class="detail-section"><h3>技艺特色</h3><p data-no-i18n>${esc(x.technique)}</p></div>` : ''}
+          ${x.inheritance ? `<div class="detail-section"><h3>传承现状</h3><p data-no-i18n>${esc(x.inheritance)}</p></div>` : ''}
           ${mediaSectionHTML()}
           <div class="detail-section">
             <h3>文化价值</h3>
@@ -293,15 +295,15 @@
         <div class="wrap">
           <div class="crumb serif"><a href="index.html">首页</a> / <a href="customs.html">民俗图谱</a> / ${esc(x.name)}</div>
           <h1 class="serif">${esc(x.name)}</h1>
-          <p style="font-size:15px;color:rgba(240,233,216,.72);max-width:720px;line-height:2">${esc(x.intro)}</p>
+          <p data-no-i18n style="font-size:15px;color:rgba(240,233,216,.72);max-width:720px;line-height:2">${esc(x.intro)}</p>
           <div class="detail-badges"><span class="detail-badge">${esc(x.category)}</span><span class="detail-badge">${esc(x.timing || '')}</span><span class="detail-badge">${esc(x.region)}</span></div>
         </div>
       </section>
       <div class="wrap detail-grid">
         <div>
-          <div class="detail-section"><h3>习俗概览</h3><p>${esc(x.intro)}</p></div>
-          ${x.custom ? `<div class="detail-section"><h3>节俗活动</h3><p>${esc(x.custom)}</p></div>` : ''}
-          ${x.meaning ? `<div class="detail-section"><h3>文化寓意</h3><p>${esc(x.meaning)}</p></div>` : ''}
+          <div class="detail-section"><h3>习俗概览</h3><p data-no-i18n>${esc(x.intro)}</p></div>
+          ${x.custom ? `<div class="detail-section"><h3>节俗活动</h3><p data-no-i18n>${esc(x.custom)}</p></div>` : ''}
+          ${x.meaning ? `<div class="detail-section"><h3>文化寓意</h3><p data-no-i18n>${esc(x.meaning)}</p></div>` : ''}
           ${mediaSectionHTML()}
           <div class="detail-section"><h3>文化传承</h3><div class="quote-box">民俗是 living culture——它活在每一次团聚、每一场仪式、每一代人的口耳相传之中。${esc(x.name)}正是这种生生不息的文化力量的体现。</div></div>
           ${commentSectionHTML()}

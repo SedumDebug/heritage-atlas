@@ -6,6 +6,7 @@
 
 | 模块 | 页面 | 说明 |
 |------|------|------|
+| 中英双语 | 全站（导航 `EN` / `中` 开关） | localStorage 记住语言；界面文案全站英文化，项目名/民俗名/传承人/门类/地域显示「English（中文原名）」；英文模式下页面标题、描述、OG 与 `<html lang>` 同步切换，AI 讲解员改用英文作答；中文原名、来源链接与核实资料始终保留 |
 | 首页 | `index.html` | Hero 展示、数据统计、精选非遗、分类探索、民俗速览 |
 | 非遗名录 | `heritage.html` | 多维筛选（门类/地域/级别/传承人）、关键词搜索、卡片详情 |
 | 民俗图谱 | `customs.html` | 民俗分类浏览、搜索、岁时节令时间轴 |
@@ -92,7 +93,9 @@ heritage-platform/
 ├── account.html      登录 / 注册
 ├── admin.html        管理后台
 ├── css/style.css     设计系统
-├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / JSON-LD 结构化数据 / AIGuide 讲解员 / Masters 传承人聚合
+├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / JSON-LD 结构化数据 / AIGuide 讲解员 / Masters 传承人聚合 / 中英切换器 / AI 英汉提示词
+├── js/i18n.js        全站中英切换引擎（单次扫描替换、动态渲染自动补翻、防二次翻译、英文 SEO 元信息）
+├── js/i18n-data.js   内容双语数据：34 项非遗/18 条民俗译名与英简介、24 位传承人拼音、门类与地域英译
 ├── js/masters-data.js  传承人核实资料库（按姓名补录生平来源，查到才填、无来源留空）
 ├── js/vendor/qrcode.min.js  本地二维码库（分享长图扫码，零 CDN 依赖）
 ├── sw.js             PWA Service Worker（预缓存 + 离线回退 + 公开数据缓存）

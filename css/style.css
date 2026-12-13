@@ -89,7 +89,19 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   padding:6px 8px;transition:.22s;
 }
 .nav-logout:hover{color:var(--cinnabar)}
+.nav-lang{
+  background:none;border:1px solid var(--line);color:var(--ink-2);cursor:pointer;
+  font-size:12px;font-weight:600;letter-spacing:.5px;padding:5px 9px;border-radius:3px;
+  margin-left:6px;transition:.22s;line-height:1.4;
+}
+.nav-lang:hover{border-color:var(--gold);color:var(--gold);background:rgba(176,141,79,.08)}
 .menu-toggle{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+
+/* ---------- 双语内容：中文原名 + 英文译名 ---------- */
+.i18n-en{display:block;font-size:.72em;font-weight:400;opacity:.72;letter-spacing:.02em;margin-top:2px;font-style:normal}
+.i18n-en-inline{opacity:.62;font-weight:400}
+.detail-hero h1 .i18n-en,.detail-hero h1 .i18n-en-inline{color:rgba(255,255,255,.82)}
+[data-i18n-done] .i18n-en{display:block}
 
 /* ---------- 页脚 ---------- */
 .footer{
