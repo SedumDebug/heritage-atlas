@@ -170,6 +170,7 @@ heritage-platform/
 | `79a8ee7` | feat: 投稿积分 - 通过1条+10分、六级等级与进度、公开贡献榜(SECURITY DEFINER RPC 仅暴露称呼/通过数/积分) | 4 files changed, 119 insertions(+), 6 deletions(-) |
 | `428e8cd` | feat: 运营看板增强 - 内容资产/审核待办与通过率/待处理清单直达后台/近7日互动趋势/平均审核时长/投稿贡献榜TOP5，后台支持?tab=直达 | 4 files changed, 210 insertions(+), 15 deletions(-) |
 | `aff2ac7` | feat: 全站中英双语 - 导航EN/中开关(localStorage记忆)，界面全站英文化，34项非遗/18条民俗/24位传承人/门类/地域英译(保留中文原名)，英文SEO元信息与AI讲解英文作答，PWA预缓存v4 | 27 files changed, 869 insertions(+), 14 deletions(-) |
+| `0f89b48` | feat: 非遗地理分布地图 - 52项经纬度(GCJ-02地域参考点)+腾讯地图合规代理打点+类型/门类/级别筛选+中英双语，附代理不可用时的降级清单；修正stats页SEO配置 | 9 files changed, 335 insertions(+), 6 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
