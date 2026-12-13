@@ -223,32 +223,34 @@
     });
   }
 
-  function boot() {
-    renderChrome('map');
-    bind();
-    initData().then(function () {
-      if (typeof TMap !== 'undefined') initMap();
-      else {
-        // SDK 可能异步加载未完成，稍等重试
-        var tries = 0;
-        var wait = setInterval(function () {
-          tries++;
-          if (typeof TMap !== 'undefined' || tries > 6) {
-            clearInterval(wait);
-            if (typeof TMap !== 'undefined') initMap(); else showMapError();
-          }
-        }, 250);
-        refresh();
-      }
-    }).catch(function (e) {
-      console.error(e);
-      document.getElementById('map-loading').hidden = true;
-      document.getElementById('map-list').innerHTML = '<div class="map-empty">' + esc(t('数据加载失败，请稍后重试')) + '</div>';
-    });
+  function startMap() {
+    if (typeof TMap !== 'undefined') initMap();
+    else {
+      var tries = 0;
+      var wait = setInterval(function () {
+        tries++;
+        if (typeof TMap !== 'undefined' || tries > 6) {
+          clearInterval(wait);
+          if (typeof TMap !== 'undefined') initMap(); else showMapError();
+        }
+      }, 250);
+      refresh();
+    }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  // 与名录页一致：顶层 immediately-invoked async，避免 DOMContentLoaded 时序问题
+  renderChrome('map');
+  bind();
+  (async function () {
+    try {
+      await initData();
+      startMap();
+    } catch (e) {
+      console.error('map init error', e);
+      document.getElementById('map-loading').hidden = true;
+      document.getElementById('map-list').innerHTML = '<div class="map-empty">' + esc(t('数据加载失败，请稍后重试')) + '</div>';
+    }
+  })();
 })();
 </script>
 </body>
