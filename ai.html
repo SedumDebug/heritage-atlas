@@ -21,7 +21,7 @@
     <div class="ai-head">
       <div class="sec-kicker">AI 讲解员</div>
       <h1 class="serif">与传承对话</h1>
-      <p class="ai-head-sub">针对当前非遗项目提问，讲解员会依据平台收录的资料为你解答。</p>
+      <p class="ai-head-sub" id="ai-head-sub">针对当前非遗项目提问，讲解员会依据平台收录的资料为你解答。</p>
     </div>
 
     <div class="ai-layout">
@@ -57,12 +57,14 @@
 <script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script src="js/i18n-data.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/masters-data.js"></script>
 <script src="js/core.js"></script>
 <script>
   renderChrome('');
   const params = new URLSearchParams(location.search);
   const type = params.get('type') || 'heritage';
   const id = params.get('id');
+  const globalMode = params.get('scope') === 'all';   // 全站跨项目问答模式
 
   let contextItem = null;
   let history = [];               // 应用自维护的对话上下文（含 user/assistant 轮次）
@@ -70,6 +72,7 @@
   let controller = null;          // AbortController，用于停止生成
   let generating = false;
   const QUICK = ['它的历史渊源是什么？', '技艺特色体现在哪些地方？', '代表人物有哪些？', '为什么值得保护传承？'];
+  const QUICK_ALL = ['哪些项目属于传统医药？', '比较京剧和剪纸的地域与门类', '哪些项目与传承人季克良有关？', '世界级项目有哪些？'];
 
   function newConversation() {
     conversationId = 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -98,8 +101,34 @@
       <a href="detail.html?type=${type}&id=${item.id}" class="btn btn-ghost btn-sm ai-ctx-link">← 返回项目详情</a>`;
   }
 
+  function renderGlobalContext(corpus) {
+    const inEN = typeof I18N !== 'undefined' && I18N.isEN();
+    const intro = inEN
+      ? `Based on ${corpus.heritageCount} heritage items, ${corpus.customCount} folk customs and ${corpus.masterCount} verified master profiles in this collection. Ask about comparisons, regions, categories or relationships.`
+      : `基于平台收录的 ${corpus.heritageCount} 项非遗、${corpus.customCount} 条民俗与 ${corpus.masterCount} 位核实传承人资料，回答比较、归纳与关系类问题。`;
+    document.getElementById('ai-context-card').innerHTML = `
+      <div class="ai-ctx-top">
+        <div class="cover heritage" style="width:96px;height:96px;flex:none">
+          <span class="cover-zh">韵</span>
+          <span class="cover-cat">ALL</span>
+        </div>
+        <div>
+          <div class="ai-ctx-kicker">${inEN ? 'EXPLORING' : '正在讲解'}</div>
+          <h2 class="serif">${inEN ? 'Collection-wide Q&A' : '全站知识问答'}</h2>
+          <div class="tags" style="margin-top:10px">
+            <span class="tag">${corpus.heritageCount} ${inEN ? 'heritage' : '非遗'}</span>
+            <span class="tag">${corpus.customCount} ${inEN ? 'customs' : '民俗'}</span>
+            <span class="tag">${corpus.masterCount} ${inEN ? 'masters' : '传承人'}</span>
+          </div>
+        </div>
+      </div>
+      <p class="ai-ctx-intro">${esc(intro)}</p>
+      <a href="graph.html" class="btn btn-ghost btn-sm ai-ctx-link">← ${inEN ? 'Back to knowledge graph' : '返回关系图谱'}</a>`;
+  }
+
   function renderQuick() {
-    document.getElementById('ai-quick').innerHTML = QUICK
+    const list = globalMode ? QUICK_ALL : QUICK;
+    document.getElementById('ai-quick').innerHTML = list
       .map(q => `<button type="button" class="ai-quick-chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
   }
 
@@ -212,17 +241,19 @@
   }
 
   async function ask(question) {
-    if (generating || !contextItem) return;
+    if (generating || (!globalMode && !contextItem)) return;
     appendMsg('user', question);
     const answerEl = appendMsg('bot', '');
     answerEl.classList.add('ai-typing');
     setGenerating(true);
     controller = new AbortController();
     try {
-      const r = await AIGuide.ask({
-        item: contextItem, type, question,
-        history, signal: controller.signal, conversationId,
-      });
+      const r = globalMode
+        ? await AIGuide.askGlobal({ question, history, signal: controller.signal })
+        : await AIGuide.ask({
+            item: contextItem, type, question,
+            history, signal: controller.signal, conversationId,
+          });
       answerEl.textContent = r.text || '（未返回内容，请再试一次）';
       Speech.bindText(answerEl, answerEl.textContent);
       history.push({ role: 'user', content: r.question });
@@ -265,15 +296,52 @@
     Speech.stop();
     newConversation();
     const box = document.getElementById('ai-messages');
-    box.innerHTML = '<div class="ai-msg bot"><div class="ai-msg-body">已重新开始。想了解这个项目的什么？</div></div>';
+    const hello = globalMode
+      ? (typeof I18N !== 'undefined' && I18N.isEN()
+          ? 'Ready. Ask me to compare items, or about regions, categories and relationships.'
+          : '已重新开始。可以问我馆内项目的比较、地域分布或门类关系。')
+      : (typeof I18N !== 'undefined' && I18N.isEN()
+          ? 'Ready. What would you like to know about this item?'
+          : '已重新开始。想了解这个项目的什么？');
+    box.innerHTML = `<div class="ai-msg bot"><div class="ai-msg-body">${esc(hello)}</div></div>`;
     toast('已开始新对话');
   });
 
   // 离开页面时停止朗读，避免声音在切换页面后继续
   window.addEventListener('pagehide', () => Speech.stop());
 
+  async function prefetchModel() {
+    try {
+      await AIGuide.resolveModel();
+      document.getElementById('ai-model-label').textContent = '在线 · 已就绪';
+    } catch {
+      document.getElementById('ai-model-label').textContent = '模型连接异常，请稍后重试';
+    }
+  }
+
   (async function init() {
     newConversation();
+    if (globalMode) {
+      const inEN = typeof I18N !== 'undefined' && I18N.isEN();
+      document.getElementById('ai-head-sub').textContent = inEN
+        ? 'Ask across the whole collection: comparisons, regions, categories and relationships.'
+        : '跨项目提问：比较、归纳、查找关联，讲解员会依据平台收录资料作答。';
+      document.querySelector('#ai-messages .ai-msg-body').textContent = inEN
+        ? 'Hello, I’m the Huayun AI docent. You can ask me to compare items, or about regions, categories and relationships across the collection. Start with a question below.'
+        : '你好，我是华韵 AI 讲解员。可以问我全站项目的比较、地域分布、门类关系或传承脉络；我会依据平台收录资料作答。';
+      renderQuick();
+      document.getElementById('ai-context-card').innerHTML = `<div class="loading">${inEN ? 'Indexing the collection…' : '正在整理全站资料…'}</div>`;
+      try {
+        const corpus = await AIGuide.corpus();
+        renderGlobalContext(corpus);
+      } catch {
+        document.getElementById('ai-context-card').innerHTML = `<div class="empty">${inEN ? 'Failed to load collection data. Please refresh.' : '全站资料加载失败，请刷新重试'}</div>`;
+        document.getElementById('ai-input').disabled = true;
+        document.getElementById('ai-send').disabled = true;
+      }
+      prefetchModel();
+      return;
+    }
     if (!id) {
       document.getElementById('ai-context-card').innerHTML = '<div class="empty">请从项目详情页进入讲解</div>';
       document.getElementById('ai-input').disabled = true;
@@ -285,13 +353,7 @@
       if (!contextItem) throw new Error('not found');
       renderContext(contextItem);
       renderQuick();
-      // 预取模型列表，失败不影响页面，只在首次提问时提示
-      try {
-        const model = await AIGuide.resolveModel();
-        document.getElementById('ai-model-label').textContent = '在线 · 已就绪';
-      } catch {
-        document.getElementById('ai-model-label').textContent = '模型连接异常，请稍后重试';
-      }
+      prefetchModel();
     } catch {
       document.getElementById('ai-context-card').innerHTML = '<div class="empty">未找到该项目，请从详情页重新进入</div>';
       document.getElementById('ai-input').disabled = true;
