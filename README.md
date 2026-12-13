@@ -182,6 +182,7 @@ heritage-platform/
 | `7367c4d` | feat: 全站跨项目 AI 问答 - 基于34项非遗/18条民俗/24位传承人摘要回答比较与关系问题，接入导航/图谱入口与双语，PWA缓存v6 | 7 files changed, 192 insertions(+), 20 deletions(-) |
 | `e6276f9` | feat: 首页首屏新增醒目 AI 问答入口按钮，指向全站问答，补齐中英双语 | 2 files changed, 2 insertions(+) |
 | `3b4b454` | feat: 社区与激励 - 成就中心勋章墙(聚合足迹/打卡/投稿,只读现有数据),打卡页最长连续与连续天数bug修复,投稿页本人激励反馈,PWA缓存v7,双语与SEO | 10 files changed, 310 insertions(+), 8 deletions(-) |
+| `a779d6a` | feat: AI导览升级 - 语音提问(SpeechRecognition,不支持自动降级)+自动朗读开关,AI参观路线页(站点全部来自真实DB项目,AI仅据实写导览词,解析失败回退),接入导航/页脚/首页/图谱,双语与SEO,PWA缓存v8 | 11 files changed, 582 insertions(+), 10 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
