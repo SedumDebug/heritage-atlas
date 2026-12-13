@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的成就 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<meta name="description" content="查看你的探索勋章、打卡成就与投稿贡献。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="我的成就 · 华韵非遗数字馆">
+<meta property="og:description" content="查看你的探索勋章、打卡成就与投稿贡献。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/achievements.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+<header class="topbar"><div id="site-nav"></div></header>
+
+<section class="ach-hero">
+  <div class="wrap ach-hero-inner">
+    <div class="ach-hero-copy">
+      <span class="sec-kicker">MY ACHIEVEMENTS</span>
+      <h1 class="serif">每一份守护，<span class="em">都有回响</span></h1>
+      <p class="ach-lead">探索的足迹、坚持的打卡、贡献的线索，都在这里凝成一枚枚勋章。它们记录你与非遗相遇的每一步。</p>
+    </div>
+    <div class="ach-seal-wrap"><div class="ach-seal serif">功</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="ach-summary" id="ach-summary">
+      <div class="ach-sum-line"><span>正在汇总你的成就…</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">BADGE COLLECTION</span>
+      <h2 class="sec-title serif">勋章墙</h2>
+      <p class="sec-desc">勋章依据平台现有记录自动解锁，全部保存在本机与云端，不涉及任何评分或排名比较。</p>
+    </div>
+    <div id="ach-badges"><div class="loading">正在加载勋章</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="ach-note">
+      <h4 class="serif">关于成就</h4>
+      <ul>
+        <li>勋章仅依据你本机与账号下的真实记录派生：探索足迹、每日打卡、投稿贡献。</li>
+        <li>数据保存在本机浏览器与云端，清除浏览器数据会使本机记录归零。</li>
+        <li>成就为自我激励，不做用户之间的横向排名。</li>
+      </ul>
+      <div class="ach-note-links">
+        <a href="daily.html" class="btn btn-outline btn-sm">去每日打卡 →</a>
+        <a href="submit.html" class="btn btn-outline btn-sm">去投稿线索 →</a>
+        <a href="heritage.html" class="btn btn-outline btn-sm">继续探索 →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('achievements');
+
+  (async function(){
+    const isEN = () => typeof I18N !== 'undefined' && I18N.isEN();
+    const CHECKIN_KEY = 'hy_daily_checkin';
+    function loadCheckins(){
+      try { const o = JSON.parse(localStorage.getItem(CHECKIN_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; }
+      catch { return {}; }
+    }
+    function dayOffset(key, n){
+      const [y,m,d] = key.split('-').map(Number);
+      const dt = new Date(y, m-1, d); dt.setDate(dt.getDate()+n);
+      return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+    }
+    function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function calcStreak(all){
+      let s=0, tk=todayKey();
+      for(let i=0;;i++){
+        if(all[dayOffset(tk,-i)]) s++;
+        else if(i===0) continue;
+        else break;
+      }
+      return s;
+    }
+    function bestStreak(all){
+      const keys = Object.keys(all).sort(); let best=0, cur=0, prev=null;
+      for(const k of keys){
+        cur = (prev && dayOffset(prev,1)===k) ? cur+1 : 1;
+        if(cur>best) best=cur; prev=k;
+      }
+      return best;
+    }
+
+    // 汇总现有数据（只读）
+    const checkins = loadCheckins();
+    const checkinDays = Object.keys(checkins).length;
+    const streak = calcStreak(checkins);
+    const best = bestStreak(checkins);
+    const fullScores = Object.values(checkins).filter(r => (r.score||0) === (r.total||5)).length;
+
+    const trail = typeof History !== 'undefined' ? History.all() : [];
+    const trailCount = trail.length;
+    const catCount = new Set(trail.map(x => x.category).filter(Boolean)).size;
+
+    let approved = 0, points = 0;
+    try {
+      const token = anonDeviceId();
+      const mine = await DB.mySubmissions(token);
+      approved = mine.filter(x => x.status === 'approved').length;
+      points = approved * 10;
+    } catch {}
+
+    // 勋章定义：全部基于上面派生指标，target 为门槛
+    const groups = [
+      { key:'explore', zh:'探索', en:'Explore', glyph:'探' },
+      { key:'persist', zh:'坚持', en:'Perseverance', glyph:'恒' },
+      { key:'contribute', zh:'贡献', en:'Contribute', glyph:'献' },
+    ];
+    const badges = [
+      { g:'explore', zh:'初识华韵', en:'First Steps', zdesc:'浏览 1 项非遗或民俗', edesc:'Browse 1 heritage or custom', cur:trailCount, target:1 },
+      { g:'explore', zh:'博观万象', en:'Wide Explorer', zdesc:'浏览足迹达 10 条', edesc:'Reach 10 browsing trails', cur:trailCount, target:10 },
+      { g:'explore', zh:'门类行者', en:'Category Walker', zdesc:'足迹覆盖 5 个文化门类', edesc:'Trails span 5 categories', cur:catCount, target:5 },
+      { g:'persist', zh:'首日打卡', en:'First Check-in', zdesc:'完成 1 次每日答题打卡', edesc:'Complete 1 daily quiz check-in', cur:checkinDays, target:1 },
+      { g:'persist', zh:'七日之约', en:'Seven-Day Bond', zdesc:'累计打卡 7 天', edesc:'Check in on 7 days', cur:checkinDays, target:7 },
+      { g:'persist', zh:'连耕不辍', en:'Unbroken Streak', zdesc:'连续打卡 3 天', edesc:'Check in 3 days in a row', cur:best, target:3 },
+      { g:'persist', zh:'满分答人', en:'Perfect Score', zdesc:'单次答题获得满分', edesc:'Score full marks once', cur:fullScores, target:1 },
+      { g:'contribute', zh:'线索新秀', en:'Rising Contributor', zdesc:'投稿线索通过 1 条', edesc:'Get 1 submission approved', cur:approved, target:1 },
+      { g:'contribute', zh:'守望之力', en:'Guardian Force', zdesc:'投稿线索通过 5 条', edesc:'Get 5 submissions approved', cur:approved, target:5 },
+      { g:'contribute', zh:'积分达人', en:'Point Collector', zdesc:'累计贡献积分达 100', edesc:'Reach 100 contribution points', cur:points, target:100 },
+    ];
+
+    const unlocked = badges.filter(b => b.cur >= b.target).length;
+    const earnedPoints = points;
+
+    // 概览
+    const summary = document.getElementById('ach-summary');
+    const stat = (n,l) => `<div class="ach-stat"><div class="n serif">${n}</div><div class="l">${l}</div></div>`;
+    summary.innerHTML = `
+      <div class="ach-summary-grid">
+        ${stat(earnedPoints, isEN()?'Contribution points':'贡献积分')}
+        ${stat(unlocked+' / '+badges.length, isEN()?'Badges unlocked':'已解锁勋章')}
+        ${stat(streak, isEN()?'Current streak':'当前连续')}
+        ${stat(checkinDays, isEN()?'Days checked in':'累计打卡')}
+        ${stat(approved, isEN()?'Approved submissions':'通过投稿')}
+      </div>`;
+
+    // 勋章墙
+    const box = document.getElementById('ach-badges');
+    box.innerHTML = groups.map(g => {
+      const items = badges.filter(b => b.g === g.key);
+      return `<div class="ach-group">
+        <div class="ach-group-head"><span class="ach-group-seal serif">${isEN()?g.zh:g.glyph}</span><h3 class="serif">${isEN()?g.en:g.zh}</h3></div>
+        <div class="ach-grid">${items.map(b=>{
+          const done = b.cur >= b.target;
+          const pct = Math.min(100, Math.round(b.cur/b.target*100));
+          const name = isEN()?b.en:b.zh, desc = isEN()?b.edesc:b.zdesc;
+          return `<div class="ach-badge ${done?'unlocked':'locked'}">
+            <div class="ach-badge-medal serif">${g.glyph}</div>
+            <div class="ach-badge-body">
+              <div class="ach-badge-title"><strong>${name}</strong><span class="ach-badge-state">${done?(isEN()?'Unlocked':'已解锁'):(isEN()?'Locked':'未解锁')}</span></div>
+              <p class="ach-badge-desc">${desc}</p>
+              <div class="ach-prog"><div class="ach-prog-in" style="width:${pct}%"></div></div>
+              <div class="ach-badge-prog">${Math.min(b.cur,b.target)} / ${b.target}</div>
+            </div>
+          </div>`;
+        }).join('')}</div>
+      </div>`;
+    }).join('');
+  })();
+</script>
+</body>
+</html>

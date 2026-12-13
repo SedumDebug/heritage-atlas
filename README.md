@@ -29,6 +29,7 @@
 | 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度；投稿积分（通过 1 条 +10 分）与等级进度、公开投稿贡献榜 |
 | 留言评论 | `detail.html` | 详情页游客留言（昵称+内容），经管理员审核后公开；本人凭本机凭证查留言状态与审核备注 |
 | PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式 |
+| 我的成就 | `achievements.html` | 聚合本机足迹/打卡与云端投稿贡献派生的勋章墙（探索/坚持/贡献三类），只读现有数据、不做用户横向排名；打卡页显示最长连续，投稿页显示基于本人凭证的激励反馈 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
 | 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索与留言评论 |
 
@@ -83,6 +84,7 @@ heritage-platform/
 ├── data.html         数据看板
 ├── favorites.html    我的收藏
 ├── history.html      浏览足迹（本机 localStorage，不上传云端）
+├── achievements.html 我的成就（聚合足迹/打卡/投稿的勋章墙，只读现有数据）
 ├── search.html       全局智能搜索
 ├── compare.html      非遗对比
 ├── graph.html        知识关系图谱

@@ -495,7 +495,25 @@
     '门类': 'Category',
     '除夕': 'New Year\u2019s Eve',
     '非遗': 'ICH',
-    '首页': 'Home'
+    '首页': 'Home',
+    '每一份守护，': 'Every act of care,',
+    '都有回响': 'leaves a mark',
+    '每一份守护， 都有回响': 'Every act of care, leaves a mark',
+    '探索的足迹、坚持的打卡、贡献的线索，都在这里凝成一枚枚勋章。它们记录你与非遗相遇的每一步。': 'Your exploring trails, steady check-ins and contributed clues become badges here, recording every step of your encounter with heritage.',
+    '勋章依据平台现有记录自动解锁，全部保存在本机与云端，不涉及任何评分或排名比较。': 'Badges unlock automatically from your existing records, kept on this device and in the cloud, with no scoring or comparison between users.',
+    '勋章墙': 'Badge collection',
+    '关于成就': 'About achievements',
+    '勋章仅依据你本机与账号下的真实记录派生：探索足迹、每日打卡、投稿贡献。': 'Badges are derived only from your real records on this device and account: exploring trails, daily check-ins and submission contributions.',
+    '数据保存在本机浏览器与云端，清除浏览器数据会使本机记录归零。': 'Data is stored in this browser and in the cloud; clearing browser data resets device-based records.',
+    '成就为自我激励，不做用户之间的横向排名。': 'Achievements are for personal encouragement, not ranking between users.',
+    '去每日打卡 →': 'Go to daily check-in →',
+    '去投稿线索 →': 'Submit a clue →',
+    '继续探索 →': 'Keep exploring →',
+    'MY ACHIEVEMENTS': 'MY ACHIEVEMENTS',
+    'BADGE COLLECTION': 'BADGE COLLECTION',
+    '正在汇总你的成就…': 'Summarising your achievements…',
+    '正在加载勋章': 'Loading badges',
+    '我的成就': 'My achievements',
   };
 
   // 合并内容双语映射：项目名/民俗名/传承人/门类/地域 -> "English (中文)"
@@ -617,7 +635,8 @@
     'stats.html': 'Operations & Visit Statistics · Huayun Intangible Heritage Museum',
     'admin.html': 'Admin Console · Huayun Intangible Heritage Museum',
     'ai.html': 'AI Docent · Huayun Intangible Heritage Museum',
-    'data.html': 'Data Dashboard · Huayun Intangible Heritage Museum'
+    'data.html': 'Data Dashboard · Huayun Intangible Heritage Museum',
+    'achievements.html': 'My Achievements · Huayun Intangible Heritage Museum'
   };
 
   function applyHeadSEO() {

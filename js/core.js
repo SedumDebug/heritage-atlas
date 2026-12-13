@@ -757,6 +757,7 @@ function renderChrome(active) {
     ['graph.html', '关系图谱', 'graph'],
     ['map.html', '非遗地图', 'map'],
     ['submit.html', '投稿', 'submit'],
+    ['achievements.html', '成就', 'achievements'],
   ];
   if (nav) {
     nav.innerHTML = `
@@ -786,7 +787,7 @@ function renderChrome(active) {
           <div><h4 class="serif">快速导航</h4><ul class="footer-list">
             <li><a href="heritage.html">非遗名录</a></li><li><a href="masters.html">传承人物</a></li>
             <li><a href="customs.html">民俗图谱</a></li><li><a href="seasonal.html">岁时节令</a></li>
-            <li><a href="timeline.html">非遗大事记</a></li><li><a href="daily.html">每日一遗</a></li><li><a href="data.html">数据看板</a></li><li><a href="graph.html">关系图谱</a></li><li><a href="ai.html?scope=all">全站 AI 问答</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li><a href="submit.html">投稿线索</a></li><li><a href="history.html">浏览足迹</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
+            <li><a href="timeline.html">非遗大事记</a></li><li><a href="daily.html">每日一遗</a></li><li><a href="data.html">数据看板</a></li><li><a href="graph.html">关系图谱</a></li><li><a href="ai.html?scope=all">全站 AI 问答</a></li><li><a href="search.html">全局搜索</a></li><li><a href="compare.html">非遗对比</a></li><li><a href="submit.html">投稿线索</a></li><li><a href="achievements.html">我的成就</a></li><li><a href="history.html">浏览足迹</a></li><li id="foot-fav"></li><li id="foot-admin"></li>
           </ul></div>
           <div><h4 class="serif">数据说明</h4><p>平台数据来源于公开非遗名录资料，由管理员整理维护，仅供文化学习与传播使用。</p></div>
         </div>

@@ -107,9 +107,11 @@
             <div><div class="n serif" id="stat-streak">0</div><div class="l">连续天数</div></div>
             <div><div class="n serif" id="stat-total">0</div><div class="l">累计打卡</div></div>
             <div><div class="n serif" id="stat-best">—</div><div class="l">最佳成绩</div></div>
+            <div><div class="n serif" id="stat-longest">0</div><div class="l">最长连续</div></div>
           </div>
           <div class="checkin-note" id="checkin-note">答完今日题目即打卡</div>
           <div class="checkin-list" id="checkin-list"></div>
+          <a href="achievements.html" class="checkin-ach-link">查看我的成就勋章 →</a>
         </div>
         <div class="side-card side-tip">
           <h4 class="serif">玩法说明</h4>
@@ -183,18 +185,29 @@
   }
   function calcStreak(all) {
     let s = 0;
-    for (let i = 0; ; i--) {
+    for (let i = 0; ; i++) {
       if (all[dayOffset(todayKey, -i)]) s++;
       else if (i === 0) continue;  // 今天还没打卡，从昨天开始算
       else break;
     }
     return s;
   }
+  function calcLongest(all) {
+    const keys = Object.keys(all).sort();
+    let best = 0, cur = 0, prev = null;
+    for (const k of keys) {
+      cur = (prev && dayOffset(prev, 1) === k) ? cur + 1 : 1;
+      if (cur > best) best = cur;
+      prev = k;
+    }
+    return best;
+  }
   function renderCheckins() {
     const all = loadCheckins();
     const keys = Object.keys(all).sort().reverse();
     document.getElementById('stat-streak').textContent = calcStreak(all);
     document.getElementById('stat-total').textContent = keys.length;
+    document.getElementById('stat-longest').textContent = calcLongest(all);
     const bestRec = keys.reduce((m, k) => (!m || (all[k].score || 0) > (m.score || 0)) ? all[k] : m, null);
     document.getElementById('stat-best').textContent = bestRec ? `${bestRec.score}/${bestRec.total || 5}` : '—';
     const todayDone = !!all[todayKey];

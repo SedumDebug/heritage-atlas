@@ -1312,3 +1312,55 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
   .map-list{grid-template-columns:1fr}
   .map-list-head input[type=search]{width:100%}
 }
+
+/* ============ 成就中心 ============ */
+.ach-hero{background:linear-gradient(160deg,#233b39,#162826);color:#f3ece0;padding:64px 0 58px;position:relative;overflow:hidden}
+.ach-hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(231,201,138,.09) 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+.ach-hero-inner{display:flex;align-items:center;justify-content:space-between;gap:40px;position:relative;z-index:1}
+.ach-hero-copy{max-width:660px}
+.ach-hero .sec-kicker{color:#e7c98a}
+.ach-hero .sec-kicker::before{background:#e7c98a}
+.ach-hero h1{font-size:40px;line-height:1.35;margin:14px 0 16px;letter-spacing:2px}
+.ach-hero h1 .em{color:#e7c98a;font-style:normal}
+.ach-lead{color:rgba(243,236,224,.78);font-size:15px;line-height:2}
+.ach-seal-wrap{flex:none}
+.ach-seal{width:150px;height:150px;border:3px double #e7c98a;color:#e7c98a;border-radius:8px;display:grid;place-items:center;font-size:80px;transform:rotate(-8deg);opacity:.9}
+.ach-summary{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:30px}
+.ach-summary-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.ach-stat{text-align:center;padding:10px 4px;border-right:1px solid var(--line)}
+.ach-stat:last-child{border-right:0}
+.ach-stat .n{font-size:30px;color:var(--cinnabar);line-height:1.2}
+.ach-stat .l{font-size:12px;color:var(--ink-3);margin-top:8px;letter-spacing:1px}
+.ach-group{margin-bottom:34px}
+.ach-group-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.ach-group-seal{width:32px;height:32px;background:var(--cinnabar);color:#fff;border-radius:4px;display:grid;place-items:center;font-size:16px}
+.ach-group-head h3{font-size:18px;letter-spacing:2px}
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.ach-badge{display:flex;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px;transition:transform .2s,box-shadow .2s}
+.ach-badge:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.ach-badge.locked{opacity:.62}
+.ach-badge-medal{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:22px;border:2px solid var(--gold);color:var(--gold);background:rgba(176,141,79,.08)}
+.ach-badge.unlocked .ach-badge-medal{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.ach-badge-body{flex:1;min-width:0}
+.ach-badge-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ach-badge-title strong{font-size:14px;font-weight:600}
+.ach-badge-state{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.ach-badge.unlocked .ach-badge-state{color:var(--cinnabar)}
+.ach-badge-desc{font-size:12px;color:var(--ink-3);line-height:1.6;margin:7px 0 10px}
+.ach-prog{height:5px;background:var(--paper-3);border-radius:3px;overflow:hidden}
+.ach-prog-in{height:100%;background:var(--gold);border-radius:3px;transition:width .4s}
+.ach-badge.unlocked .ach-prog-in{background:var(--cinnabar)}
+.ach-badge-prog{font-size:11px;color:var(--ink-3);text-align:right;margin-top:5px}
+.ach-note{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px}
+.ach-note h4{font-size:17px;color:var(--cinnabar);margin-bottom:14px;letter-spacing:1px}
+.ach-note ul{padding-left:20px;margin-bottom:20px}
+.ach-note li{font-size:13px;color:var(--ink-2);line-height:2}
+.ach-note-links{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:980px){.ach-grid{grid-template-columns:repeat(2,1fr)}.ach-summary-grid{grid-template-columns:repeat(3,1fr)}.ach-stat:nth-child(3){border-right:0}}
+@media(max-width:860px){.ach-hero h1{font-size:32px}.ach-seal{width:110px;height:110px;font-size:56px}}
+@media(max-width:640px){.ach-grid{grid-template-columns:1fr}.ach-summary-grid{grid-template-columns:repeat(2,1fr)}.ach-seal-wrap{display:none}.ach-hero{padding:48px 0}}
+.checkin-stats>div{flex:1;min-width:0}
+.checkin-stats .n{font-size:24px}
+.checkin-ach-link{display:block;text-align:center;font-size:12px;color:var(--cinnabar);border-top:1px solid var(--line);margin-top:12px;padding-top:12px;text-decoration:none}
+.checkin-ach-link:hover{text-decoration:underline}
+.my-rank{background:linear-gradient(100deg,var(--paper-2),var(--paper));border:1px solid var(--gold);border-left:3px solid var(--cinnabar);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px;font-size:13px;color:var(--ink-2);line-height:1.7}

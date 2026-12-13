@@ -90,6 +90,7 @@
       <h2 class="sec-title serif">投稿贡献榜</h2>
       <p class="sec-desc">感谢每一位提供线索的守护者。榜单按审核通过的投稿数排名，仅展示称呼与通过数。</p>
     </div>
+    <div class="my-rank" id="myRank" hidden></div>
     <div id="leaderList"><div class="loading">加载中</div></div>
   </section>
 </div>
@@ -118,6 +119,7 @@
 
   function renderPoints(list) {
     const approved = list.filter(x => x.status === 'approved').length;
+    window.__myApproved = approved;
     const pending = list.filter(x => x.status === 'pending').length;
     const rejected = list.filter(x => x.status === 'rejected').length;
     const points = approved * POINTS_PER_ITEM;
@@ -142,8 +144,20 @@
 
   async function loadLeaderboard() {
     const box = document.getElementById('leaderList');
+    const rankBox = document.getElementById('myRank');
     try {
       const rows = await DB.leaderboard();
+      // 基于本人凭证的准确激励反馈（不虚构排名：榜单称呼与本机凭证不绑定）
+      const mineApproved = (typeof window.__myApproved === 'number') ? window.__myApproved : 0;
+      if (mineApproved > 0) {
+        const top = rows.length ? (rows[0].approved_count || 0) : 0;
+        const gap = Math.max(0, top - mineApproved + 1);
+        const msg = mineApproved >= top
+          ? `你已通过 ${mineApproved} 条线索，稳居贡献榜前列，感谢你的守护！`
+          : `你已通过 ${mineApproved} 条线索，再贡献 ${gap} 条即可挑战榜首。`;
+        rankBox.textContent = msg;
+        rankBox.hidden = false;
+      }
       if (!rows.length) {
         box.innerHTML = '<div class="submit-empty">还没有通过的投稿，成为第一位贡献者吧</div>';
         return;
@@ -201,6 +215,7 @@
       toast('提交成功，感谢你的分享！');
       e.target.reset();
       await loadMine();
+      await loadLeaderboard();
     } catch (err) {
       toast('提交失败，请稍后重试', true);
     } finally {
@@ -208,8 +223,7 @@
     }
   });
 
-  loadMine();
-  loadLeaderboard();
+  (async function init(){ await loadMine(); await loadLeaderboard(); })();
 </script>
 </body>
 </html>
