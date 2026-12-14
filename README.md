@@ -205,6 +205,7 @@ heritage-platform/
 | `73df72f` | docs: 首屏查询瘦身上线报告 Word 版 - 便于团队批注，保留章节层级、数据表格与风险提示 | 1 file changed, 0 insertions(+), 0 deletions(-) |
 | `a202fe1` | docs: 上线报告 Word 版补自动目录与页码，README 同步版式说明 - docx 正文前加 TOC 域目录(收录一/二级标题13条、带超链接、标题15pt黑体红棕色居中)，页脚加居中页码(第X页/宋体9pt灰棕)；README 新增上线报告文档小节说明 md/html/docx 三版与 Word 版目录页码需更新域，项目结构 docs 行同步 | 2 files changed, 9 insertions(+), 1 deletion(-) |
 | `5f06dfe` | docs: 汇总本次推送的完整 commit message - 记录36b6993..fd1b088共10个提交(5实质+5hook同步)的完整hash/作者/日期/message原文 | 1 file changed, 145 insertions(+) |
+| `62c449a` | tools: 新增一键推送脚本 scripts/push.sh - 封装GitHub网络技能pin通道(钉IP直连),绕过本机HTTPS_PROXY对GitHub CONNECT返回502导致的schannel报错;自动定位项目根/支持可选分支/技能缺失时明确报错 | 1 file changed, 38 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
