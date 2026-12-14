@@ -32,7 +32,7 @@
 | PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式 |
 | 我的成就 | `achievements.html` | 聚合本机足迹/打卡与云端投稿贡献派生的勋章墙（探索/坚持/贡献三类），只读现有数据、不做用户横向排名；打卡页显示最长连续，投稿页显示基于本人凭证的激励反馈 |
 | 我的非遗护照 | `passport.html` | 把本机浏览足迹化作朱砂集章墙：门类印章（浏览即点亮）、地域足迹进度、通关文牒时间线，均由本机足迹与平台真实项目数据派生；探索等级（初/识/探/博/通）纯本地纪念、不排名；可一键生成竖版探索长图（含等级印章、集章缩略与回平台二维码）保存分享 |
-| 加载与交互优化 | 全站 25 页 | 云 SDK 用 `rel=preload as=script` 在 head 提前并行下载，且 preload 与 script 标签均带 `crossorigin=anonymous` 使 CORS 模式一致、避免双份下载（实测 SDK 仍只下载 1 次、initiator 由 script 变 link，冷启动 DCL 中位数 ~913ms→~706ms）；jsdelivr CDN 预连接/dns-prefetch 提前建连；统计脚本（analytics 约 503KB）由 head async 改为 load 后 idle 动态加载，完全移出首屏关键路径、DCL 前不下载，统计对象 `WorkBuddyAnalytics` 最终仍正常就绪；i18n 动态补翻由「每次全量扫描 body」改为「只翻译新增节点 + rAF 同帧批处理」，高频筛选/搜索不再反复全站扫描；6 个搜索框加 140ms 防抖；全站返回顶部按钮（滚动超过一屏显示、平滑滚动、尊重减少动效偏好）；英文下动态计数与空状态改为语言感知字符串，消除中英夹杂 |
+| 加载与交互优化 | 全站 25 页 | 云 SDK 用 `rel=preload as=script` 在 head 提前并行下载，且 preload 与 script 标签均带 `crossorigin=anonymous` 使 CORS 模式一致、避免双份下载（实测 SDK 仍只下载 1 次、initiator 由 script 变 link，冷启动 DCL 中位数 ~913ms→~706ms）；jsdelivr CDN 预连接/dns-prefetch 提前建连；统计脚本（analytics 约 503KB）由 head async 改为 load 后 idle 动态加载，完全移出首屏关键路径、DCL 前不下载，统计对象 `WorkBuddyAnalytics` 最终仍正常就绪；i18n 动态补翻由「每次全量扫描 body」改为「只翻译新增节点 + rAF 同帧批处理」，高频筛选/搜索不再反复全站扫描；5 个列表页（非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令）的搜索框加 140ms 防抖；全站返回顶部按钮（滚动超过一屏显示、平滑滚动、尊重减少动效偏好）；英文下动态计数与空状态改为语言感知字符串，消除中英夹杂 |
 | 首屏查询瘦身 | `index.html` / `data.html` | DB 层 `heritage()` / `customs()` 支持可选 `fields`（数组或逗号串，不传仍 `select('*')`，其余页面零改动）；首页只取卡片所需 10/9 个字段，数据看板只取统计所需 4/2 个字段。实测云响应非遗 21.3KB→6.7KB（-68%）、民俗 8.3KB→3.0KB（-64%）；首页 34/18/11 统计、5+3 卡片与看板 16 项世界级/19 个地域格均不变，默认筛选与名录页 34 卡回归正常 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
 | 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索与留言评论 |
