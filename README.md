@@ -206,6 +206,7 @@ heritage-platform/
 | `a202fe1` | docs: 上线报告 Word 版补自动目录与页码，README 同步版式说明 - docx 正文前加 TOC 域目录(收录一/二级标题13条、带超链接、标题15pt黑体红棕色居中)，页脚加居中页码(第X页/宋体9pt灰棕)；README 新增上线报告文档小节说明 md/html/docx 三版与 Word 版目录页码需更新域，项目结构 docs 行同步 | 2 files changed, 9 insertions(+), 1 deletion(-) |
 | `5f06dfe` | docs: 汇总本次推送的完整 commit message - 记录36b6993..fd1b088共10个提交(5实质+5hook同步)的完整hash/作者/日期/message原文 | 1 file changed, 145 insertions(+) |
 | `62c449a` | tools: 新增一键推送脚本 scripts/push.sh - 封装GitHub网络技能pin通道(钉IP直连),绕过本机HTTPS_PROXY对GitHub CONNECT返回502导致的schannel报错;自动定位项目根/支持可选分支/技能缺失时明确报错 | 1 file changed, 38 insertions(+) |
+| `2de773e` | docs: README固化推送约定 - 明确后续统一用bash scripts/push.sh推送,不再直接git push或调整SSL/schannel配置;scripts目录说明补push.sh | 1 file changed, 4 insertions(+), 2 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
