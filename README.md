@@ -115,7 +115,7 @@ heritage-platform/
 ├── sitemap.xml       站点地图（9 个内容页 + 34 项非遗 + 18 项民俗详情页）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）
 ├── og-image.svg/png  社交分享图（1200×630）
-└── docs/             后台问题排查与修复记录、用户角色与导航权限说明
+└── docs/             后台问题排查与修复记录、用户角色与导航权限说明、首屏查询瘦身上线报告（md/html/docx 三版，Word 版含自动目录与页码）
 ```
 
 ### SEO 基础设施
@@ -123,6 +123,14 @@ heritage-platform/
 - 详情页内容为云数据库动态渲染：`core.js` 的 `setSEO()` 在数据加载后更新 title / description / og:title / og:description / og:url，社交分享可抓取到具体项目信息。
 - **JSON-LD 结构化数据**（`core.js` 的 `setJSONLD(id, data)` 幂等注入，`breadcrumb()` 生成面包屑）：首页静态写死 `WebSite + Organization + SearchAction`；非遗/民俗详情页动态注入 `CreativeWork + BreadcrumbList`；传承人档案页 `Person + knowsAbout`（只写经核实字段）；三个列表页 `CollectionPage + ItemList`。所有 URL 均带 sharecode 以通过平台门禁。schema.org 无专门"非遗"类型，项目统一用 `CreativeWork` 表达。
 - 新增非遗/民俗项目后，需更新 `scripts/gen_seo.py` 顶部的 `HERITAGE_IDS` / `CUSTOM_IDS` 并重跑 `python3 scripts/gen_seo.py` 刷新 sitemap；脚本幂等，不会重复注入 meta。列表页 ItemList 基于全量数据动态生成，无需手改。
+
+### 上线报告文档
+
+`docs/上线报告-首屏查询瘦身.*` 以三种格式交付同一份上线报告：
+
+- **Markdown**（`.md`）：可编辑源文件，便于继续修订与归档。
+- **HTML**（`.html`）：带样式的预览版，支持浏览器直接打印。
+- **Word**（`.docx`）：便于团队批注，保留章节层级、数据表格与风险提示框；正文前含**自动目录**（Word `TOC` 域，收录一/二级标题共 13 条、条目带超链接，标题为 15pt 黑体红棕色居中），页脚含**居中页码**（"第 X 页"，宋体 9pt 灰棕色）。目录条目页码为域缓存值（显示 0），用 Word/WPS 打开后更新域即显示实际页码。
 
 ## Git 仓库与提交记录
 
