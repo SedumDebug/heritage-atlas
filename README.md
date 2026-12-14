@@ -192,6 +192,7 @@ heritage-platform/
 | `04aeb89` | perf: 页面加载速度优化 - 统计脚本(analytics约503KB)由head async改为load后idle动态加载,完全移出首屏关键路径且DCL前不下载(统计对象最终仍正常就绪);评估并回退defer/external-SDK-preload/SW导航SWR三种高风险方案(分别因破坏内联脚本依赖/双份下载/门禁与新鲜度风险) | 26 files changed, 226 insertions(+), 26 deletions(-) |
 | `a6da902` | perf: 云 SDK 预加载优化 - head 加 rel=preload as=script 提前并行下载体积71KB的 index.global.js, preload 与 script 标签均带 crossorigin=anonymous 使 CORS 模式一致避免双份下载(修正上一轮只给preload加crossorigin导致双下载的问题); A/B实测SDK仍下载1次(initiator script->link)、冷启动DCL中位数913->706ms(-23%),全站25页覆盖,功能/双语零回归 | 26 files changed, 51 insertions(+), 26 deletions(-) |
 | `162301f` | perf: 首屏查询瘦身 - DB层heritage/customs支持可选fields(默认仍select('*')，其余页面零改动)；首页只取卡片10/9字段、数据看板只取统计4/2字段；实测云响应非遗21.3KB->6.7KB(-68%)、民俗8.3KB->3.0KB(-64%)，统计/卡片/筛选/名录页回归正常 | 4 files changed, 24 insertions(+), 4 deletions(-) |
+| `46425e8` | fix: 首屏fields兼容SW旧缓存 - core.js被stale-while-revalidate命中旧版时内联脚本改用全字段降级,避免LIST_FIELDS未定义导致首页/看板加载失败 | 2 files changed, 8 insertions(+), 4 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
