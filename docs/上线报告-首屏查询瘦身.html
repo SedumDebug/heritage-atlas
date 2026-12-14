@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>华韵 · 非遗数字馆｜首屏查询瘦身上线报告</title>
+<style>
+  :root{
+    --bg:#f7f4ee; --paper:#fffdf9; --ink:#2b2620; --ink2:#6b6155; --ink3:#948b7e;
+    --line:#e8e0d3; --accent:#9c3f35; --accent-soft:#fbeeeb; --green:#3f6b53; --green-soft:#edf5ef;
+    --gold:#b08b4b; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:48px 26px 80px}
+  header.hero{position:relative;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:44px 46px;box-shadow:0 12px 40px rgba(80,60,40,.06)}
+  header.hero:before{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;border:1px solid rgba(156,63,53,.12);box-shadow:0 0 0 26px rgba(176,139,75,.05),0 0 0 54px rgba(176,139,75,.035)}
+  .eyebrow{font-size:12px;letter-spacing:.24em;color:var(--accent);font-weight:700;text-transform:uppercase}
+  h1{margin:12px 0 8px;font-size:32px;line-height:1.35;letter-spacing:.02em}
+  .sub{color:var(--ink2);font-size:15px;margin:0}
+  .badge{display:inline-flex;align-items:center;gap:6px;margin-top:18px;padding:7px 14px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:13px;font-weight:700;border:1px solid rgba(63,107,83,.18)}
+  .badge i{width:7px;height:7px;border-radius:50%;background:#4f9a6d;display:inline-block}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:20px 0 34px}
+  .meta div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+  .meta dt{font-size:12px;color:var(--ink3);letter-spacing:.08em;margin-bottom:4px}
+  .meta dd{margin:0;font-size:14px;word-break:break-all;color:var(--ink)}
+  .meta code{font-size:12px;background:#f4efe6;padding:2px 6px;border-radius:5px}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:28px 32px;margin:0 0 18px}
+  h2{font-size:20px;margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--line);letter-spacing:.02em}
+  h2 .n{color:var(--gold);font-weight:600;margin-right:10px;font-variant-numeric:tabular-nums}
+  h3{font-size:15px;margin:22px 0 10px;color:var(--ink)}
+  p{margin:10px 0;color:var(--ink2);font-size:14px}
+  ul{margin:10px 0;padding-left:22px;color:var(--ink2);font-size:14px}
+  li{margin:5px 0}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0 6px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#faf6ef;color:var(--ink2);font-weight:700;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td code,.inline-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;background:#f4efe6;padding:2px 6px;border-radius:5px;color:#7a4a35}
+  .ok{color:var(--green);font-weight:700}
+  .accent{color:var(--accent);font-weight:700}
+  .num{font-variant-numeric:tabular-nums;font-weight:700}
+  .callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:16px 20px;border-radius:0 10px 10px 0;margin:16px 0}
+  .callout strong{color:var(--accent)}
+  .note{border-left:3px solid var(--gold);background:#fdf8ee;padding:14px 18px;border-radius:0 10px 10px 0;margin:14px 0;font-size:13.5px;color:var(--ink2)}
+  pre{background:#2f2b26;color:#f3ead9;border-radius:10px;padding:16px 18px;overflow:auto;font-size:12.5px;line-height:1.7;margin:12px 0}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:16px 0 4px}
+  .kpi div{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fdfaf4}
+  .kpi .k{font-size:12px;color:var(--ink3);letter-spacing:.06em}
+  .kpi .v{font-size:26px;color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+  .kpi .d{font-size:12px;color:var(--ink2);margin-top:2px}
+  footer{text-align:center;color:var(--ink3);font-size:12px;padding:18px 0 0}
+  @media(max-width:720px){.wrap{padding:24px 14px 56px}header.hero{padding:30px 24px}h1{font-size:26px}section{padding:22px 18px}table{font-size:12.5px}th,td{padding:8px}}
+  @media print{body{background:#fff}.wrap{max-width:none;padding:0}header.hero,section{box-shadow:none;border-color:#ddd;break-inside:avoid}header.hero:before{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">Heritage Atlas · Release Report</div>
+  <h1>华韵 · 非遗数字馆<br>首屏查询瘦身上线报告</h1>
+  <p class="sub">2026-12-14 ｜ Web 应用覆盖更新 ｜ 同应用、同链接、同分享码</p>
+  <div class="badge"><i></i> 冒烟验证通过 · 零 JS 错误</div>
+</header>
+
+<dl class="meta">
+  <div><dt>分享链接</dt><dd>https://heritage-atlas-90444.app.workbuddy.host/?sharecode=W7WZC6GTFV</dd></div>
+  <div><dt>分享码</dt><dd><code>W7WZC6GTFV</code>（未变更）</dd></div>
+  <div><dt>应用 ID</dt><dd><code>wbapp_HDu239Evq8U1tkeLkhqQt2</code></dd></div>
+  <div><dt>发布次数</dt><dd>2 次（首次同步 + 缓存兼容修正后复发）</dd></div>
+</dl>
+
+<section>
+  <h2><span class="n">01</span>背景与目标</h2>
+  <p>首页与数据看板首屏通过 <code>DB.heritage()</code> / <code>DB.customs()</code> 拉取全表（<code>select('*')</code>），其中 <code>history</code>、<code>technique</code>、<code>inheritance</code>、<code>geo_note</code>、<code>created_at/updated_at</code> 等详情大字段在首屏完全用不到，却随每次请求一并下载。</p>
+  <p>本次目标是在<strong>不改数据库结构、不改 RLS、不影响其他页面</strong>的前提下，做一版小范围可选字段方案，减少首屏云响应体积，并完成发布与线上冒烟验证。</p>
+</section>
+
+<section>
+  <h2><span class="n">02</span>改动清单</h2>
+  <table>
+    <thead><tr><th>文件</th><th>改动内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>js/core.js</code></td><td><code>DB.heritage()</code> / <code>DB.customs()</code> 新增可选 <code>params.fields</code>（数组或逗号串），不传时仍 <code>select('*')</code>；新增 <code>LIST_FIELDS</code> 集中定义字段集合</td></tr>
+      <tr><td><code>index.html</code></td><td>首页只取卡片所需字段（非遗 10 / 民俗 9）；加 SW 旧缓存降级：旧 <code>core.js</code> 无 <code>LIST_FIELDS</code> 时退回全字段</td></tr>
+      <tr><td><code>data.html</code></td><td>看板只取统计所需字段（非遗 4 / 民俗 2）；同样加旧缓存降级</td></tr>
+      <tr><td><code>README.md</code></td><td>功能表与提交记录同步</td></tr>
+      <tr><td><code>sw.js</code></td><td>未改动，保持缓存版本 <code>v9</code> 与 <code>networkFirstNav</code> 策略</td></tr>
+    </tbody>
+  </table>
+  <h3>字段集合</h3>
+  <ul>
+    <li>首页非遗卡片：<code>id,title,category,level,province,region,intro,tags,featured,sort_order</code></li>
+    <li>首页民俗卡片：<code>id,name,category,timing,region,intro,tags,featured,sort_order</code></li>
+    <li>看板非遗统计：<code>id,level,category,province</code></li>
+    <li>看板民俗统计：<code>id,category</code></li>
+  </ul>
+  <p>所有字段均已通过数据表结构核对，确认存在且类型匹配。</p>
+</section>
+
+<section>
+  <h2><span class="n">03</span>发布信息</h2>
+  <table>
+    <thead><tr><th>项</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>首次发布</td><td class="ok">成功，verified: true，链接不变</td></tr>
+      <tr><td>复发原因</td><td>发布前发现 PWA 缓存兼容风险（见第 06 节）</td></tr>
+      <tr><td>最终发布</td><td class="ok">成功，verified: true，链接不变</td></tr>
+      <tr><td>部署形态</td><td>静态站点，沿用原沙箱与原应用记录</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">04</span>验证口径</h2>
+  <ul>
+    <li><strong>HTTP 层</strong>：对线上域名带分享码逐页请求，记录状态码与响应体积。</li>
+    <li><strong>浏览器层</strong>：Chrome 无头模式 + CDP，全新浏览器配置（无 SW 历史缓存），访问线上链接抓取真实云请求、DOM 结果与运行时错误。</li>
+    <li><strong>对比来源</strong>：精简后体积取自线上真实请求；全量体积取自本地同环境 A/B 实测，口径一致可比。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">05</span>冒烟验证结果</h2>
+
+  <h3>5.1 HTTP 状态</h3>
+  <table>
+    <thead><tr><th>路径</th><th>状态码</th><th>下载字节</th></tr></thead>
+    <tbody>
+      <tr><td><code>/</code>（首页）</td><td class="ok">200</td><td class="num">9,203</td></tr>
+      <tr><td><code>index.html</code></td><td class="ok">200</td><td class="num">9,203</td></tr>
+      <tr><td><code>data.html</code></td><td class="ok">200</td><td class="num">6,007</td></tr>
+      <tr><td><code>heritage.html</code></td><td class="ok">200</td><td class="num">9,834</td></tr>
+      <tr><td><code>customs.html</code></td><td class="ok">200</td><td class="num">6,681</td></tr>
+      <tr><td><code>tour.html</code></td><td class="ok">200</td><td class="num">10,687</td></tr>
+      <tr><td><code>passport.html</code></td><td class="ok">200</td><td class="num">28,953</td></tr>
+      <tr><td><code>js/core.js</code></td><td class="ok">200</td><td class="num">49,569</td></tr>
+      <tr><td><code>sw.js</code></td><td class="ok">200</td><td class="num">3,973</td></tr>
+    </tbody>
+  </table>
+  <p>全部 200，无 404 / 500。</p>
+
+  <h3>5.2 首屏云请求体积</h3>
+  <div class="kpi">
+    <div><div class="k">非遗项目</div><div class="v">−68.3%</div><div class="d">21,261 B → 6,744 B</div></div>
+    <div><div class="k">民俗条目</div><div class="v">−63.7%</div><div class="d">8,278 B → 3,006 B</div></div>
+    <div><div class="k">合计</div><div class="v">−67.0%</div><div class="d">29,539 B → 9,750 B</div></div>
+  </div>
+  <p>线上抓到的 <code>select</code> 参数与预期完全一致，精简字段确实生效，未退化为 <code>select('*')</code>。</p>
+
+  <h3>5.3 页面功能</h3>
+  <table>
+    <thead><tr><th>页面</th><th>验证项</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>首页</td><td>统计数字</td><td>非遗 <span class="num">34</span>、民俗 <span class="num">18</span>、门类 <span class="num">11</span></td></tr>
+      <tr><td>首页</td><td>卡片渲染</td><td>精选 5 张 + 民俗 3 张，首卡「中国书法」，简介完整</td></tr>
+      <tr><td>首页</td><td>运行时错误</td><td class="ok">0</td></tr>
+      <tr><td>数据看板</td><td>统计</td><td>34 / 18 / 11 / 世界级 <span class="num">16</span></td></tr>
+      <tr><td>数据看板</td><td>地域格 / 错误</td><td><span class="num">19</span> 个地域格，错误 <span class="ok">0</span></td></tr>
+      <tr><td>非遗名录</td><td>卡片 / 错误</td><td><span class="num">34</span> 张，首项「中国书法」，错误 <span class="ok">0</span></td></tr>
+      <tr><td>详情页</td><td><code>id=1</code></td><td>标题「中国书法」，正文正常（840 字符），错误 <span class="ok">0</span></td></tr>
+    </tbody>
+  </table>
+  <p>补充：本地验证覆盖分类筛选（6 条）、等级 + limit（3 条）、精选民俗（3 条）、默认全字段查询（34 条 / 23 个字段），均正常。</p>
+  <div class="note">首次抓取看板与详情页时，冒烟脚本的等待条件与 URL 参数拼接有误，读到了「加载中」与「未找到该项目」；修正脚本后复验通过。属于验证脚本问题，不是线上故障。</div>
+</section>
+
+<section>
+  <h2><span class="n">06</span>风险与处置</h2>
+  <div class="callout">
+    <strong>风险：Service Worker 静态资源策略导致新旧版本错配。</strong><br>
+    <code>sw.js</code> 对 JS/CSS 采用 stale-while-revalidate。老用户在发布后首次打开新 <code>index.html</code> 时，可能命中仍缓存着的旧 <code>core.js</code>（其中没有 <code>LIST_FIELDS</code>），内联脚本引用该常量会抛 <code>ReferenceError</code>，首页会显示「数据加载失败，请刷新重试」。
+  </div>
+  <h3>处置</h3>
+  <p>在 <code>index.html</code> 与 <code>data.html</code> 中改用能力检测：</p>
+  <pre>const f = typeof LIST_FIELDS !== 'undefined'
+  ? LIST_FIELDS
+  : { heritageCard: '*', customCard: '*' }; // 看板对应 heritageStats/customStats</pre>
+  <p>旧 <code>core.js</code> 场景下退回全字段查询，页面照常工作；第二次加载拿到新 <code>core.js</code> 后自动启用精简字段。该修复已重新发布并复验通过。</p>
+  <p><strong>未采用方案：</strong>未提升 SW 缓存版本，避免全站资源强制回源带来的额外波动；若后续希望老用户首次访问即享受精简收益，可单独评估版本升级。</p>
+</section>
+
+<section>
+  <h2><span class="n">07</span>提交记录</h2>
+  <table>
+    <thead><tr><th>提交</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>162301f</code></td><td>perf：DB 层支持可选 <code>fields</code>，首页与看板启用精简字段</td></tr>
+      <tr><td><code>73a0692</code></td><td>docs：自动同步提交记录</td></tr>
+      <tr><td><code>46425e8</code></td><td>fix：SW 旧缓存降级兼容</td></tr>
+      <tr><td><code>f7436eb</code></td><td>docs：自动同步提交记录</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2><span class="n">08</span>结论</h2>
+  <ol>
+    <li>首屏云响应体积下降约 <span class="accent">67%</span>，线上确认精简字段真实生效。</li>
+    <li>首页、看板、名录、详情页功能与数据全部正常，统计口径未变。</li>
+    <li>四页零 JS 错误，HTTP 层无异常。</li>
+    <li>PWA 新旧缓存错配风险已识别并通过降级方案消除，修复已上线复验。</li>
+  </ol>
+  <p>发布链接与分享码保持不变，本次上线完成。</p>
+</section>
+
+<footer>华韵 · 非遗数字馆 ｜ 上线报告 ｜ 2026-12-14</footer>
+</div>
+</body>
+</html>
