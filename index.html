@@ -141,9 +141,11 @@
   renderChrome('home');
   (async function(){
     try {
+      // SW 静态资源是 stale-while-revalidate：老用户首开可能命中旧 core.js（无 LIST_FIELDS），此时退回全字段，避免报错
+      const f = typeof LIST_FIELDS !== 'undefined' ? LIST_FIELDS : { heritageCard: '*', customCard: '*' };
       const [heritage, customs, cats] = await Promise.all([
-        DB.heritage({ fields: LIST_FIELDS.heritageCard }),
-        DB.customs({ fields: LIST_FIELDS.customCard }),
+        DB.heritage({ fields: f.heritageCard }),
+        DB.customs({ fields: f.customCard }),
         DB.categories()
       ]);
       document.querySelector('[data-stat=heritage]').textContent = heritage.length;

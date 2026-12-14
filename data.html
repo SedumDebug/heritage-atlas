@@ -80,9 +80,11 @@
 
   (async function(){
     try {
+      // 兼容 SW 缓存中的旧 core.js：无 LIST_FIELDS 时退回全字段
+      const f = typeof LIST_FIELDS !== 'undefined' ? LIST_FIELDS : { heritageStats: '*', customStats: '*' };
       const [heritage, customs, cats] = await Promise.all([
-        DB.heritage({ fields: LIST_FIELDS.heritageStats }),
-        DB.customs({ fields: LIST_FIELDS.customStats }),
+        DB.heritage({ fields: f.heritageStats }),
+        DB.customs({ fields: f.customStats }),
         DB.categories()
       ]);
       const levels = countBy(heritage,'level');
