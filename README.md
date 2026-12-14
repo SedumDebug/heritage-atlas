@@ -194,6 +194,7 @@ heritage-platform/
 | `162301f` | perf: 首屏查询瘦身 - DB层heritage/customs支持可选fields(默认仍select('*')，其余页面零改动)；首页只取卡片10/9字段、数据看板只取统计4/2字段；实测云响应非遗21.3KB->6.7KB(-68%)、民俗8.3KB->3.0KB(-64%)，统计/卡片/筛选/名录页回归正常 | 4 files changed, 24 insertions(+), 4 deletions(-) |
 | `46425e8` | fix: 首屏fields兼容SW旧缓存 - core.js被stale-while-revalidate命中旧版时内联脚本改用全字段降级,避免LIST_FIELDS未定义导致首页/看板加载失败 | 2 files changed, 8 insertions(+), 4 deletions(-) |
 | `62b5686` | docs: 首屏查询瘦身上线报告 - 汇总改动清单/发布信息/验证口径/HTTP与云请求体积/页面功能/PWA缓存风险处置/提交记录与结论 | 2 files changed, 349 insertions(+) |
+| `73df72f` | docs: 首屏查询瘦身上线报告 Word 版 - 便于团队批注，保留章节层级、数据表格与风险提示 | 1 file changed, 0 insertions(+), 0 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
