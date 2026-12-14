@@ -21,13 +21,34 @@
 })();
 </script>
 
-<!-- 合规：腾讯地图 GL JS 代理模式，密钥由 WorkBuddy 后端持有，前端零密钥 -->
+<!-- 合规：腾讯地图 GL JS。默认走 WorkBuddy 零 key 代理；公网静态访问可填入自己的 key -->
 <script type="text/javascript">
-  window._TMapSecurityConfig = {
-    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
-  };
+  // ★ 公网地图 key 配置 ★
+  // 线上静态托管无法使用 WorkBuddy 本地代理（指向访客本机的 127.0.0.1，不可达），
+  // 如需在线上显示底图，请到腾讯位置服务开放平台免费申请 key 并替换下面整段占位符：
+  //   申请入口 https://lbs.qq.com/dev/console/application/mine
+  //   创建应用 → 勾选「WebServiceAPI / JavaScript GL」→ 复制 key → 配置 Referer 域名白名单
+  // 替换后重新发布即可；前端明文 key 务必配合 Referer 白名单防盗用。
+  window.HY_TMAP_KEY = '请到腾讯位置服务开放平台申请自己的key并替换此占位符';
+
+  (function () {
+    var key = String(window.HY_TMAP_KEY || '').trim();
+    var hasKey = key && !/请到|占位符|替换|YOUR_KEY|your_key/i.test(key);
+    window.__HY_TMAP_HAS_KEY = !!hasKey;
+    var sdk = document.createElement('script');
+    if (hasKey) {
+      // 非默认场景：自带 key，SDK URL 带 key；不设置 _TMapSecurityConfig（两者并用会白屏）
+      sdk.src = 'https://map.qq.com/api/gljs?v=1.exp&key=' + encodeURIComponent(key);
+    } else {
+      // 默认场景：零 key 合规代理，密钥由 WorkBuddy 后端持有，占位符由运行时替换
+      window._TMapSecurityConfig = {
+        serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__'
+      };
+      sdk.src = 'https://map.qq.com/api/gljs?v=1.exp';
+    }
+    document.head.appendChild(sdk);
+  })();
 </script>
-<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
 
 <meta name="description" content="在地图上探索中华非物质文化遗产与民俗的地域分布，按门类与级别筛选，定位每一项技艺与习俗的地域参考点。">
 <meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
@@ -152,9 +173,12 @@
   }
 
   function initMap() {
-    // 合规代理占位符若未被运行时替换（如公网静态访问），本地代理不可用 → 走降级视图
-    var host = (window._TMapSecurityConfig && window._TMapSecurityConfig.serviceHost) || '';
-    if (host.indexOf('__WB_') !== -1) { showMapError(); return; }
+    // 自带 key 模式：SDK 用 key 直连官方服务，无需本地代理
+    // 零 key 代理模式：占位符未替换（公网静态访问）时本地代理不可用 → 降级视图
+    if (!window.__HY_TMAP_HAS_KEY) {
+      var host = (window._TMapSecurityConfig && window._TMapSecurityConfig.serviceHost) || '';
+      if (host.indexOf('__WB_') !== -1) { showMapError(); return; }
+    }
     if (typeof TMap === 'undefined') { showMapError(); return; }
     try {
       map = new TMap.Map('map-canvas', {
