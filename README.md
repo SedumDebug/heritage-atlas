@@ -209,6 +209,7 @@ heritage-platform/
 | `2de773e` | docs: README固化推送约定 - 明确后续统一用bash scripts/push.sh推送,不再直接git push或调整SSL/schannel配置;scripts目录说明补push.sh | 1 file changed, 4 insertions(+), 2 deletions(-) |
 | `323a9a3` | docs: 修正README防抖计数 6个搜索框->5个列表页(非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令),逐页核对实际各接入1处140ms防抖 | 1 file changed, 1 insertion(+), 1 deletion(-) |
 | `d84da64` | feat: 地图底图升级+SW缓存v10 - map.html改三通道(key占位符直连/零key合规代理/降级清单),填入自有key后线上可显示真实底图,不内嵌有效key;SW缓存v9->v10触发预缓存刷新让老用户首载拿fields瘦身core.js(导航仍network-first,策略不变);附key申请指引文档,README同步 | 4 files changed, 113 insertions(+), 12 deletions(-) |
+| `c0df981` | docs: 腾讯地图Key申请指引Word版 - 由md导出,保留五章节/提示框/key示例/三通道对照表/常见问题,并在引言后加操作步骤速览表(申请-填入-发布-验证四步,步骤与关键结果合并为两列);便于发团队与打印 | 1 file changed, 0 insertions(+), 0 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
