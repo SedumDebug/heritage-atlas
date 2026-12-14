@@ -203,6 +203,7 @@ heritage-platform/
 | `46425e8` | fix: 首屏fields兼容SW旧缓存 - core.js被stale-while-revalidate命中旧版时内联脚本改用全字段降级,避免LIST_FIELDS未定义导致首页/看板加载失败 | 2 files changed, 8 insertions(+), 4 deletions(-) |
 | `62b5686` | docs: 首屏查询瘦身上线报告 - 汇总改动清单/发布信息/验证口径/HTTP与云请求体积/页面功能/PWA缓存风险处置/提交记录与结论 | 2 files changed, 349 insertions(+) |
 | `73df72f` | docs: 首屏查询瘦身上线报告 Word 版 - 便于团队批注，保留章节层级、数据表格与风险提示 | 1 file changed, 0 insertions(+), 0 deletions(-) |
+| `a202fe1` | docs: 上线报告 Word 版补自动目录与页码，README 同步版式说明 - docx 正文前加 TOC 域目录(收录一/二级标题13条、带超链接、标题15pt黑体红棕色居中)，页脚加居中页码(第X页/宋体9pt灰棕)；README 新增上线报告文档小节说明 md/html/docx 三版与 Word 版目录页码需更新域，项目结构 docs 行同步 | 2 files changed, 9 insertions(+), 1 deletion(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
