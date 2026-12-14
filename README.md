@@ -111,7 +111,7 @@ heritage-platform/
 ├── sw.js             PWA Service Worker（预缓存 + 离线回退 + 公开数据缓存）
 ├── manifest.webmanifest  PWA 应用清单（主屏图标/主题色/快捷方式）
 ├── icon-192.png / icon-512.png  PWA 主屏图标
-├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）
+├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）、push.sh（一键推送，绕过 schannel/代理问题）
 ├── sitemap.xml       站点地图（9 个内容页 + 34 项非遗 + 18 项民俗详情页）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）
 ├── og-image.svg/png  社交分享图（1200×630）
@@ -209,7 +209,9 @@ heritage-platform/
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
-> 说明：本项目不使用本地数据库文件，非遗与民俗数据存于 WorkBuddy 云数据库；`js/core.js` 中的 `publicConfig` 为可公开的客户端配置（endpoint / publishableKey），不含任何密钥。后续改动直接 `git add` → `git commit` → `git push` 即可。
+> 说明：本项目不使用本地数据库文件，非遗与民俗数据存于 WorkBuddy 云数据库；`js/core.js` 中的 `publicConfig` 为可公开的客户端配置（endpoint / publishableKey），不含任何密钥。
+>
+> **推送方式（固定约定）**：后续改动 `git add` → `git commit` 后，统一用 `bash scripts/push.sh` 推送，**不要再直接 `git push` 或调整 SSL/schannel 配置**。脚本走 GitHub 网络技能的 pin 通道（钉 IP 直连）绕过本机 `HTTPS_PROXY` 对 GitHub CONNECT 返回 502 / schannel 断连的问题，已实测可用；支持可选分支参数（默认 `master`）。
 
 ### 提交记录自动同步
 
