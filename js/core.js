@@ -22,12 +22,22 @@ function unwrap({ data, error }) {
   return data;
 }
 
+// 首屏卡片/统计只需要的字段；详情大字段（history/technique/geo_note 等）按需在详情页单独取
+const LIST_FIELDS = {
+  heritageCard: 'id,title,category,level,province,region,intro,tags,featured,sort_order',
+  customCard: 'id,name,category,timing,region,intro,tags,featured,sort_order',
+  heritageStats: 'id,level,category,province',
+  customStats: 'id,category',
+};
+
 const DB = {
   async categories() {
     return unwrap(await cloud.database.from('categories').select('*').order('sort_order'));
   },
   async heritage(params = {}) {
-    let q = cloud.database.from('heritage_items').select('*').order('sort_order');
+    // params.fields 可为数组或逗号串；不传时保持 select('*')，其他页面行为不变
+    const fields = Array.isArray(params.fields) ? params.fields.join(',') : (params.fields || '*');
+    let q = cloud.database.from('heritage_items').select(fields).order('sort_order');
     if (params.category) q = q.eq('category', params.category);
     if (params.level) q = q.eq('level', params.level);
     if (params.province) q = q.eq('province', params.province);
@@ -39,7 +49,8 @@ const DB = {
     return unwrap(await cloud.database.from('heritage_items').select('*').eq('id', id).maybeSingle());
   },
   async customs(params = {}) {
-    let q = cloud.database.from('folk_customs').select('*').order('sort_order');
+    const fields = Array.isArray(params.fields) ? params.fields.join(',') : (params.fields || '*');
+    let q = cloud.database.from('folk_customs').select(fields).order('sort_order');
     if (params.category) q = q.eq('category', params.category);
     if (params.featured) q = q.eq('featured', true);
     if (params.limit) q = q.limit(params.limit);

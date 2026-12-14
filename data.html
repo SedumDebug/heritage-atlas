@@ -80,7 +80,11 @@
 
   (async function(){
     try {
-      const [heritage, customs, cats] = await Promise.all([DB.heritage(), DB.customs(), DB.categories()]);
+      const [heritage, customs, cats] = await Promise.all([
+        DB.heritage({ fields: LIST_FIELDS.heritageStats }),
+        DB.customs({ fields: LIST_FIELDS.customStats }),
+        DB.categories()
+      ]);
       const levels = countBy(heritage,'level');
       const world = heritage.filter(x=>String(x.level||'').includes('世界')).length;
       document.getElementById('stat-grid').innerHTML = `

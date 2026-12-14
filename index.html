@@ -141,7 +141,11 @@
   renderChrome('home');
   (async function(){
     try {
-      const [heritage, customs, cats] = await Promise.all([DB.heritage(), DB.customs(), DB.categories()]);
+      const [heritage, customs, cats] = await Promise.all([
+        DB.heritage({ fields: LIST_FIELDS.heritageCard }),
+        DB.customs({ fields: LIST_FIELDS.customCard }),
+        DB.categories()
+      ]);
       document.querySelector('[data-stat=heritage]').textContent = heritage.length;
       document.querySelector('[data-stat=custom]').textContent = customs.length;
       document.querySelector('[data-stat=cat]').textContent = cats.length;
