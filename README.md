@@ -207,6 +207,7 @@ heritage-platform/
 | `5f06dfe` | docs: 汇总本次推送的完整 commit message - 记录36b6993..fd1b088共10个提交(5实质+5hook同步)的完整hash/作者/日期/message原文 | 1 file changed, 145 insertions(+) |
 | `62c449a` | tools: 新增一键推送脚本 scripts/push.sh - 封装GitHub网络技能pin通道(钉IP直连),绕过本机HTTPS_PROXY对GitHub CONNECT返回502导致的schannel报错;自动定位项目根/支持可选分支/技能缺失时明确报错 | 1 file changed, 38 insertions(+) |
 | `2de773e` | docs: README固化推送约定 - 明确后续统一用bash scripts/push.sh推送,不再直接git push或调整SSL/schannel配置;scripts目录说明补push.sh | 1 file changed, 4 insertions(+), 2 deletions(-) |
+| `323a9a3` | docs: 修正README防抖计数 6个搜索框->5个列表页(非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令),逐页核对实际各接入1处140ms防抖 | 1 file changed, 1 insertion(+), 1 deletion(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
