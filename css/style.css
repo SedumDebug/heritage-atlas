@@ -1099,6 +1099,20 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
 .ai-input-bar input::placeholder{color:var(--ink-3)}
 .ai-input-bar .btn{white-space:nowrap}
 .ai-disclaimer{text-align:center;font-size:11px;color:var(--ink-3);padding:0 20px 14px;flex:none}
+.ai-turn{font-size:11px;color:var(--ink-3);white-space:nowrap;border:1px solid var(--line-2);border-radius:12px;padding:3px 8px}
+.ai-followups{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;max-width:100%}
+.ai-followups-label,.ai-related-label{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.ai-follow-chip{background:rgba(47,107,95,.06);border:1px dashed var(--line);border-radius:16px;padding:4px 10px;font-size:11px;color:var(--jade);cursor:pointer;font-family:var(--sans);transition:all .2s}
+.ai-follow-chip:hover{background:var(--jade);border-color:var(--jade);color:#fff}
+.ai-related{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-top:2px}
+.ai-related-link{font-size:11px;color:var(--cinnabar);text-decoration:none;border-bottom:1px dotted var(--cinnabar);line-height:1.6}
+.ai-related-link:hover{color:var(--jade);border-color:var(--jade)}
+.ai-compare{border-top:1px solid var(--line);margin-top:18px;padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.ai-compare-title{font-size:12px;letter-spacing:1px;color:var(--cinnabar)}
+.ai-compare select{width:100%;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink);font-size:12px;font-family:var(--sans);padding:7px 8px;outline:none}
+.ai-compare select:focus{border-color:var(--jade)}
+.ai-compare-vs{text-align:center;font-size:10px;color:var(--ink-3);letter-spacing:2px}
+.ai-compare .btn{align-self:stretch;justify-content:center}
 
 /* ===== 传承人档案页 master.html ===== */
 .master-back{margin-bottom:24px}
@@ -1165,7 +1179,13 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
   .master-hero::after{font-size:150px}
   .master-detail-grid{grid-template-columns:1fr}
   .master-rel-grid{grid-template-columns:1fr}
+  .ai-layout{grid-template-columns:1fr}
   .ai-context-card{display:none}
+  .ai-context-card.has-compare{display:block;padding:14px}
+  .ai-context-card.has-compare .ai-ctx-top,
+  .ai-context-card.has-compare .ai-ctx-intro,
+  .ai-context-card.has-compare .ai-ctx-link{display:none}
+  .ai-context-card.has-compare .ai-compare{margin-top:0;border-top:0;padding-top:0}
   .ai-chat-card{height:70vh;min-height:520px}
 }
 @media(max-width:640px){

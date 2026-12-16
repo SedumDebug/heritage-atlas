@@ -44,6 +44,7 @@
         <div class="ai-chat-head">
           <span class="ai-bot-mark">韵</span>
           <div><strong>华韵 AI 讲解员</strong><small id="ai-model-label">正在连接…</small></div>
+          <span class="ai-turn" id="ai-turn">第 1 轮</span>
           <label class="ai-autospeak" title="回答后自动朗读"><input type="checkbox" id="ai-autospeak"><span>自动朗读</span></label>
           <button class="ai-reset" id="ai-reset" title="重新开始对话">↻ 新对话</button>
         </div>
@@ -64,7 +65,7 @@
           <button type="submit" id="ai-send" class="btn btn-primary">发送</button>
           <button type="button" id="ai-stop" class="btn btn-ghost" hidden>停止</button>
         </form>
-        <p class="ai-disclaimer">AI 依据平台收录资料作答，可能有疏漏；涉及具体史实请以官方名录为准。</p>
+        <p class="ai-disclaimer" id="ai-disclaimer">AI 依据平台收录资料作答，可能有疏漏；涉及具体史实请以官方名录为准。</p>
       </section>
     </div>
   </div>
@@ -85,6 +86,7 @@
   const globalMode = params.get('scope') === 'all';   // 全站跨项目问答模式
 
   let contextItem = null;
+  let guideCorpus = null;         // 语料索引：项目列表 / 更新时间 / 统计
   let history = [];               // 应用自维护的对话上下文（含 user/assistant 轮次）
   let conversationId = '';        // 应用自维护的会话关联 ID（非历史存储）
   let controller = null;          // AbortController，用于停止生成
@@ -141,13 +143,110 @@
         </div>
       </div>
       <p class="ai-ctx-intro">${esc(intro)}</p>
-      <a href="graph.html" class="btn btn-ghost btn-sm ai-ctx-link">← ${inEN ? 'Back to knowledge graph' : '返回关系图谱'}</a>`;
+      <a href="graph.html" class="btn btn-ghost btn-sm ai-ctx-link">← ${inEN ? 'Back to knowledge graph' : '返回关系图谱'}</a>
+      <div class="ai-compare" id="ai-compare">
+        <div class="ai-compare-title">${inEN ? 'Compare two projects' : '项目对比'}</div>
+        <select id="ai-compare-a" aria-label="${inEN ? 'First project' : '第一个项目'}"></select>
+        <span class="ai-compare-vs" aria-hidden="true">VS</span>
+        <select id="ai-compare-b" aria-label="${inEN ? 'Second project' : '第二个项目'}"></select>
+        <button type="button" id="ai-compare-go" class="btn btn-ghost btn-sm">${inEN ? 'Compare' : '开始对比'}</button>
+      </div>`;
+    fillCompare(corpus);
+  }
+
+  // 对比选择器只列真实项目名，问题由本地拼装，避免用户自己组织跨项目问法
+  function fillCompare(corpus) {
+    const a = document.getElementById('ai-compare-a');
+    const b = document.getElementById('ai-compare-b');
+    if (!a || !b || !corpus || !corpus.items) return;
+    const opts = corpus.items.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+    a.innerHTML = opts;
+    b.innerHTML = opts;
+    if (corpus.items.length > 1) b.selectedIndex = 1;
+    document.getElementById('ai-context-card').classList.add('has-compare');
   }
 
   function renderQuick() {
     const list = globalMode ? QUICK_ALL : QUICK;
     document.getElementById('ai-quick').innerHTML = list
       .map(q => `<button type="button" class="ai-quick-chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  }
+
+  function inEN() { return typeof I18N !== 'undefined' && I18N.isEN(); }
+
+  // 知识截止提示：与 system prompt 使用同一个 updated_at 推导的日期，口径一致
+  function setDisclaimer() {
+    const el = document.getElementById('ai-disclaimer');
+    if (!el) return;
+    const asOf = (guideCorpus && guideCorpus.asOf)
+      || (contextItem && contextItem.updated_at ? String(contextItem.updated_at).slice(0, 10) : '');
+    let scope = '';
+    if (globalMode) {
+      const c = guideCorpus || {};
+      scope = inEN()
+        ? `Sources: ${c.heritageCount || 0} heritage items, ${c.customCount || 0} customs, ${c.masterCount || 0} verified masters. `
+        : `资料范围：${c.heritageCount || 0} 项非遗、${c.customCount || 0} 条民俗、${c.masterCount || 0} 位核实传承人。`;
+    }
+    const cutoff = asOf ? (inEN() ? `Knowledge cut-off: ${asOf}. ` : `资料更新截至 ${asOf}。`) : '';
+    el.textContent = inEN()
+      ? `Answers draw only on platform records. ${scope}${cutoff}For historical details, refer to the official list.`
+      : `AI 仅依据平台收录资料作答。${scope}${cutoff}涉及具体史实请以官方名录为准。`;
+  }
+
+  function updateTurn() {
+    const el = document.getElementById('ai-turn');
+    if (!el) return;
+    const n = Math.floor(history.length / 2) + 1;
+    el.textContent = inEN() ? `Turn ${n}` : `第 ${n} 轮`;
+  }
+
+  // 回答完成后渲染「继续追问」与「相关项目」：本地生成，不额外调用大模型
+  function renderFollowups(bodyEl, question, answerText) {
+    const msg = bodyEl && bodyEl.parentElement;
+    if (!msg) return;
+    let box = msg.querySelector('.ai-followups');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'ai-followups';
+      msg.appendChild(box);
+    }
+    box.innerHTML = '';
+    const tips = AIGuide.followups({ mode: globalMode ? 'all' : 'item', question, en: inEN() });
+    if (tips.length) {
+      const label = document.createElement('span');
+      label.className = 'ai-followups-label';
+      label.textContent = inEN() ? 'Follow up:' : '继续追问：';
+      box.appendChild(label);
+      tips.forEach(q => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ai-follow-chip';
+        b.dataset.q = q;
+        b.textContent = q;
+        box.appendChild(b);
+      });
+      scrollBottom();
+    }
+    // 回答中提到的馆内项目：点击直达详情；语料加载失败时静默降级
+    AIGuide.corpus().then(c => {
+      const rel = AIGuide.relatedItems(answerText, c, 3);
+      if (!rel.length || !box.isConnected) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'ai-related';
+      const lab = document.createElement('span');
+      lab.className = 'ai-related-label';
+      lab.textContent = inEN() ? 'Related:' : '相关项目：';
+      wrap.appendChild(lab);
+      rel.forEach(x => {
+        const a = document.createElement('a');
+        a.href = x.href;
+        a.className = 'ai-related-link';
+        a.textContent = x.name;
+        wrap.appendChild(a);
+      });
+      box.appendChild(wrap);
+      scrollBottom();
+    }).catch(() => {});
   }
 
   function scrollBottom() {
@@ -380,6 +479,8 @@
       history.push({ role: 'user', content: r.question });
       history.push({ role: 'assistant', content: r.text });
       if (history.length > 12) history = history.slice(-12);
+      renderFollowups(answerEl, r.question, r.text);
+      updateTurn();
     } catch (e) {
       const info = AIGuide.friendlyError(e);
       answerEl.textContent = info.msg;
@@ -409,6 +510,28 @@
     if (chip) ask(chip.dataset.q);
   });
 
+  // 回答下方的追问 chip：沿用同一条 history，实现「接着上一句问」
+  document.getElementById('ai-messages').addEventListener('click', e => {
+    const chip = e.target.closest('.ai-follow-chip');
+    if (chip && !generating) ask(chip.dataset.q);
+  });
+
+  // 全站模式下选两个真实项目，自动拼出对比问题
+  document.getElementById('ai-context-card').addEventListener('click', e => {
+    if (!e.target.closest('#ai-compare-go')) return;
+    const a = document.getElementById('ai-compare-a');
+    const b = document.getElementById('ai-compare-b');
+    if (!a || !b) return;
+    const na = a.value, nb = b.value;
+    if (!na || !nb || na === nb) {
+      toast(inEN() ? 'Please choose two different projects' : '请选择两个不同的项目', true);
+      return;
+    }
+    ask(inEN()
+      ? `Compare "${na}" and "${nb}" in terms of region, category, level and inheritors, and explain how they are related.`
+      : `请比较「${na}」和「${nb}」在地域、门类、级别、传承人方面的异同，并说明它们之间的关联。`);
+  });
+
   document.getElementById('ai-stop').addEventListener('click', () => {
     Voice.stop();
     Speech.stop();
@@ -420,6 +543,7 @@
     if (controller) controller.abort();
     Speech.stop();
     newConversation();
+    updateTurn();
     const box = document.getElementById('ai-messages');
     const hello = globalMode
       ? (typeof I18N !== 'undefined' && I18N.isEN()
@@ -459,7 +583,9 @@
       document.getElementById('ai-context-card').innerHTML = `<div class="loading">${inEN ? 'Indexing the collection…' : '正在整理全站资料…'}</div>`;
       try {
         const corpus = await AIGuide.corpus();
+        guideCorpus = corpus;
         renderGlobalContext(corpus);
+        setDisclaimer();
       } catch {
         document.getElementById('ai-context-card').innerHTML = `<div class="empty">${inEN ? 'Failed to load collection data. Please refresh.' : '全站资料加载失败，请刷新重试'}</div>`;
         document.getElementById('ai-input').disabled = true;
@@ -479,6 +605,7 @@
       if (!contextItem) throw new Error('not found');
       renderContext(contextItem);
       renderQuick();
+      setDisclaimer();
       prefetchModel();
     } catch {
       document.getElementById('ai-context-card').innerHTML = '<div class="empty">未找到该项目，请从详情页重新进入</div>';
