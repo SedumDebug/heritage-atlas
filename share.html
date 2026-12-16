@@ -52,11 +52,21 @@
       <div class="share-panel">
         <h3 class="serif">卡片预览</h3>
         <p id="share-title" class="share-proj">正在载入项目…</p>
+        <div class="field" style="margin:4px 0 14px">
+          <label for="share-channel" style="font-size:13px;color:var(--ink-3)">发布渠道（用于统计传播来源，不含个人信息）</label>
+          <select id="share-channel" onchange="onChannelChange()">
+            <option value="wechat">微信好友</option>
+            <option value="moments">微信朋友圈</option>
+            <option value="qq">QQ</option>
+            <option value="weibo">微博</option>
+            <option value="other">其他渠道</option>
+          </select>
+        </div>
         <div class="share-actions">
           <button id="dlBtn" class="btn btn-primary" onclick="downloadCard()" disabled>↓ 下载分享图</button>
           <button id="copyBtn" class="btn btn-ghost" onclick="copyText()" disabled>⧉ 复制分享文案</button>
         </div>
-        <p class="share-tip">图片为高清竖版长图（750 × 1334），含项目主视觉、一句话介绍与可扫码的二维码，适合微信直接发送；文案含项目链接，复制后可直接粘贴分享。</p>
+        <p class="share-tip">图片为高清竖版长图（750 × 1334），含项目主视觉、一句话介绍与可扫码的二维码，适合微信直接发送；文案含项目链接，复制后可直接粘贴分享。二维码与文案会带上所选渠道参数，方便运营看传播来源。</p>
       </div>
       <div class="share-panel">
         <h3 class="serif">分享文案</h3>
@@ -81,6 +91,20 @@
   const params = new URLSearchParams(location.search);
   const type = params.get('type') || 'heritage';
   const id = params.get('id');
+
+  // 分享渠道归因：所选渠道写入 UTM，落地页据此记入 page_visits.channel
+  function shareChannel() {
+    const el = document.getElementById('share-channel');
+    const v = (el && el.value || 'wechat').toLowerCase();
+    return ['wechat', 'moments', 'qq', 'weibo', 'other'].indexOf(v) >= 0 ? v : 'wechat';
+  }
+  function shareUrl(medium) {
+    return `${SHARE_BASE}/detail.html?type=${type}&id=${id}&sharecode=${SHARE_CODE}`
+      + `&utm_source=${encodeURIComponent(shareChannel())}&utm_medium=${encodeURIComponent(medium || 'qrcode')}&utm_campaign=hy-share`;
+  }
+  window.onChannelChange = function () {
+    if (current) { drawCard(current); refreshText(); }
+  };
 
   const GRAD = {
     jade: ['#2f6b5f', '#173b34'], cinnabar: ['#a83a32', '#6d1f1f'],
@@ -248,7 +272,7 @@
     const qSize = 190, qx = 74, qy = 952;
     ctx.fillStyle = '#fff';
     roundRect(ctx, qx - 10, qy - 10, qSize + 20, qSize + 20, 12); ctx.fill();
-    const qr = makeQR(`${SHARE_BASE}/detail.html?type=${type}&id=${id}&sharecode=${SHARE_CODE}`);
+    const qr = makeQR(shareUrl('qrcode'));
     if (qr && qr.complete !== false) {
       try { ctx.drawImage(qr, qx, qy, qSize, qSize); } catch (e) {}
     }
@@ -273,6 +297,14 @@
   }
 
   let current = null, shareText = '';
+  function refreshText() {
+    if (!current) return;
+    const d = current;
+    const link = shareUrl('copy');
+    shareText = `【${d.title}】${d.cat ? '｜' + d.cat : ''}\n${d.intro || ''}\n\n一起来华韵非遗数字馆，看见非遗之美 👇\n${link}\n（分享码 ${SHARE_CODE}）`;
+    const ta = document.getElementById('shareText');
+    if (ta) ta.value = shareText;
+  }
   (async function(){
     // 未指定项目时给出引导，避免发起 id=eq.null 的无效查询
     if (!id) {
@@ -293,10 +325,8 @@
       }
       current = d;
       drawCard(d);
-      const link = `${SHARE_BASE}/detail.html?type=${type}&id=${id}&sharecode=${SHARE_CODE}`;
       document.getElementById('share-title').textContent = d.title + ' · ' + (d.cat || '');
-      shareText = `【${d.title}】${d.cat ? '｜' + d.cat : ''}\n${d.intro || ''}\n\n一起来华韵非遗数字馆，看见非遗之美 👇\n${link}\n（分享码 ${SHARE_CODE}）`;
-      document.getElementById('shareText').value = shareText;
+      refreshText();
       document.getElementById('dlBtn').disabled = false;
       document.getElementById('copyBtn').disabled = false;
     } catch (e) {

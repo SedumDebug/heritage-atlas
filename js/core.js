@@ -138,8 +138,8 @@ const DB = {
     return data || '';
   },
   // ---------- 访问统计（匿名设备，同设备同页面同天去重由服务端 RPC 保证） ----------
-  async trackVisit(page) {
-    try { await cloud.database.rpc('page_visit_track', { p_device_id: anonDeviceId(), p_page: page }); }
+  async trackVisit(page, channel) {
+    try { await cloud.database.rpc('page_visit_track', { p_device_id: anonDeviceId(), p_page: page, p_channel: channel || null }); }
     catch { /* 统计失败不影响页面 */ }
   },
   async visitStats() {
@@ -1467,12 +1467,30 @@ window.chromeLogout = async function() {
   else boot();
 })();
 
-// ---------- 访问自动上报 ----------
-// 每个页面加载后上报一次；统计页自身不上报，避免看板访问污染数据
+// ---------- 访问自动上报（含分享渠道归因）----------
+// 每个页面加载后上报一次；统计页自身不上报，避免看板访问污染数据。
+// 分享链接带 utm_source/utm_medium/utm_campaign，落地页据此记录来源渠道；
+// 无 UTM 记为 direct。渠道值做白名单与长度截断，防止枚举膨胀，不含个人信息。
+function resolveVisitChannel(search) {
+  try {
+    const q = new URLSearchParams(search || '');
+    const src = (q.get('utm_source') || '').toLowerCase().slice(0, 24);
+    const med = (q.get('utm_medium') || '').toLowerCase().slice(0, 24);
+    const SRC = { 'wechat': '微信', 'moments': '朋友圈', 'hy-share': '分享图', 'qrcode': '二维码', 'qq': 'QQ', 'weibo': '微博', 'other': '其他' };
+    const MED = { 'qrcode': '扫码', 'copy': '复制链接', 'poster': '海报' };
+    if (!src && !med) return 'direct';
+    const s = SRC[src] || (src || '其他').slice(0, 24);
+    const m = MED[med] || (med || '').slice(0, 24);
+    return (s + (m ? '·' + m : '')).slice(0, 48);
+  } catch { return 'direct'; }
+}
+window.resolveVisitChannel = resolveVisitChannel;
+
 (function autoTrackVisit() {
   const page = (location.pathname.split('/').pop() || 'index.html') || 'index.html';
   if (page === 'stats.html') return;
-  const fire = () => DB.trackVisit(page);
+  const channel = resolveVisitChannel(location.search);
+  const fire = () => DB.trackVisit(page, channel);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fire, { once: true });
   else fire();
 })();

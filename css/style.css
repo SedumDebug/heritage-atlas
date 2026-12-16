@@ -1733,3 +1733,6 @@ html.elder-mode .filter-btn{padding:9px 16px;font-size:15px}
 @media(prefers-reduced-motion:reduce){
   .hy-update-bar{transition:none}
 }
+
+/* ---------- 分享渠道归因 ---------- */
+.share-attr-note{font-size:12px;line-height:1.8;color:var(--ink-3);margin:14px 0 0;border-top:1px dashed var(--line);padding-top:10px}
