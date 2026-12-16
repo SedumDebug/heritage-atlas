@@ -213,6 +213,7 @@ heritage-platform/
 | `798335e` | 地图底图升级：腾讯地图切换为高德地图 JS API 2.0 | 1 file changed, 40 insertions(+), 51 deletions(-) |
 | `bdfae9d` | docs: 同步README地图描述为高德JS API 2.0并补齐本轮核对文档产物 | 22 files changed, 1205 insertions(+), 3 deletions(-) |
 | `8127580` | feat: 无障碍改造第一轮 - 全站skip-link/焦点环/导航与筛选语义 | 9 files changed, 223 insertions(+), 31 deletions(-) |
+| `f2dd4f0` | chore: SW缓存v10->v11 - 触发预缓存刷新让老用户拿到无障碍改造后的core.js/style.css | 2 files changed, 2 insertions(+), 2 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
