@@ -211,6 +211,7 @@ heritage-platform/
 | `d84da64` | feat: 地图底图升级+SW缓存v10 - map.html改三通道(key占位符直连/零key合规代理/降级清单),填入自有key后线上可显示真实底图,不内嵌有效key;SW缓存v9->v10触发预缓存刷新让老用户首载拿fields瘦身core.js(导航仍network-first,策略不变);附key申请指引文档,README同步 | 4 files changed, 113 insertions(+), 12 deletions(-) |
 | `c0df981` | docs: 腾讯地图Key申请指引Word版 - 由md导出,保留五章节/提示框/key示例/三通道对照表/常见问题,并在引言后加操作步骤速览表(申请-填入-发布-验证四步,步骤与关键结果合并为两列);便于发团队与打印 | 1 file changed, 0 insertions(+), 0 deletions(-) |
 | `798335e` | 地图底图升级：腾讯地图切换为高德地图 JS API 2.0 | 1 file changed, 40 insertions(+), 51 deletions(-) |
+| `bdfae9d` | docs: 同步README地图描述为高德JS API 2.0并补齐本轮核对文档产物 | 22 files changed, 1205 insertions(+), 3 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
