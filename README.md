@@ -231,6 +231,7 @@ heritage-platform/
 | `4ed0008` | feat: 时间轴与地图故事化 - 年度真实字段导读/门类故事线视图/地图文化路线逐站讲述/大事记与地图互相跳转/地图JSON-LD，排除泛化地域，PWA缓存v18 | 6 files changed, 342 insertions(+), 13 deletions(-) |
 | `60d55fd` | feat: 离线增量更新 - 双表updated_at版本指纹后台静默复查/有新内容提示条(首次不误报/忽略去重/双语/离线静默降级)，版本查询network-first保证实时，PWA缓存v19 | 5 files changed, 275 insertions(+), 3 deletions(-) |
 | `9404776` | feat: 分享渠道归因 - 分享图二维码/文案带UTM(微信/朋友圈/QQ/微博/其他)，落地页按UTM记page_visits.channel(首次归因不覆盖/白名单截断)，page_visit_stats加top_channels，统计页加来源渠道分布，PWA缓存v20 | 7 files changed, 187 insertions(+), 16 deletions(-) |
+| `5b819ca` | feat: 内容质量巡检 - 运营看板质量分(字段完整度60+来源覆盖40-链接扣分)/三类问题清单(核心字段缺失/来源待补/影音链接格式可疑)直达后台编辑(?edit=ID)/QualityAudit纯函数不伪造在线可达性,PWA缓存v21 | 7 files changed, 391 insertions(+), 5 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
