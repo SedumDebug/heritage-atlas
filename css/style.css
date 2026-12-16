@@ -50,7 +50,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
   backdrop-filter:blur(14px);
   border-bottom:1px solid var(--line);
 }
-.nav-inner{max-width:var(--maxw);margin:0 auto;padding:0 28px;height:72px;display:flex;align-items:center;gap:38px}
+.nav-inner{position:relative;max-width:var(--maxw);margin:0 auto;padding:0 28px;height:72px;display:flex;align-items:center;gap:38px}
 .brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .seal{
   width:42px;height:42px;border-radius:5px;background:var(--cinnabar);
@@ -76,7 +76,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 }
 /* 英文长文案下导航项较多：允许横向滚动，避免账户区被挤出视口（中文内容短不受影响） */
 @media(min-width:861px){
-  .nav-links{max-width:calc(100vw - 380px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
+  .nav-links{max-width:calc(100vw - 496px);margin-right:112px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none}
   .nav-links::-webkit-scrollbar{display:none}
   .nav-links a,.nav-links button,.nav-links #nav-account{flex:none}
 }
@@ -1196,7 +1196,7 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
 @media(max-width:640px){
   .nav-links{display:none;position:absolute;top:72px;left:0;right:0;background:var(--paper);flex-direction:column;padding:16px 24px;border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
   .nav-links.open{display:flex}
-  .menu-toggle{display:block;margin-left:auto}
+  .menu-toggle{display:block;margin-left:auto;margin-right:96px}
   .nav-cta{display:inline-block;text-align:center}
   #nav-account{display:flex;align-items:center;gap:6px;width:100%;margin-top:8px}
   .nav-user{border-left:0;margin-left:0}
@@ -1539,15 +1539,35 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
   }
 }
 
-/* ---------- 审核通知中心 ---------- */
-.nav-notify{
-  position:absolute;right:max(18px,calc((100vw - var(--maxw))/2 + 28px));top:50%;transform:translateY(-50%);z-index:2;
+/* ---------- 顶栏工具区：长辈模式 + 审核通知 ---------- */
+.nav-tools{
+  position:absolute;right:28px;top:50%;transform:translateY(-50%);z-index:2;
+  display:flex;align-items:center;gap:8px;flex:none;
+}
+.nav-tools>button{
   flex:none;background:var(--paper,#f6f1e6);border:1px solid var(--line);color:var(--ink-2);
   cursor:pointer;font-size:15px;padding:5px 10px;border-radius:3px;
   transition:.22s;line-height:1.4;
 }
-.nav-notify:hover,.nav-notify[aria-expanded="true"]{border-color:var(--gold);color:var(--gold);background:rgba(176,141,79,.08)}
-.nav-notify:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nav-tools>button:hover,.nav-notify[aria-expanded="true"]{border-color:var(--gold);color:var(--gold);background:rgba(176,141,79,.08)}
+.nav-tools>button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nav-elder[aria-pressed="true"]{background:var(--cinnabar);border-color:var(--cinnabar);color:#fff}
+.nav-elder{font-weight:700;font-size:12px;letter-spacing:-.5px}
+/* 长辈模式激活时正文整体放大、对比增强。zoom 只作用于主内容（顶栏除外）：
+   顶栏保持标准布局，绝对定位的工具区不受放大影响，避免与导航滚动区错位 */
+html.elder-mode body{line-height:1.85;letter-spacing:.01em}
+html.elder-mode body>*:not(.topbar){zoom:1.15}
+html.elder-mode{
+  --ink:#0e0c0b;--ink-2:#2e2823;--ink-3:#595047;
+  --line:rgba(14,12,11,.3);--line-2:rgba(14,12,11,.16);
+  --cinnabar:#8f1f1f;--gold:#7a5f2e;
+}
+html.elder-mode .topbar,html.elder-mode .notify-panel,
+html.elder-mode .nav-tools>button{background-color:#fff}
+html.elder-mode .nav-links a{font-weight:600}
+html.elder-mode .btn,html.elder-mode .nav-tools>button{min-height:40px}
+html.elder-mode .filter-btn{padding:9px 16px;font-size:15px}
+/* body 级 zoom 下，顶栏工具区与导航滚动区的相对定位保持一致，无需额外偏移 */
 .notify-badge{
   position:absolute;top:-7px;right:-8px;min-width:17px;height:17px;padding:0 4px;
   background:var(--cinnabar);color:#fff;border-radius:9px;font-size:10px;line-height:17px;
@@ -1586,6 +1606,7 @@ a.op-todo-card:hover{border-color:var(--cinnabar);transform:translateY(-2px)}
 .notify-item-note{color:var(--gold)}
 .notify-empty{padding:30px 20px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.8}
 @media(max-width:640px){
-  .nav-notify{margin-left:4px;padding:5px 8px}
+  .nav-tools{gap:6px;right:18px}
+  .nav-tools>button{padding:5px 8px}
   .notify-panel{top:62px;right:12px;width:calc(100vw - 24px)}
 }

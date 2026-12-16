@@ -2,6 +2,16 @@
    核心层：云服务初始化 + 数据访问 + 公共 UI 组件
    ============================================================ */
 
+// ---------- 长辈模式：尽早应用，避免首屏闪烁 ----------
+// 在 body 末尾脚本执行时立即给 <html> 打标，样式随首次绘制生效
+(function applyElderModeEarly() {
+  try {
+    if (localStorage.getItem('hy_elder_mode') === '1') {
+      document.documentElement.classList.add('elder-mode');
+    }
+  } catch {}
+})();
+
 // ---------- 云服务配置（来自 publicConfig，可安全写入前端） ----------
 const CLOUD_CONFIG = {
   endpoint: 'https://heritage-atlas-90444.app.workbuddy.host',
@@ -926,7 +936,10 @@ function renderChrome(active) {
         ${typeof I18N !== 'undefined' ? `<button class="nav-lang" onclick="I18N.toggle()" data-no-i18n title="Switch language / 切换语言" aria-label="切换语言 Switch language">${I18N.isEN() ? '中' : 'EN'}</button>` : ''}
         <span id="nav-account"></span>
       </div>
-      <button class="nav-notify" id="nav-notify" type="button" title="审核通知" aria-label="审核通知" aria-haspopup="true" aria-expanded="false" onclick="ReviewNotify.toggle(event)">✦<span class="notify-badge" id="notify-badge" hidden>0</span></button>`;
+      <div class="nav-tools">
+        <button class="nav-elder" id="nav-elder" type="button" title="长辈模式（大字号、高对比）" aria-label="长辈模式" aria-pressed="false" onclick="ElderMode.toggle(event)">A+</button>
+        <button class="nav-notify" id="nav-notify" type="button" title="审核通知" aria-label="审核通知" aria-haspopup="true" aria-expanded="false" onclick="ReviewNotify.toggle(event)">✦<span class="notify-badge" id="notify-badge" hidden>0</span></button>
+      </div>`;
   }
   if (foot) {
     foot.innerHTML = `
@@ -1239,6 +1252,33 @@ window.chromeLogout = async function() {
   else boot();
   // 供回归验证/手动刷新触发（生产环境不会主动派发）
   document.addEventListener('hy-review-check', check);
+})();
+
+// ---------- 长辈模式切换 ----------
+// 开关状态存 localStorage，<html>.elder-mode 由顶部脚本尽早应用（防闪烁）
+(function initElderMode() {
+  const KEY = 'hy_elder_mode';
+  function sync() {
+    const on = document.documentElement.classList.contains('elder-mode');
+    const btn = document.getElementById('nav-elder');
+    if (btn) {
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? '关闭长辈模式' : '开启长辈模式');
+      btn.title = on ? '关闭长辈模式（恢复标准字号）' : '长辈模式（大字号、高对比）';
+    }
+  }
+  window.ElderMode = {
+    toggle: function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      const on = document.documentElement.classList.toggle('elder-mode');
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {}
+      sync();
+      if (window.ReviewNotify && typeof ReviewNotify.toggle === 'function') ReviewNotify.toggle(false);
+    }
+  };
+  const boot = function () { sync(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })();
 
 // ---------- 访问自动上报 ----------
