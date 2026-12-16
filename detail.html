@@ -55,6 +55,15 @@
     return value ? `<div class="info-row"><span>${label}</span><span>${esc(value)}</span></div>` : '';
   }
 
+  // 最后核实日期：无记录时如实显示「待核实」，不拿更新时间冒充核实时间
+  function verifiedRow(value) {
+    const en = typeof I18N !== 'undefined' && I18N.isEN();
+    const d = value ? String(value).slice(0, 10) : '';
+    const label = en ? 'Last verified' : '最后核实';
+    const text = d || (en ? 'Not yet verified' : '待核实');
+    return `<div class="info-row" data-no-i18n><span>${label}</span><span${d ? '' : ' class="info-muted"'}>${esc(text)}</span></div>`;
+  }
+
   function representativeRow(value) {
     if (!value || value === '无' || value === '群体传承') return infoRow('代表人物', value);
     const names = String(value).split(/[、,，;；]/).map(s => s.trim()).filter(Boolean);
@@ -256,6 +265,7 @@
             ${infoRow('流行地区', x.region)}
             ${representativeRow(x.representative)}
             ${infoRow('收录时间', x.created_at ? new Date(x.created_at).toLocaleDateString('zh-CN') : '')}
+            ${verifiedRow(x.last_verified_at)}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>
           <a href="ai.html?type=heritage&id=${x.id}" class="ai-guide-cta">
@@ -326,6 +336,7 @@
             ${infoRow('类别', x.category)}
             ${infoRow('节期 / 时节', x.timing)}
             ${infoRow('流行地域', x.region)}
+            ${verifiedRow(x.last_verified_at)}
             <div class="tags" style="margin-top:18px;justify-content:center">${parseTags(x.tags).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
           </div>
           <a href="ai.html?type=custom&id=${x.id}" class="ai-guide-cta">

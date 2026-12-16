@@ -9,7 +9,7 @@
    注意：平台分享码门禁，注册与预缓存请求均带 sharecode；
         缓存 key 统一剔除 sharecode，使带码/不带码请求命中同一份缓存。
    ============================================================ */
-const CACHE = 'hy-pwa-v14';
+const CACHE = 'hy-pwa-v15';
 const SHARE = '?sharecode=W7WZC6GTFV';
 
 const SHELL = [
