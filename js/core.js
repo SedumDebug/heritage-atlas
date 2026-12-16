@@ -180,6 +180,16 @@ const DB = {
   async deleteMedia(id) {
     return unwrap(await cloud.database.from('media_assets').delete().eq('id', id).select());
   },
+  // 内容质量巡检：管理员一次性读取两张内容表与影音表的全字段（仅管理员可见的 stats 页调用）
+  async allHeritage() {
+    return unwrap(await cloud.database.from('heritage_items').select('*').order('sort_order'));
+  },
+  async allCustoms() {
+    return unwrap(await cloud.database.from('folk_customs').select('*').order('sort_order'));
+  },
+  async allMedia() {
+    return unwrap(await cloud.database.from('media_assets').select('*').order('sort_order'));
+  },
   // ---------- 众包投稿（游客提交，管理员审核） ----------
   async submitClue(row) {
     // 不带 select()：游客无表 SELECT 权限，插入后读回会触发 RLS 42501
@@ -250,6 +260,122 @@ const DB = {
   },
   async deleteComment(id) {
     return unwrap(await cloud.database.from('comments').delete().eq('id', id).select());
+  },
+};
+
+// ---------- 内容质量巡检（纯函数，供运营看板调用，可被验证脚本独立测试） ----------
+// 三类可静态核查的问题：① 核心字段缺失 ② 来源信息缺失 ③ 影音资源链接格式可疑。
+// 说明：只做格式/完整性校验，不发起真实 HTTP 请求，因此不对“在线可达性”下结论（前端跨域与真实性所限，不伪造检测结果）。
+const QualityAudit = {
+  // 核心内容字段：缺失将直接影响页面主体内容完整度
+  FIELDS: {
+    heritage: [
+      { key: 'title', label: '项目名称' },
+      { key: 'category', label: '门类' },
+      { key: 'level', label: '级别' },
+      { key: 'region', label: '地域' },
+      { key: 'intro', label: '简介' },
+      { key: 'history', label: '历史渊源' },
+      { key: 'technique', label: '技艺特色' },
+      { key: 'inheritance', label: '传承现状' },
+      { key: 'representative', label: '代表人物' },
+      { key: 'tags', label: '标签' },
+    ],
+    custom: [
+      { key: 'name', label: '民俗名称' },
+      { key: 'category', label: '门类' },
+      { key: 'region', label: '地域' },
+      { key: 'timing', label: '时节' },
+      { key: 'intro', label: '简介' },
+      { key: 'custom', label: '节俗活动' },
+      { key: 'meaning', label: '文化寓意' },
+      { key: 'tags', label: '标签' },
+    ],
+  },
+  SOURCE_FIELDS: [
+    { key: 'source_level', label: '来源分级' },
+    { key: 'reference_note', label: '参考书目/来源说明' },
+    { key: 'last_verified_at', label: '最后核实日期' },
+  ],
+  // 明显占位/示例/未填的链接特征（命中即视为“格式可疑”，非在线检测）
+  PLACEHOLDER_RE: /(example\.(com|org|net)|localhost|127\.0\.0\.1|placeholder|your[-_ ]?(url|link|domain)|待补|待填|暂缺|xxx+|test\.test|todo)/i,
+
+  isEmpty(v) {
+    if (v == null) return true;
+    if (Array.isArray(v)) return v.length === 0 || v.every(x => this.isEmpty(x));
+    if (typeof v === 'string') return v.trim() === '' || v.trim() === '[]' || v.trim() === '""';
+    return false;
+  },
+
+  // 返回链接问题原因（字符串）或 null（格式正常）
+  linkProblem(url) {
+    if (this.isEmpty(url)) return '资源链接为空';
+    const s = String(url).trim();
+    if (!/^https?:\/\//i.test(s)) return '非 http(s) 链接';
+    if (this.PLACEHOLDER_RE.test(s)) return '疑似占位/示例链接';
+    try { const u = new URL(s); if (!u.hostname || !/\./.test(u.hostname)) return '域名格式可疑'; }
+    catch { return 'URL 解析失败'; }
+    return null;
+  },
+
+  detailUrl(type, row) {
+    // 巡检问题的目标是“去补全”，因此直达后台编辑器对应记录
+    if (type === 'heritage') return `admin.html?tab=heritage&edit=${encodeURIComponent(row.id)}`;
+    if (type === 'custom') return `admin.html?tab=custom&edit=${encodeURIComponent(row.id)}`;
+    return `admin.html?tab=master`;
+  },
+
+  checkRow(type, row) {
+    const fields = this.FIELDS[type] || [];
+    const missing = fields.filter(f => this.isEmpty(row[f.key])).map(f => f.label);
+    const noSource = this.SOURCE_FIELDS.filter(f => this.isEmpty(row[f.key])).map(f => f.label);
+    return { type, id: row.id, name: row.title || row.name || `ID ${row.id}`, missing, noSource };
+  },
+
+  // 主入口：{ heritage, customs, media } → 结构化巡检结果
+  run({ heritage = [], customs = [], media = [] } = {}) {
+    const rows = [
+      ...(heritage || []).map(r => this.checkRow('heritage', r)),
+      ...(customs || []).map(r => this.checkRow('custom', r)),
+    ];
+    const missingFields = rows.filter(r => r.missing.length);
+    const noSource = rows.filter(r => r.noSource.length === this.SOURCE_FIELDS.length); // 三项全空 = 完全无来源
+    const sourceThin = rows.filter(r => r.noSource.length > 0 && r.noSource.length < this.SOURCE_FIELDS.length); // 部分缺失
+
+    const badLinks = [];
+    (media || []).forEach(m => {
+      const problem = this.linkProblem(m.url);
+      if (problem) badLinks.push({ id: m.id, title: m.title || `资源 ${m.id}`, url: m.url || '', problem, item_type: m.item_type || '' });
+    });
+
+    const total = rows.length;
+    const sourceCovered = rows.filter(r => r.noSource.length === 0).length;
+    const fieldComplete = total - missingFields.length;
+    const mediaTotal = (media || []).length;
+    // 内容质量满分 100：字段完整度 60% + 来源覆盖度 40%，链接异常每条轻微扣分（下限 0）
+    const fieldScore = total ? (fieldComplete / total) * 60 : 0;
+    const sourceScore = total ? (sourceCovered / total) * 40 : 0;
+    const linkPenalty = mediaTotal ? Math.min(10, (badLinks.length / mediaTotal) * 10) : 0;
+    const score = Math.max(0, Math.round(fieldScore + sourceScore - linkPenalty));
+
+    return {
+      score,
+      total,
+      fieldComplete,
+      sourceCovered,
+      mediaTotal,
+      counts: {
+        missingFields: missingFields.length,
+        noSource: noSource.length,
+        sourceThin: sourceThin.length,
+        badLinks: badLinks.length,
+      },
+      missingFields,
+      noSource,
+      sourceThin,
+      badLinks,
+      checkedAt: new Date().toISOString(),
+    };
   },
 };
 

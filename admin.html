@@ -203,6 +203,15 @@
           <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('custom',${x.id})">编辑</button><button class="icon-btn" onclick="openMedia('custom',${x.id},'${esc(x.name)}')">影音</button><button class="icon-btn del" onclick="remove('custom',${x.id})">删除</button></div></td></tr>`).join('')}
         </tbody></table>`;
       }
+      // 内容质量巡检直达：?edit=ID&type=heritage|custom，登录后自动打开对应编辑器，仅触发一次
+      if (!window.__hyAuditEditDone) {
+        const ep = new URLSearchParams(location.search);
+        const editId = Number(ep.get('edit')), editType = ep.get('type');
+        if (editId > 0 && (editType === 'heritage' || editType === 'custom') && list.some(x => x.id === editId)) {
+          window.__hyAuditEditDone = true;
+          openEditor(editType, editId);
+        }
+      }
     } catch (e) { box.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`; }
   }
 

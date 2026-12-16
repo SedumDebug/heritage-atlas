@@ -138,13 +138,17 @@
       return;
     }
     // 运营数据分项容错，单点失败不影响其他区块
-    const [subRes, cmtRes, herRes, cusRes, catRes, leadRes] = await Promise.allSettled([
-      DB.allSubmissions(), DB.allComments(), DB.heritage(), DB.customs(), DB.categories(), DB.leaderboard()
+    const [subRes, cmtRes, herRes, cusRes, catRes, leadRes, medRes] = await Promise.allSettled([
+      DB.allSubmissions(), DB.allComments(), DB.allHeritage(), DB.allCustoms(), DB.categories(), DB.leaderboard(), DB.allMedia()
     ]);
     const val = (r, fb) => r.status === 'fulfilled' ? r.value : fb;
     const subs = val(subRes, []), cmts = val(cmtRes, []);
     const heritage = val(herRes, []), customs = val(cusRes, []), cats = val(catRes, []), leads = val(leadRes, []);
+    const media = val(medRes, []);
     const masters = Masters.buildAll(heritage);
+
+    // 内容质量巡检（审核期间编辑的全字段数据，供 QualityAudit 静态核查）
+    const audit = QualityAudit.run({ heritage, customs, media });
 
     const sub = reviewStats(subs), cmt = reviewStats(cmts);
     const days = lastDays(7);
@@ -215,6 +219,44 @@
 
     const avgText = h => h == null ? '—' : (h < 1 ? Math.round(h * 60) + ' 分钟' : h.toFixed(1) + ' 小时');
 
+    // ---------- 内容质量巡检面板（audit 由本函数开头 QualityAudit.run 生成） ----------
+    const grade = audit.score >= 90 ? { t: '优秀', c: 'good' } : audit.score >= 70 ? { t: '良好', c: 'ok' } : { t: '待完善', c: 'bad' };
+    const auditCards = `
+      <div class="qa-score-card ${grade.c}">
+        <div class="qa-score-num serif">${audit.score}<span>/100</span></div>
+        <div class="qa-score-tag">内容质量分 · ${grade.t}</div>
+        <div class="qa-score-bar"><i style="width:${audit.score}%"></i></div>
+      </div>
+      <div class="st-card"><div class="st-k">字段完整条目</div><div class="st-v serif">${audit.fieldComplete}<span class="qa-of">/${audit.total}</span></div><div class="st-u">核心字段无缺失</div></div>
+      <div class="st-card"><div class="st-k">来源合规条目</div><div class="st-v serif">${audit.sourceCovered}<span class="qa-of">/${audit.total}</span></div><div class="st-u">三项来源信息齐全</div></div>
+      <div class="st-card"><div class="st-k">影音资源</div><div class="st-v serif">${audit.mediaTotal}</div><div class="st-u">其中 ${audit.counts.badLinks} 条链接待查</div></div>`;
+
+    const auditRowHTML = (r, chips) => `<a class="qa-row" href="${QualityAudit.detailUrl(r.type, r)}" title="前往编辑补全">
+      <span class="qa-row-kind ${r.type === 'heritage' ? 'h' : 'c'}">${r.type === 'heritage' ? '非遗' : '民俗'}</span>
+      <span class="qa-row-name">${esc(r.name)}</span>
+      <span class="qa-row-chips">${chips}</span>
+      <span class="qa-row-go">补全 →</span>
+    </a>`;
+    const chip = (label, cls) => `<span class="qa-chip ${cls || ''}">${esc(label)}</span>`;
+    const LIMIT = 8;
+    const missingHTML = audit.missingFields.length
+      ? audit.missingFields.slice(0, LIMIT).map(r => auditRowHTML(r, r.missing.map(f => chip(f, 'miss')).join(''))).join('')
+        + (audit.missingFields.length > LIMIT ? `<div class="qa-more">还有 ${audit.missingFields.length - LIMIT} 条存在字段缺失</div>` : '')
+      : '<div class="empty" style="padding:20px 0">核心字段完整，无缺失条目</div>';
+    const noSourceHTML = (audit.noSource.length + audit.sourceThin.length)
+      ? [...audit.noSource.map(r => ({ ...r, _full: true })), ...audit.sourceThin.map(r => ({ ...r, _full: false }))]
+          .slice(0, LIMIT).map(r => auditRowHTML(r, r.noSource.map(f => chip(f, r._full ? 'miss' : 'thin')).join(''))).join('')
+        + ((audit.noSource.length + audit.sourceThin.length) > LIMIT ? `<div class="qa-more">还有 ${(audit.noSource.length + audit.sourceThin.length) - LIMIT} 条来源待补</div>` : '')
+      : '<div class="empty" style="padding:20px 0">来源信息齐全，无需补录</div>';
+    const badLinkHTML = audit.badLinks.length
+      ? audit.badLinks.slice(0, LIMIT).map(b => `<div class="qa-link-row">
+          <span class="qa-link-title">${esc(b.title)}</span>
+          <span class="qa-link-url">${esc(b.url || '（空）')}</span>
+          <span class="qa-link-problem">${esc(b.problem)}</span>
+        </div>`).join('')
+        + (audit.badLinks.length > LIMIT ? `<div class="qa-more">还有 ${audit.badLinks.length - LIMIT} 条链接待查</div>` : '')
+      : '<div class="empty" style="padding:20px 0">影音资源链接格式均正常</div>';
+
     root.innerHTML = `
       <div class="wrap stats-wrap">
         <div class="sec-head" style="text-align:left;margin-bottom:28px">
@@ -229,6 +271,28 @@
           <div class="st-card"><div class="st-k">民俗条目</div><div class="st-v serif">${customs.length}</div><div class="st-u">条民俗数据</div></div>
           <div class="st-card"><div class="st-k">传承人物</div><div class="st-v serif">${masters.length}</div><div class="st-u">位关联传承人</div></div>
           <div class="st-card"><div class="st-k">文化门类</div><div class="st-v serif">${cats.length}</div><div class="st-u">个分类标签</div></div>
+        </div>
+
+        <div class="op-section-title serif">内容质量巡检</div>
+        <div class="qa-grid">${auditCards}</div>
+
+        <div class="op-two-col">
+          <div class="st-panel qa-panel">
+            <h3 class="serif">核心字段缺失 <span class="qa-badge ${audit.counts.missingFields ? 'has' : ''}">${audit.counts.missingFields}</span></h3>
+            <p class="qa-hint">简介、历史渊源、技艺特色等主体字段空缺，直接影响内容完整度。点击条目前往补全。</p>
+            ${missingHTML}
+          </div>
+          <div class="st-panel qa-panel">
+            <h3 class="serif">来源信息待补 <span class="qa-badge ${(audit.counts.noSource + audit.counts.sourceThin) ? 'has' : ''}">${audit.counts.noSource + audit.counts.sourceThin}</span></h3>
+            <p class="qa-hint">来源分级、参考书目、最后核实日期三项。红色为完全无来源，橙色为部分缺失。</p>
+            ${noSourceHTML}
+          </div>
+        </div>
+
+        <div class="st-panel qa-panel">
+          <h3 class="serif">影音链接格式巡检 <span class="qa-badge ${audit.counts.badLinks ? 'has' : ''}">${audit.counts.badLinks}</span></h3>
+          <p class="qa-hint">仅做静态格式核查（空值、非 http(s)、占位/示例链接、域名格式），不发起在线请求，不对真实可达性下结论；疑点请到管理后台「传承人影音 / 条目影音」核对。</p>
+          ${badLinkHTML}
         </div>
 
         <div class="op-section-title serif">审核待办</div>
@@ -301,8 +365,9 @@
         </div>
 
         <div class="st-note">
-          <strong>统计说明</strong>
+          <strong>统计与巡检说明</strong>
           <p>访问数据为平台自建匿名统计：访客首次访问时浏览器生成随机设备标识，同一设备访问同一页面每天只记一次，不含任何个人信息。运营数据来自投稿与评论表，仅管理员可读；贡献榜为公开聚合，仅展示称呼与通过数。平台另有官方访问统计脚本，二者数据独立，本页不展示官方报表数据。</p>
+          <p>内容质量巡检为静态核查：质量分 = 字段完整度×60 + 来源覆盖度×40 − 可疑链接扣分；字段/来源按预设核心项判断是否为空，链接仅校验格式（不作在线可达性检测，也不伪造结果）。生成时间 ${esc(String(audit.checkedAt).slice(0, 19).replace('T', ' '))}，反映当前云端数据快照。</p>
         </div>
       </div>`;
   }
