@@ -9,7 +9,7 @@
    注意：平台分享码门禁，注册与预缓存请求均带 sharecode；
         缓存 key 统一剔除 sharecode，使带码/不带码请求命中同一份缓存。
    ============================================================ */
-const CACHE = 'hy-pwa-v18';
+const CACHE = 'hy-pwa-v19';
 const SHARE = '?sharecode=W7WZC6GTFV';
 
 const SHELL = [
@@ -90,7 +90,25 @@ self.addEventListener('fetch', e => {
   if (u.pathname.indexOf('/rest/v1/') >= 0) {
     const table = u.pathname.split('/rest/v1/')[1].split('?')[0];
     if (['categories', 'heritage_items', 'folk_customs', 'media_assets'].indexOf(table) >= 0) {
-      e.respondWith(staleWhileRevalidate(req));
+      // 离线增量更新：数据版本指纹只查 updated_at 一列，必须拿实时值，
+      // 否则 stale-while-revalidate 会先返回旧缓存，导致「有新内容」提示滞后一个访问周期。
+      // 该查询仅取一列、开销极小，离线时回退缓存。
+      const sel = u.searchParams.get('select') || '';
+      if (sel === 'updated_at') {
+        e.respondWith((async () => {
+          const cache = await caches.open(CACHE);
+          const key = keyOf(req.url);
+          try {
+            const res = await fetch(req);
+            if (res && res.ok) await cache.put(key, res.clone());
+            return res;
+          } catch (_) {
+            return (await cache.match(key)) || Response.error();
+          }
+        })());
+      } else {
+        e.respondWith(staleWhileRevalidate(req));
+      }
     }
     return;
   }

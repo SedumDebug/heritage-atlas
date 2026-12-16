@@ -1346,6 +1346,100 @@ window.chromeLogout = async function() {
   document.addEventListener('hy-review-check', check);
 })();
 
+// ---------- 离线增量更新：数据版本指纹 +「有新内容」提示 ----------
+// 数据缓存本身由 SW 的 stale-while-revalidate 在联网访问时增量刷新，离线展示已缓存内容。
+// 本模块在页面加载后后台静默比对云端数据版本指纹，发现新内容则提示访客刷新；
+// 首次访问只记录基线、不提示；离线或查询失败静默降级，绝不打扰访客。
+// 版本指纹完全基于真实 updated_at 字段推导，不写死日期、不伪造记录。
+(function initDataUpdate() {
+  const REV_KEY = 'hy_data_rev';               // { rev, ts } 上次看到的数据版本
+  const DISMISS_KEY = 'hy_data_rev_dismissed';  // string 已忽略的版本指纹
+
+  function read(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+  // 取一组记录里最新的 updated_at（ISO 串可直接字典序比较）
+  function latestStamp(list) {
+    let max = '';
+    (list || []).forEach(function (x) {
+      const t = x && x.updated_at ? String(x.updated_at) : '';
+      if (t > max) max = t;
+    });
+    return max;
+  }
+  // 版本指纹 = 两张主表最新更新时间组合
+  async function computeRev() {
+    const res = await Promise.all([
+      DB.heritage({ fields: ['updated_at'] }),
+      DB.customs({ fields: ['updated_at'] })
+    ]);
+    return [latestStamp(res[0]) || '-', latestStamp(res[1]) || '-'].join('|');
+  }
+
+  let bar = null;
+  function ensureBar() {
+    if (bar) return bar;
+    bar = document.createElement('div');
+    bar.className = 'hy-update-bar';
+    bar.id = 'hy-update-bar';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    (document.body || document.documentElement).appendChild(bar);
+    return bar;
+  }
+  function renderBar(show) {
+    const b = ensureBar();
+    if (!show) { b.classList.remove('show'); return; }
+    const inEN = (typeof I18N !== 'undefined' && I18N.isEN && I18N.isEN());
+    b.innerHTML =
+      '<span class="hy-update-dot" aria-hidden="true"></span>' +
+      '<span class="hy-update-txt">' + (inEN ? 'New content is available. Refresh to see the latest.' : '平台资料已更新，可刷新查看最新内容') + '</span>' +
+      '<button type="button" class="hy-update-btn" onclick="DataUpdate.reload()">' + (inEN ? 'Refresh' : '刷新查看') + '</button>' +
+      '<button type="button" class="hy-update-close" onclick="DataUpdate.dismiss()" aria-label="' + (inEN ? 'Dismiss' : '忽略更新提示') + '">×</button>';
+    b.classList.add('show');
+  }
+
+  async function check() {
+    try {
+      const rev = await computeRev();             // 离线时此处抛错 → 静默
+      const snap = read(REV_KEY, null);
+      const dismissed = read(DISMISS_KEY, '');
+      write(REV_KEY, { rev: rev, ts: Date.now() });
+      // 首次访问 / 快照损坏：只记录基线，不提示（避免误报）
+      if (!snap || typeof snap !== 'object' || typeof snap.rev !== 'string') return;
+      const changed = rev !== snap.rev;
+      renderBar(changed && rev !== dismissed);
+    } catch (e) {
+      // 离线或查询失败：保留上次快照与提示状态，静默降级
+    }
+  }
+
+  window.DataUpdate = {
+    reload: function () { location.reload(); },
+    dismiss: function () {
+      const snap = read(REV_KEY, null);
+      if (snap && typeof snap.rev === 'string') write(DISMISS_KEY, snap.rev);
+      renderBar(false);
+    },
+    check: check
+  };
+
+  const boot = function () {
+    setTimeout(check, 1200);                     // 延后检查，不阻塞首屏
+    window.addEventListener('online', check);    // 重新联网后再查一次
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) setTimeout(check, 400); // 返回页面时再查
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+  document.addEventListener('hy-data-check', check); // 供验证脚本手动触发
+})();
+
 // ---------- 长辈模式切换 ----------
 // 开关状态存 localStorage，<html>.elder-mode 由顶部脚本尽早应用（防闪烁）
 (function initElderMode() {

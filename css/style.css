@@ -1701,3 +1701,35 @@ html.elder-mode .filter-btn{padding:9px 16px;font-size:15px}
   .route-bar{padding:14px}
   .route-head{flex-direction:column;gap:6px}
 }
+
+/* ---------- 离线增量更新：有新内容提示条 ---------- */
+.hy-update-bar{
+  position:fixed;left:50%;top:74px;transform:translateX(-50%) translateY(-8px);z-index:110;
+  display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);
+  background:var(--jade,#3d7d6a);color:#fff;border-radius:4px;
+  padding:10px 12px 10px 18px;box-shadow:0 10px 30px -10px rgba(0,0,0,.35);
+  font-family:var(--sans);font-size:13px;opacity:0;visibility:hidden;
+  transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;
+}
+.hy-update-bar.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.hy-update-dot{width:8px;height:8px;border-radius:50%;background:#f0d99f;flex:none;box-shadow:0 0 0 3px rgba(240,217,159,.25)}
+.hy-update-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hy-update-btn{
+  border:0;background:#fdf6e8;color:var(--jade,#3d7d6a);border-radius:3px;
+  padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.hy-update-btn:hover{background:#fff}
+.hy-update-close{
+  border:0;background:transparent;color:rgba(255,255,255,.85);font-size:20px;line-height:1;
+  cursor:pointer;padding:0 4px;font-family:inherit;
+}
+.hy-update-close:hover{color:#fff}
+.hy-update-btn:focus-visible,.hy-update-close:focus-visible{outline:2px solid #f0d99f;outline-offset:2px}
+@media(max-width:640px){
+  .hy-update-bar{top:64px;left:12px;right:12px;transform:translateY(-8px);max-width:none;gap:8px;padding:9px 10px 9px 14px}
+  .hy-update-bar.show{transform:translateY(0)}
+  .hy-update-txt{white-space:normal;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hy-update-bar{transition:none}
+}
