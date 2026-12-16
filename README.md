@@ -225,6 +225,7 @@ heritage-platform/
 | `661ae90` | feat: 适老化长辈模式 - 全站A+开关/正文放大高对比/顶栏工具区布局修复/PWA v13 | 5 files changed, 186 insertions(+), 12 deletions(-) |
 | `522f408` | feat: P2 AI问答升级 - 上下文追问chip/双项目对比选择器/动态知识截止提示/相关项目直达，PWA缓存v14 | 6 files changed, 404 insertions(+), 6 deletions(-) |
 | `3556ec1` | feat: 数据溯源第1步 - 非遗/民俗新增最后核实日期字段，后台可录入/一键标记今日，详情页如实展示待核实，PWA缓存v15 | 6 files changed, 101 insertions(+), 3 deletions(-) |
+| `1ab1a97` | feat: 数据溯源第2步 - 来源分级与参考书目字段/后台录入/详情展示/JSON-LD citation，14条真实来源回填，PWA缓存v16 | 6 files changed, 129 insertions(+), 7 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
