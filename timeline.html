@@ -139,6 +139,24 @@
   (async function() {
     try {
       ALL = (await DB.heritage()).filter(x => x.inscribed_year);
+      // 结构化数据：非遗大事记作为集合页，按入选年份列出项目（基于全量筛选结果）
+      setJSONLD('list', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: '非遗大事记 · ' + SITE_NAME,
+        url: SITE_ORIGIN + '/timeline.html?' + SHARE_PARAM,
+        description: '按入选联合国教科文组织与国家非遗名录年份排列的非遗大事记时间轴。',
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: ALL.length,
+          itemListElement: ALL.map((x, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: x.title,
+            url: SITE_ORIGIN + '/detail.html?type=heritage&id=' + x.id + '&' + SHARE_PARAM
+          }))
+        }
+      });
       renderSummary(ALL);
       renderTimeline();
     } catch (e) {

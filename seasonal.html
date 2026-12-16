@@ -157,6 +157,24 @@
   (async function(){
     try {
       all = await DB.customs();
+      // 结构化数据：岁时节令历作为集合页，列出全部民俗（基于全量而非筛选结果）
+      setJSONLD('list', {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: '岁时节令历 · ' + SITE_NAME,
+        url: SITE_ORIGIN + '/seasonal.html?' + SHARE_PARAM,
+        description: '按春、夏、秋、冬四时与农历月组织的传统民俗日历。',
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: all.length,
+          itemListElement: all.map((x, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: x.name,
+            url: SITE_ORIGIN + '/detail.html?type=custom&id=' + x.id + '&' + SHARE_PARAM
+          }))
+        }
+      });
       document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-season="" aria-pressed="true">全年</button>' + SEASONS.map(s => `<button class="filter-btn" data-season="${s}" aria-pressed="false">${s}</button>`).join('');
       document.getElementById('filters').addEventListener('click', e => {
         const b = e.target.closest('.filter-btn'); if(!b) return;
