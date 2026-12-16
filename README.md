@@ -14,7 +14,7 @@
 | 非遗名录 | `heritage.html` | 多维筛选（门类/地域/级别/传承人）、关键词搜索、卡片详情 |
 | 民俗图谱 | `customs.html` | 民俗分类浏览、搜索、岁时节令时间轴 |
 | 详情页 | `detail.html` | 非遗/民俗完整档案（历史渊源、技艺特色、传承现状、文化寓意）＋影音赏析（音频/视频播放器）＋AI 讲解员入口 |
-| 资料溯源（最后核实日期） | `detail.html` / `admin.html` | 非遗/民俗条目新增 `last_verified_at` 日期字段；后台编辑可填写或一键「标记今日」，详情页档案区展示真实核实日期，未核实显示「待核实」，不拿 `updated_at` 冒充核实时间 |
+| 资料溯源 | `detail.html` / `admin.html` | 非遗/民俗条目新增 `last_verified_at`（最后核实日期，可一键标记今日）、`source_level`（来源分级：官方名录/学术文献/地方志/媒体报道/传承人口述/其他）、`reference_note`（参考书目与来源说明）；详情页档案区如实展示，空缺显示「待核实 / 待标注」，参考书目同时写入 CreativeWork 的 `citation`；14 条有真实来源标注的非遗已按导入脚本回填 |
 | AI 非遗讲解员 | `ai.html` | 免密钥大模型对话；单项目模式以当前项目资料作答，全站问答模式（`?scope=all`）基于 34 项非遗 + 18 条民俗 + 24 位核实传承人摘要回答跨项目比较/归纳/关系问题；均只依据平台资料、流式输出、可停止/新对话、语音朗读；支持语音提问（SpeechRecognition，不支持自动隐藏）、自动朗读开关，游客可用；P2 升级：回答后按问题生成上下文追问 chip（沿用同一 history）、全站双项目对比选择器（真实项目名自动拼题）、知识截止提示（按 `updated_at` 动态生成，prompt 与页面口径一致，资料外内容明确答「暂未收录」）、回答涉及项目的详情直达 |
 | AI 参观路线 | `tour.html` | 按门类/地域/站点数定制参观路线；站点全部来自真实数据库项目，AI 仅依据真实字段撰写导览理由，解析失败回退本地真实字段；每站可跳详情或问 AI，支持中英双语 |
 | 传承人专区 | `masters.html` | 传承人名录与代表项目关联 |
@@ -33,7 +33,7 @@
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选 |
 | 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度；投稿积分（通过 1 条 +10 分）与等级进度、公开投稿贡献榜 |
 | 留言评论 | `detail.html` | 详情页游客留言（昵称+内容），经管理员审核后公开；本人凭本机凭证查留言状态与审核备注 |
-| PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式；缓存版本 v15（导航仍 network-first，仅升版本号触发一次预缓存刷新，让老用户首次加载即拿到含资料核实日期的 `detail.html`、`admin.html`、`style.css`） |
+| PWA 离线访问 | `manifest.webmanifest` / `sw.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式；缓存版本 v16（导航仍 network-first，仅升版本号触发一次预缓存刷新，让老用户首次加载即拿到含来源分级与参考书目的 `detail.html`、`admin.html`、`style.css`） |
 | 我的成就 | `achievements.html` | 聚合本机足迹/打卡与云端投稿贡献派生的勋章墙（探索/坚持/贡献三类），只读现有数据、不做用户横向排名；打卡页显示最长连续，投稿页显示基于本人凭证的激励反馈 |
 | 我的非遗护照 | `passport.html` | 把本机浏览足迹化作朱砂集章墙：门类印章（浏览即点亮）、地域足迹进度、通关文牒时间线，均由本机足迹与平台真实项目数据派生；探索等级（初/识/探/博/通）纯本地纪念、不排名；可一键生成竖版探索长图（含等级印章、集章缩略与回平台二维码）保存分享 |
 | 加载与交互优化 | 全站 25 页 | 云 SDK 用 `rel=preload as=script` 在 head 提前并行下载，且 preload 与 script 标签均带 `crossorigin=anonymous` 使 CORS 模式一致、避免双份下载（实测 SDK 仍只下载 1 次、initiator 由 script 变 link，冷启动 DCL 中位数 ~913ms→~706ms）；jsdelivr CDN 预连接/dns-prefetch 提前建连；统计脚本（analytics 约 503KB）由 head async 改为 load 后 idle 动态加载，完全移出首屏关键路径、DCL 前不下载，统计对象 `WorkBuddyAnalytics` 最终仍正常就绪；i18n 动态补翻由「每次全量扫描 body」改为「只翻译新增节点 + rAF 同帧批处理」，高频筛选/搜索不再反复全站扫描；5 个列表页（非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令）的搜索框加 140ms 防抖；全站返回顶部按钮（滚动超过一屏显示、平滑滚动、尊重减少动效偏好）；英文下动态计数与空状态改为语言感知字符串，消除中英夹杂 |
@@ -60,8 +60,8 @@
 - `media_assets` — 影音资源（关联非遗/民俗条目，视频/音频直链＋来源署名；游客只读已发布，管理员可写）
 - `submissions` — 众包投稿线索（游客可插入、不可读；白名单管理员可读/审核/删除）
 - `comments` — 公开留言评论（游客仅可插入 status=pending、公开只读 approved；白名单管理员可读全部/审核/删除）
-- `heritage_items` 增补字段：`inscribed_year`（入选年份）、`batch`（入选名录），用于大事记时间轴；`last_verified_at`（最后核实日期，date，可空，后台录入）
-- `folk_customs` 增补字段：`last_verified_at`（最后核实日期，date，可空，后台录入）；初始为空，前端如实显示「待核实」，不以 `updated_at` 代替
+- `heritage_items` 增补字段：`inscribed_year`（入选年份）、`batch`（入选名录），用于大事记时间轴；`last_verified_at`（最后核实日期，date，可空）、`source_level`（来源分级，text，可空）、`reference_note`（参考书目与来源说明，text，可空），均由后台录入
+- `folk_customs` 增补字段：`last_verified_at`、`source_level`、`reference_note`（同上，可空）；空缺时前端如实显示「待核实 / 待标注」，不以 `updated_at` 代替
 
 统计聚合通过 RPC 完成：`page_visit_track()` 上报（ON CONFLICT DO NOTHING 静默去重）、`page_visit_stats()` 一次返回总量/今日/设备数/近 7 日趋势/热门页面、`my_submissions(token)` 按匿名凭证只返回本人投稿（SECURITY DEFINER）、`my_comments(token)` 按匿名凭证只返回本人留言及状态（SECURITY DEFINER）、`submission_leaderboard()` 聚合公开贡献榜（SECURITY DEFINER，仅返回称呼/通过数/积分，不暴露 token、联系方式与投稿内容）。投稿积分在前端按本人已通过投稿数 ×10 计算，等级门槛 1/3/5/10/20 条。
 

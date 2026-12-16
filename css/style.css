@@ -326,6 +326,8 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .info-row span:first-child{color:var(--ink-3)}
 .info-row span:last-child{font-weight:500;text-align:right}
 .info-row .info-muted{color:var(--ink-3);font-weight:400}
+.ref-section ul{margin:10px 0 0 20px;padding:0;font-size:13px;line-height:2;color:var(--ink-2)}
+.ref-section li{margin-bottom:4px}
 .master-link{color:var(--cinnabar);border-bottom:1px dashed rgba(168,50,50,.4);transition:.2s}
 .master-link:hover{color:var(--cinnabar-2);border-bottom-style:solid}
 .quote-box{font-family:var(--serif);font-size:16px;line-height:1.9;color:var(--ink-2);padding:22px;background:rgba(176,141,79,.08);border-radius:var(--radius);border-left:2px solid var(--gold)}

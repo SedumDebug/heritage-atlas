@@ -320,7 +320,9 @@
           <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="f_featured" style="width:auto" ${row.featured?'checked':''}> 设为精选</label></div>
           <div class="field"><label>排序（越小越靠前）</label><input id="f_sort" type="number" value="${row.sort_order||99}"></div>
           <div class="field"><label>最后核实日期</label><div style="display:flex;gap:8px;align-items:center"><input id="f_verified" type="date" value="${esc(row.last_verified_at ? String(row.last_verified_at).slice(0,10) : '')}"><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('f_verified').value=new Date().toISOString().slice(0,10)">标记今日</button></div></div>
+          <div class="field"><label>来源分级</label><select id="f_source_level">${['','官方名录','学术文献','地方志','媒体报道','传承人口述','其他'].map(l => `<option value="${l}" ${l===(row.source_level||'')?'selected':''}>${l||'待标注'}</option>`).join('')}</select></div>
         </div>
+        <div class="field"><label>参考书目 / 来源说明（分号或换行分隔）</label><textarea id="f_reference">${esc(row.reference_note)}</textarea></div>
       </div>
       <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="save(${id||'null'})">保存</button></div>
     </div></div>`;
@@ -336,6 +338,8 @@
       intro: val('f_intro'), tags: val('f_tags').split(/[,，]/).map(s=>s.trim()).filter(Boolean),
       featured: document.getElementById('f_featured').checked, sort_order: Number(val('f_sort')) || 99,
       last_verified_at: val('f_verified') || null,
+      source_level: val('f_source_level') || null,
+      reference_note: val('f_reference') || null,
       status: 'published',
     };
     if (id) row.id = Number(id);
