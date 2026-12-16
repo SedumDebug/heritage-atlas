@@ -916,14 +916,14 @@ function renderChrome(active) {
         <span class="seal">华韵</span>
         <span class="brand-txt"><strong>华韵非遗</strong><small>Heritage Atlas</small></span>
       </a>
-      <button class="menu-toggle" onclick="document.getElementById('nav-links').classList.toggle('open')">☰</button>
-      <div class="nav-links" id="nav-links">
-        <a href="search.html" class="nav-search-link" title="全局搜索 (快捷键 /)">⌕ 搜索</a>
+      <button class="menu-toggle" id="menu-toggle" aria-label="展开导航菜单" aria-expanded="false" aria-controls="nav-links" onclick="(function(){var n=document.getElementById('nav-links'),b=document.getElementById('menu-toggle');var open=n.classList.toggle('open');b.setAttribute('aria-expanded',open?'true':'false');})()">☰</button>
+      <div class="nav-links" id="nav-links" role="navigation" aria-label="主导航">
+        <a href="search.html" class="nav-search-link" title="全局搜索 (快捷键 /)" aria-label="全局搜索">⌕ 搜索</a>
         ${links.map(([href, label, key]) => `<a href="${href}" class="${active === key ? 'active' : ''}">${label}</a>`).join('')}
-        <a href="compare.html" class="nav-compare-link ${active === 'compare' ? 'active' : ''}" title="非遗对比">⚖ 对比<span class="cmp-badge" id="cmp-badge" hidden>0</span></a>
-        <a href="ai.html?scope=all" class="nav-compare-link ${active === 'ai' ? 'active' : ''}" title="全站跨项目问答">✧ 问答</a>
-        <a href="tour.html" class="nav-compare-link ${active === 'tour' ? 'active' : ''}" title="AI 定制参观路线">◈ 路线</a>
-        ${typeof I18N !== 'undefined' ? `<button class="nav-lang" onclick="I18N.toggle()" data-no-i18n title="Switch language / 切换语言">${I18N.isEN() ? '中' : 'EN'}</button>` : ''}
+        <a href="compare.html" class="nav-compare-link ${active === 'compare' ? 'active' : ''}" title="非遗对比" aria-label="非遗对比">⚖ 对比<span class="cmp-badge" id="cmp-badge" hidden>0</span></a>
+        <a href="ai.html?scope=all" class="nav-compare-link ${active === 'ai' ? 'active' : ''}" title="全站跨项目问答" aria-label="全站跨项目问答">✧ 问答</a>
+        <a href="tour.html" class="nav-compare-link ${active === 'tour' ? 'active' : ''}" title="AI 定制参观路线" aria-label="AI 定制参观路线">◈ 路线</a>
+        ${typeof I18N !== 'undefined' ? `<button class="nav-lang" onclick="I18N.toggle()" data-no-i18n title="Switch language / 切换语言" aria-label="切换语言 Switch language">${I18N.isEN() ? '中' : 'EN'}</button>` : ''}
         <span id="nav-account"></span>
       </div>`;
   }
@@ -1038,6 +1038,56 @@ window.chromeLogout = async function() {
     if (!ticking) { ticking = true; (window.requestAnimationFrame || setTimeout)(update, 0); }
   }, { passive: true });
   update();
+})();
+
+// ---------- 无障碍：跳转到主内容 + 图标按钮可读名称 ----------
+(function initA11y() {
+  let mainTarget = null;
+  // 1) 跳转到主内容链接：键盘首个 Tab 即出现，回车跳到主内容
+  if (!document.getElementById('hy-skip-link')) {
+    const skip = document.createElement('a');
+    skip.id = 'hy-skip-link';
+    skip.className = 'hy-skip-link';
+    skip.href = '#hy-main';
+    skip.textContent = '跳转到主要内容';
+    skip.addEventListener('click', function (e) {
+      e.preventDefault();
+      const main = mainTarget || document.getElementById('hy-main');
+      if (main) { main.focus(); main.scrollIntoView({ block: 'start' }); }
+    });
+    (document.body || document.documentElement).prepend(skip);
+  }
+  function markMain() {
+    if (mainTarget) return;
+    const header = document.querySelector('.topbar, header');
+    let node = header ? header.nextElementSibling : null;
+    // 跳过纯文本/脚本节点，找到首个真实内容容器
+    while (node && (node.tagName === 'FOOTER' || node.tagName === 'SCRIPT')) node = node.nextElementSibling;
+    if (!node) node = document.querySelector('main, #detail-root, .wrap') || document.body;
+    if (node && node !== document.body) {
+      mainTarget = node;
+      if (!node.id) node.id = 'hy-main';
+      if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '-1');
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markMain, { once: true });
+  else markMain();
+
+  // 2) 图标按钮兜底可读名称：无文字、无 aria-label 时，用 title 或统一文案补齐
+  function labelIconButtons() {
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(function (b) {
+      if (b.hasAttribute('aria-label') || b.getAttribute('aria-labelledby')) return;
+      const txt = (b.textContent || '').trim();
+      if (txt) return; // 有可见文字即可访问
+      const t = b.getAttribute('title');
+      if (t) { b.setAttribute('aria-label', t); return; }
+      // 纯图标按钮无任何文字信息，给通用名以免屏幕阅读器读出 "按钮"
+      if (!b.getAttribute('aria-hidden')) b.setAttribute('aria-label', '按钮');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelIconButtons, { once: true });
+  else labelIconButtons();
 })();
 
 // ---------- 访问自动上报 ----------

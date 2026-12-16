@@ -45,8 +45,8 @@
   </div>
 
   <div class="toolbar">
-    <div class="filters" id="filters"><button class="filter-btn active" data-cat="">全部民俗</button></div>
-    <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索民俗名称、地域…"></div>
+    <div class="filters" id="filters" role="group" aria-label="按民俗类别筛选"><button class="filter-btn active" data-cat="" aria-pressed="true">全部民俗</button></div>
+    <div class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索民俗名称或地域" placeholder="搜索民俗名称、地域…"></div>
   </div>
   <div class="result-count" id="result-count"></div>
   <div class="grid" id="grid"><div class="loading">正在加载民俗图谱</div></div>
@@ -101,11 +101,11 @@
           }))
         }
       });
-      document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-cat="">全部民俗</button>' + CATS.map(c => `<button class="filter-btn" data-cat="${c}">${c}</button>`).join('');
+      document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-cat="" aria-pressed="true">全部民俗</button>' + CATS.map(c => `<button class="filter-btn" data-cat="${c}" aria-pressed="false">${c}</button>`).join('');
       document.getElementById('filters').addEventListener('click', e => {
         const b = e.target.closest('.filter-btn'); if(!b) return;
-        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active'); activeCat = b.dataset.cat; applyFilters();
+        document.querySelectorAll('.filter-btn').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed','false'); });
+        b.classList.add('active'); b.setAttribute('aria-pressed','true'); activeCat = b.dataset.cat; applyFilters();
       });
       const onSearch = debounce(function (v) { keyword = v; applyFilters(); }, 140);
       document.getElementById('search').addEventListener('input', e => onSearch(e.target.value.trim()));

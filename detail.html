@@ -93,10 +93,10 @@
       <p class="comment-intro">分享你与这项非遗的故事。留言经审核后公开显示。</p>
       <form class="comment-form" id="cmtForm" onsubmit="submitComment(event)">
         <div class="comment-form-row">
-          <input id="cmtNick" class="comment-input" maxlength="40" placeholder="你的称呼（必填）" required>
+          <input id="cmtNick" class="comment-input" maxlength="40" aria-label="你的称呼" placeholder="你的称呼（必填）" required>
           <button type="submit" class="btn btn-primary btn-sm" id="cmtSubmit">发表留言</button>
         </div>
-        <textarea id="cmtContent" class="comment-input comment-textarea" maxlength="1000" rows="3" placeholder="写下你的想法，让更多人看见这项技艺……（最多 1000 字）" required></textarea>
+        <textarea id="cmtContent" class="comment-input comment-textarea" maxlength="1000" rows="3" aria-label="留言内容" placeholder="写下你的想法，让更多人看见这项技艺……（最多 1000 字）" required></textarea>
       </form>
       <div class="my-comments" id="myComments"></div>
       <div class="comment-list" id="commentList"><div class="comment-loading">正在加载留言…</div></div>

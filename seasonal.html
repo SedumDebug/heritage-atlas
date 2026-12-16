@@ -45,8 +45,8 @@
   </div>
 
   <div class="toolbar">
-    <div class="filters" id="filters"><button class="filter-btn active" data-season="">全年</button></div>
-    <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索节俗、时令…"></div>
+    <div class="filters" id="filters" role="group" aria-label="按时令筛选"><button class="filter-btn active" data-season="" aria-pressed="true">全年</button></div>
+    <div class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索节俗或时令" placeholder="搜索节俗、时令…"></div>
   </div>
   <div class="result-count" id="result-count"></div>
 
@@ -157,11 +157,11 @@
   (async function(){
     try {
       all = await DB.customs();
-      document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-season="">全年</button>' + SEASONS.map(s => `<button class="filter-btn" data-season="${s}">${s}</button>`).join('');
+      document.getElementById('filters').innerHTML = '<button class="filter-btn active" data-season="" aria-pressed="true">全年</button>' + SEASONS.map(s => `<button class="filter-btn" data-season="${s}" aria-pressed="false">${s}</button>`).join('');
       document.getElementById('filters').addEventListener('click', e => {
         const b = e.target.closest('.filter-btn'); if(!b) return;
-        document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
-        b.classList.add('active'); activeSeason = b.dataset.season; render();
+        document.querySelectorAll('.filter-btn').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed','false'); });
+        b.classList.add('active'); b.setAttribute('aria-pressed','true'); activeSeason = b.dataset.season; render();
       });
       const onSearch = debounce(function (v) { keyword = v; render(); }, 140);
       document.getElementById('search').addEventListener('input', e => onSearch(e.target.value.trim()));

@@ -46,19 +46,19 @@
 
   <div class="filter-panel">
     <div class="filter-row">
-      <span class="filter-label">门类</span>
-      <div class="filters" id="filters"></div>
+      <span class="filter-label" id="lbl-cat">门类</span>
+      <div class="filters" id="filters" role="group" aria-labelledby="lbl-cat"></div>
     </div>
     <div class="filter-row">
-      <span class="filter-label">级别</span>
-      <div class="filters" id="level-filters"></div>
+      <span class="filter-label" id="lbl-level">级别</span>
+      <div class="filters" id="level-filters" role="group" aria-labelledby="lbl-level"></div>
     </div>
     <div class="filter-row">
-      <span class="filter-label">地域</span>
-      <div class="filters" id="province-filters"></div>
+      <span class="filter-label" id="lbl-province">地域</span>
+      <div class="filters" id="province-filters" role="group" aria-labelledby="lbl-province"></div>
     </div>
     <div class="filter-row filter-bottom">
-      <div class="search-box"><span>⌕</span><input id="search" placeholder="搜索名称、地域或传承人…"></div>
+      <div class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索非遗名称、地域或传承人" placeholder="搜索名称、地域或传承人…"></div>
       <div class="active-filters" id="active-filters"></div>
     </div>
   </div>
@@ -81,12 +81,12 @@
 
   function bindFilterRow(elId, key, allLabel, options) {
     const el = document.getElementById(elId);
-    el.innerHTML = `<button class="filter-btn ${state[key] ? '' : 'active'}" data-val="">${allLabel}</button>` +
-      options.map(o => `<button class="filter-btn ${state[key] === o.value ? 'active' : ''}" data-val="${esc(o.value)}">${esc(o.label)}${o.count != null ? `<span class="cnt">${o.count}</span>` : ''}</button>`).join('');
+    el.innerHTML = `<button class="filter-btn ${state[key] ? '' : 'active'}" data-val="" aria-pressed="${state[key] ? 'false' : 'true'}">${allLabel}</button>` +
+      options.map(o => `<button class="filter-btn ${state[key] === o.value ? 'active' : ''}" data-val="${esc(o.value)}" aria-pressed="${state[key] === o.value ? 'true' : 'false'}">${esc(o.label)}${o.count != null ? `<span class="cnt">${o.count}</span>` : ''}</button>`).join('');
     el.onclick = e => {
       const b = e.target.closest('.filter-btn'); if (!b) return;
       state[key] = b.dataset.val;
-      el.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x === b));
+      el.querySelectorAll('.filter-btn').forEach(x => { const on = x === b; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
       applyFilters();
     };
   }
