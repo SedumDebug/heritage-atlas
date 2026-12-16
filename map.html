@@ -21,31 +21,27 @@
 })();
 </script>
 
-<!-- 合规：腾讯地图 GL JS。默认走 WorkBuddy 零 key 代理；公网静态访问可填入自己的 key -->
+<!-- 合规：高德地图 JS API 2.0。线上静态托管需填入自己的 key（Web端 JS API 类型） -->
 <script type="text/javascript">
   // ★ 公网地图 key 配置 ★
-  // 线上静态托管无法使用 WorkBuddy 本地代理（指向访客本机的 127.0.0.1，不可达），
-  // 如需在线上显示底图，请到腾讯位置服务开放平台免费申请 key 并替换下面整段占位符：
-  //   申请入口 https://lbs.qq.com/dev/console/application/mine
-  //   创建应用 → 勾选「WebServiceAPI / JavaScript GL」→ 复制 key → 配置 Referer 域名白名单
-  // 替换后重新发布即可；前端明文 key 务必配合 Referer 白名单防盗用。
-  window.HY_TMAP_KEY = '请到腾讯位置服务开放平台申请自己的key并替换此占位符';
+  // 申请入口 https://console.amap.com/dev/key/app
+  // 创建应用 → 添加 key（服务平台选「Web端(JS API)」）→ 复制 key → 配置域名白名单。
+  // 若申请时同时发放了安全密钥 jsCode，把它填入下面 HY_AMAP_SECURITY_CODE。
+  // 前端明文 key 务必配合域名白名单 / 安全密钥防盗用。
+  window.HY_AMAP_KEY = 'e2f3182738f819ae1560b602e34712e0';
+  window.HY_AMAP_SECURITY_CODE = ''; // 可选：高德 JS API 2.0 安全密钥 jsCode
 
   (function () {
-    var key = String(window.HY_TMAP_KEY || '').trim();
+    var key = String(window.HY_AMAP_KEY || '').trim();
     var hasKey = key && !/请到|占位符|替换|YOUR_KEY|your_key/i.test(key);
-    window.__HY_TMAP_HAS_KEY = !!hasKey;
-    var sdk = document.createElement('script');
-    if (hasKey) {
-      // 非默认场景：自带 key，SDK URL 带 key；不设置 _TMapSecurityConfig（两者并用会白屏）
-      sdk.src = 'https://map.qq.com/api/gljs?v=1.exp&key=' + encodeURIComponent(key);
-    } else {
-      // 默认场景：零 key 合规代理，密钥由 WorkBuddy 后端持有，占位符由运行时替换
-      window._TMapSecurityConfig = {
-        serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__'
-      };
-      sdk.src = 'https://map.qq.com/api/gljs?v=1.exp';
+    window.__HY_AMAP_HAS_KEY = !!hasKey;
+    if (!hasKey) return; // 无 key：不加载 SDK，走下方降级清单
+    var code = String(window.HY_AMAP_SECURITY_CODE || '').trim();
+    if (code && !/请到|占位符|替换|YOUR_CODE|your_code/i.test(code)) {
+      window._AMapSecurityConfig = { securityJsCode: code };
     }
+    var sdk = document.createElement('script');
+    sdk.src = 'https://webapi.amap.com/maps?v=2.0&key=' + encodeURIComponent(key);
     document.head.appendChild(sdk);
   })();
 </script>
@@ -109,7 +105,7 @@
 (function () {
   'use strict';
   var all = [];       // { type, id, title, category, level, region, province, lat, lng, geo_note, intro }
-  var map = null, markerLayer = null, infoWin = null;
+  var map = null, markers = [], infoWin = null;
   var state = { type: 'all', category: '', level: '', keyword: '' };
 
   function t(s) { return (window.I18N && I18N.isEN()) ? I18N.translateText(s) : s; }
@@ -173,32 +169,15 @@
   }
 
   function initMap() {
-    // 自带 key 模式：SDK 用 key 直连官方服务，无需本地代理
-    // 零 key 代理模式：占位符未替换（公网静态访问）时本地代理不可用 → 降级视图
-    if (!window.__HY_TMAP_HAS_KEY) {
-      var host = (window._TMapSecurityConfig && window._TMapSecurityConfig.serviceHost) || '';
-      if (host.indexOf('__WB_') !== -1) { showMapError(); return; }
-    }
-    if (typeof TMap === 'undefined') { showMapError(); return; }
+    if (!window.__HY_AMAP_HAS_KEY || typeof AMap === 'undefined') { showMapError(); return; }
     try {
-      map = new TMap.Map('map-canvas', {
+      map = new AMap.Map('map-canvas', {
         zoom: 4,
-        center: new TMap.LatLng(35.5, 104),
+        center: [104, 35.5],
+        viewMode: '2D'
       });
-      markerLayer = new TMap.MultiMarker({
-        map: map,
-        styles: {
-          heritage: new TMap.MarkerStyle({ width: 24, height: 34, anchor: { x: 12, y: 34 }, src: markerStyle('#9e2b25') }),
-          custom: new TMap.MarkerStyle({ width: 24, height: 34, anchor: { x: 12, y: 34 }, src: markerStyle('#b8863b') })
-        },
-        geometries: []
-      });
-      infoWin = new TMap.InfoWindow({ map: map, position: new TMap.LatLng(35.5, 104), offset: { x: 0, y: -32 }, enableCustom: true, content: '' });
+      infoWin = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -30), isCustom: false, content: '' });
       infoWin.close();
-      markerLayer.on('click', function (evt) {
-        var item = all.find(function (x) { return String(x.type + '-' + x.id) === String(evt.geometry.id); });
-        if (item) openInfo(item);
-      });
       document.getElementById('map-loading').hidden = true;
       document.getElementById('map-guide').hidden = false;
       refresh();
@@ -221,17 +200,26 @@
       '<p class="mi-note">' + esc(t(item.geo_note || '')) + '</p>' +
       '<a href="' + url + '" class="mi-link">' + esc(t('查看详情 →')) + '</a></div>';
     infoWin.setContent(html);
-    infoWin.setPosition(new TMap.LatLng(item.lat, item.lng));
-    infoWin.open();
+    infoWin.open(map, [item.lng, item.lat]);
   }
 
   function refresh() {
     var rows = filtered();
     document.getElementById('map-count').textContent = t('共') + ' ' + rows.length + ' ' + t('项');
-    if (markerLayer) {
-      markerLayer.setGeometries(rows.map(function (x) {
-        return { id: String(x.type + '-' + x.id), styleId: x.type, position: new TMap.LatLng(x.lat, x.lng) };
-      }));
+    if (map) {
+      markers.forEach(function (m) { map.remove(m); });
+      markers = rows.map(function (x) {
+        var color = x.type === 'heritage' ? '#9e2b25' : '#b8863b';
+        var m = new AMap.Marker({
+          map: map,
+          position: [x.lng, x.lat],
+          icon: new AMap.Icon({ size: new AMap.Size(24, 34), image: markerStyle(color), imageSize: new AMap.Size(24, 34) }),
+          anchor: 'bottom-center',
+          title: shownTitle(x)
+        });
+        m.on('click', function () { openInfo(x); });
+        return m;
+      });
       if (infoWin) infoWin.close();
     }
     renderList(rows);
@@ -268,14 +256,15 @@
 
   function startMap() {
     refresh();  // 项目清单始终渲染，与地图底图是否可用无关
-    if (typeof TMap !== 'undefined') initMap();
+    if (!window.__HY_AMAP_HAS_KEY) { showMapError(); return; }
+    if (typeof AMap !== 'undefined') initMap();
     else {
       var tries = 0;
       var wait = setInterval(function () {
         tries++;
-        if (typeof TMap !== 'undefined' || tries > 6) {
+        if (typeof AMap !== 'undefined' || tries > 6) {
           clearInterval(wait);
-          if (typeof TMap !== 'undefined') initMap(); else showMapError();
+          if (typeof AMap !== 'undefined') initMap(); else showMapError();
         }
       }, 250);
     }
