@@ -82,6 +82,12 @@
     </div>
   </div>
 
+  <div class="route-bar" id="route-bar">
+    <div class="route-head"><span class="route-kicker">CULTURE ROUTES · 文化路线</span><span class="route-hint">按真实地域聚合，逐站讲述平台收录的项目</span></div>
+    <div class="route-nav" id="route-nav"><span class="route-empty">正在整理路线…</span></div>
+    <div class="route-narrative" id="route-narrative" hidden></div>
+  </div>
+
   <div class="map-stage">
     <div id="map-canvas"></div>
     <div class="map-loading" id="map-loading">正在加载地图…</div>
@@ -104,9 +110,10 @@
 <script>
 (function () {
   'use strict';
-  var all = [];       // { type, id, title, category, level, region, province, lat, lng, geo_note, intro }
-  var map = null, markers = [], infoWin = null;
-  var state = { type: 'all', category: '', level: '', keyword: '' };
+  var all = [];       // { type, id, title, category, level, region, province, lat, lng, geo_note, intro, year }
+  var map = null, markers = [], infoWin = null, routePolyline = null;
+  var state = { type: 'all', category: '', level: '', keyword: '', route: '', storyYear: '' };
+  var routes = [];    // 按真实省份聚合的文化路线
 
   function t(s) { return (window.I18N && I18N.isEN()) ? I18N.translateText(s) : s; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -122,13 +129,34 @@
       all = heritages.map(x => ({
         type: 'heritage', id: x.id, title: x.title, category: x.category, level: x.level,
         region: x.region, province: x.province, lat: x.lat, lng: x.lng, geo_note: x.geo_note,
-        intro: x.intro || ''
+        intro: x.intro || '', year: x.inscribed_year || ''
       })).concat(customs.map(x => ({
         type: 'custom', id: x.id, title: x.name, category: x.category, level: '',
         region: x.region, province: x.province, lat: x.lat, lng: x.lng, geo_note: x.geo_note,
-        intro: x.intro || ''
+        intro: x.intro || '', year: ''
       })));
       buildCategoryOptions();
+      buildRoutes();
+      // 结构化数据：非遗地理分布集合页，列出有坐标的收录项目
+      if (typeof setJSONLD === 'function') {
+        setJSONLD('map', {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: '非遗地理分布 · ' + SITE_NAME,
+          url: SITE_ORIGIN + '/map.html?' + SHARE_PARAM,
+          description: '按地域展示平台收录非遗项目与民俗条目的分布，附文化路线浏览。',
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: all.length,
+            itemListElement: all.slice(0, 100).map(function (x, i) {
+              return {
+                '@type': 'ListItem', position: i + 1, name: x.title,
+                url: SITE_ORIGIN + '/detail.html?type=' + x.type + '&id=' + x.id + '&' + SHARE_PARAM
+              };
+            })
+          }
+        });
+      }
       return all;
     }).catch(function (e) {
       // cloud SDK 可能尚未就绪，延迟重试（最多 5 次）
@@ -147,12 +175,56 @@
     });
   }
 
+  // 文化路线：按真实省份聚合，同省至少 2 站成线；站内顺序按真实入选年份，未标注年份排后
+  function buildRoutes() {
+    var byProv = {};
+    var GENERIC = { '全国': 1, '中国': 1, '全国性': 1 };
+    all.forEach(function (x) {
+      var p = x.province || x.region;
+      // 全国性民俗无具体地域落点，不纳入地理路线（仍保留在清单与筛选中）
+      if (!p || GENERIC[p]) return;
+      (byProv[p] = byProv[p] || []).push(x);
+    });
+    routes = Object.keys(byProv).map(function (p) {
+      var stops = byProv[p].slice().sort(function (a, b) {
+        var ya = Number(a.year || 9999), yb = Number(b.year || 9999);
+        return ya - yb || a.title.localeCompare(b.title);
+      });
+      return { name: p, stops: stops };
+    }).filter(function (r) { return r.stops.length >= 2; })
+      .sort(function (a, b) { return b.stops.length - a.stops.length; });
+    renderRouteNav();
+  }
+
+  // 路线导读：只归纳真实字段（站数、门类、年份跨度），不编造历史情节
+  function routeNarrative(r) {
+    var cats = {}; var years = [];
+    r.stops.forEach(function (x) { cats[x.category || '其他'] = 1; if (x.year) years.push(Number(x.year)); });
+    var catList = Object.keys(cats);
+    var catText = catList.length <= 3 ? catList.join('、') : catList.slice(0, 3).join('、') + ' 等';
+    var yearText = years.length ? Math.min.apply(null, years) + '—' + Math.max.apply(null, years) : '年份待补充';
+    return '这条路线串联 ' + r.name + ' 的 ' + r.stops.length + ' 项平台收录项目，涵盖 ' + catText +
+      '，入选年份跨度 ' + yearText + '。各站点的地域与门类均可在详情页核对；站点连线仅表示浏览顺序，并非实际交通线路。';
+  }
+
+  function renderRouteNav() {
+    var box = document.getElementById('route-nav');
+    if (!box) return;
+    if (!routes.length) { box.innerHTML = '<span class="route-empty">暂无可成线的地域路线</span>'; return; }
+    box.innerHTML = '<button type="button" class="route-chip' + (!state.route ? ' active' : '') + '" data-route="">自由浏览</button>' +
+      routes.map(function (r) {
+        return '<button type="button" class="route-chip' + (state.route === r.name ? ' active' : '') + '" data-route="' + esc(r.name) + '">' + esc(r.name) + ' · ' + r.stops.length + ' 站</button>';
+      }).join('');
+  }
+
   function filtered() {
     var kw = state.keyword.trim().toLowerCase();
     return all.filter(function (x) {
       if (state.type !== 'all' && x.type !== state.type) return false;
       if (state.category && x.category !== state.category) return false;
       if (state.level && x.level !== state.level) return false;
+      if (state.route && (x.province || x.region) !== state.route) return false;
+      if (state.storyYear && String(x.year) !== String(state.storyYear)) return false;
       if (kw) {
         var hay = (x.title + ' ' + (x.region || '') + ' ' + (x.province || '') + ' ' + t(x.title)).toLowerCase();
         if (hay.indexOf(kw) === -1) return false;
@@ -206,8 +278,21 @@
   function refresh() {
     var rows = filtered();
     document.getElementById('map-count').textContent = t('共') + ' ' + rows.length + ' ' + t('项');
+
+    // 路线讲述区
+    var narr = document.getElementById('route-narrative');
+    var curRoute = routes.find(function (r) { return r.name === state.route; });
+    if (state.storyYear) {
+      narr.hidden = false;
+      narr.innerHTML = '<span class="rn-tag">时间轴跳转</span>' + esc(t('以下为 ' + state.storyYear + ' 年入选的项目，共 ' + rows.length + ' 项；点击标记或清单查看地域与门类。'));
+    } else if (curRoute) {
+      narr.hidden = false;
+      narr.innerHTML = '<span class="rn-tag">路线导读</span>' + esc(t(routeNarrative(curRoute)));
+    } else { narr.hidden = true; narr.innerHTML = ''; }
+
     if (map) {
       markers.forEach(function (m) { map.remove(m); });
+      if (routePolyline) { map.remove(routePolyline); routePolyline = null; }
       markers = rows.map(function (x) {
         var color = x.type === 'heritage' ? '#9e2b25' : '#b8863b';
         var m = new AMap.Marker({
@@ -220,6 +305,18 @@
         m.on('click', function () { openInfo(x); });
         return m;
       });
+      // 路线连线：仅表示浏览顺序（站点已按年份排序），非实际交通线路
+      if (curRoute && rows.length >= 2) {
+        var path = curRoute.stops.filter(function (x) { return rows.some(function (r) { return r.type === x.type && r.id === x.id; }); })
+          .map(function (x) { return [x.lng, x.lat]; });
+        if (path.length >= 2) {
+          routePolyline = new AMap.Polyline({
+            map: map, path: path, strokeColor: '#b8863b', strokeWeight: 3, strokeOpacity: 0.7,
+            strokeStyle: 'dashed', lineJoin: 'round'
+          });
+          map.setFitView([routePolyline]);
+        }
+      }
       if (infoWin) infoWin.close();
     }
     renderList(rows);
@@ -247,6 +344,13 @@
     });
     document.getElementById('map-category').addEventListener('change', function () { state.category = this.value; refresh(); });
     document.getElementById('map-level').addEventListener('change', function () { state.level = this.value; refresh(); });
+    document.getElementById('route-nav').addEventListener('click', function (e) {
+      var chip = e.target.closest('.route-chip'); if (!chip) return;
+      state.route = chip.dataset.route || '';
+      state.storyYear = '';  // 手动选路线时清除时间轴跳转过滤
+      this.querySelectorAll('.route-chip').forEach(function (x) { x.classList.toggle('active', x === chip); });
+      refresh();
+    });
     var timer;
     document.getElementById('map-search').addEventListener('input', function () {
       var v = this.value; clearTimeout(timer);
@@ -275,7 +379,14 @@
   bind();
   (async function () {
     try {
+      var storyYear = new URLSearchParams(location.search).get('story') || '';
+      if (storyYear) state.storyYear = storyYear;
       await initData();
+      if (storyYear) {
+        // 时间轴跳转：聚焦该年份，清除路线选择
+        state.route = '';
+        renderRouteNav();
+      }
       startMap();
     } catch (e) {
       console.error('map init error', e);

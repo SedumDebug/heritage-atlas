@@ -54,6 +54,10 @@
     </div>
     <div class="result-count" id="result-count" style="border:none;padding:0"></div>
   </div>
+  <div class="view-switch" id="view-switch" role="group" aria-label="时间轴呈现方式">
+    <button class="view-btn active" data-view="year" aria-pressed="true">按年份</button>
+    <button class="view-btn" data-view="story" aria-pressed="false">门类故事线</button>
+  </div>
 
   <div class="timeline" id="timeline"></div>
 
@@ -72,10 +76,44 @@
 <script>
   renderChrome('timeline');
 
-  let ALL = [], batchFilter = '';
+  let ALL = [], batchFilter = '', viewMode = 'year';
 
   function batchKind(x) {
     return x.batch && x.batch.indexOf('联合国') >= 0 ? 'world' : 'national';
+  }
+
+  // 依据真实字段归纳年度导读：只陈述可从数据核对的事实，不编造情节
+  function yearNarrative(items, y) {
+    if (y === '未标注') return `${items.length} 项暂未标注入选年份，待补充核实。`;
+    const cats = {}; const provs = new Set();
+    items.forEach(x => { cats[x.category] = (cats[x.category] || 0) + 1; if (x.province || x.region) provs.add(x.province || x.region); });
+    const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
+    const world = items.filter(x => batchKind(x) === 'world').length;
+    const lead = world === items.length ? '这一年入选的项目均列入联合国教科文组织人类非遗代表作名录'
+      : world ? `其中 ${world} 项列入联合国教科文组织人类非遗代表作名录，其余为国家级名录`
+      : '这一年入选的项目均为国家级非物质文化遗产名录';
+    const catLine = top ? `按门类看，${top[0]}类最为集中（${top[1]} 项）` : '';
+    const geoLine = provs.size ? `，项目来自 ${provs.size} 个省区市` : '';
+    return `${y} 年，平台收录的 ${items.length} 项非遗进入名录：${lead}。${catLine}${geoLine}。这些项目与地域、门类的对应均可在条目详情页逐项核对。`;
+  }
+
+  // 门类故事线：把同门类的项目按年份串起，呈现"一类技艺的时间脉络"
+  function categoryStory(list) {
+    const groups = {};
+    list.forEach(x => { const c = x.category || '未标注'; (groups[c] = groups[c] || []).push(x); });
+    return Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([cat, items]) => {
+      items.sort((a, b) => Number(a.inscribed_year || 0) - Number(b.inscribed_year || 0));
+      const span = items.filter(x => x.inscribed_year);
+      const range = span.length ? `${Math.min(...span.map(x => Number(x.inscribed_year)))}—${Math.max(...span.map(x => Number(x.inscribed_year)))}` : '年份待补充';
+      return `<section class="story-block">
+        <div class="story-head"><span class="story-badge">${esc(cat)}</span><span class="story-range serif">${range}</span><span class="story-count">${items.length} 项</span></div>
+        <p class="story-desc">平台收录的「${esc(cat)}」门类共 ${items.length} 项${span.length ? `，入选年份横跨 ${range}` : ''}。沿时间顺序排列如下，点击可查看每项详情。</p>
+        <div class="story-chain">${items.map((x, i) => `<a class="story-node" href="detail.html?type=heritage&id=${x.id}&sharecode=W7WZC6GTFV">
+          <span class="story-node-year">${x.inscribed_year || '—'}</span><span class="story-node-title">${esc(x.title)}</span>
+          ${i < items.length - 1 ? '<span class="story-node-arrow">→</span>' : ''}
+        </a>`).join('')}</div>
+      </section>`;
+    }).join('');
   }
 
   function renderSummary(list) {
@@ -95,6 +133,11 @@
     const box = document.getElementById('timeline');
     if (!list.length) { box.innerHTML = '<div class="empty">该分类下暂无记录</div>'; return; }
 
+    if (viewMode === 'story') {
+      box.innerHTML = categoryStory(list);
+      return;
+    }
+
     const groups = {};
     list.forEach(x => {
       const y = x.inscribed_year || '未标注';
@@ -108,7 +151,10 @@
       return `<section class="tl-year">
         <div class="tl-marker"><span class="tl-dot"></span><span class="tl-year-num serif">${y}</span></div>
         <div class="tl-year-body">
-          <div class="tl-year-meta">${y !== '未标注' ? `这一年，${items.length} 项入选 · 世界级 ${worldCnt} 项 / 国家级 ${items.length - worldCnt} 项` : `${items.length} 项年份待补充`}</div>
+          <div class="tl-year-meta">${y !== '未标注' ? `这一年，${items.length} 项入选 · 世界级 ${worldCnt} 项 / 国家级 ${items.length - worldCnt} 项` : `${items.length} 项年份待补充`}
+            ${y !== '未标注' ? `<a class="tl-year-map" href="map.html?story=${encodeURIComponent(y)}&sharecode=W7WZC6GTFV" title="在地图上查看这一年的项目">在地图上看 ↗</a>` : ''}
+          </div>
+          <p class="tl-year-story">${esc(yearNarrative(items, y))}</p>
           <div class="tl-items">
             ${items.map(x => {
               const st = styleOf(x.category);
@@ -133,6 +179,18 @@
     document.querySelectorAll('#filters .filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     batchFilter = btn.dataset.batch;
+    renderTimeline();
+  });
+
+  document.getElementById('view-switch').addEventListener('click', e => {
+    const btn = e.target.closest('.view-btn');
+    if (!btn) return;
+    document.querySelectorAll('#view-switch .view-btn').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    viewMode = btn.dataset.view;
     renderTimeline();
   });
 
