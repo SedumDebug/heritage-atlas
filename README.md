@@ -228,6 +228,7 @@ heritage-platform/
 | `1ab1a97` | feat: 数据溯源第2步 - 来源分级与参考书目字段/后台录入/详情展示/JSON-LD citation，14条真实来源回填，PWA缓存v16 | 6 files changed, 129 insertions(+), 7 deletions(-) |
 | `e7b26a5` | feat: 传承人口述影音 - 档案页口述讲述(TTS/非原声标注)+media_assets打通传承人维度+后台影音管理与来源署名+列表可听标识，PWA缓存v17 | 8 files changed, 272 insertions(+), 20 deletions(-) |
 | `4ed0008` | feat: 时间轴与地图故事化 - 年度真实字段导读/门类故事线视图/地图文化路线逐站讲述/大事记与地图互相跳转/地图JSON-LD，排除泛化地域，PWA缓存v18 | 6 files changed, 342 insertions(+), 13 deletions(-) |
+| `60d55fd` | feat: 离线增量更新 - 双表updated_at版本指纹后台静默复查/有新内容提示条(首次不误报/忽略去重/双语/离线静默降级)，版本查询network-first保证实时，PWA缓存v19 | 5 files changed, 275 insertions(+), 3 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
