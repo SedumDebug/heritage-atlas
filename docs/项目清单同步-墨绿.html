@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目清单同步</title>
+<style>
+  :root{
+    --ink:#26332c;
+    --sub:#5b6b61;
+    --line:#dfe8e1;
+    --accent:#2f6b4f;
+    --code:#eef5f0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:40px 16px;
+    background:#f5f8f6;
+    color:var(--ink);
+    font-family:"SimSun","宋体",serif;
+    font-size:16px;
+    line-height:1.9;
+  }
+  .page{
+    max-width:880px;
+    margin:0 auto;
+    background:#fff;
+    padding:56px 64px 48px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    box-shadow:0 2px 12px rgba(0,0,0,.04);
+  }
+  h1{
+    font-family:"SimHei","黑体",sans-serif;
+    font-size:30px;
+    color:var(--accent);
+    text-align:center;
+    margin:0 0 22px;
+    letter-spacing:1px;
+  }
+  .intro{
+    color:var(--sub);
+    font-size:14.5px;
+    line-height:1.85;
+    margin:0 0 30px;
+    padding-bottom:18px;
+    border-bottom:1px solid var(--line);
+    text-align:justify;
+  }
+  .intro strong{color:var(--ink);}
+  h2{
+    font-family:"SimHei","黑体",sans-serif;
+    font-size:21px;
+    color:var(--accent);
+    margin:32px 0 14px;
+    padding-left:12px;
+    border-left:4px solid var(--accent);
+  }
+  h3{
+    font-family:"SimHei","黑体",sans-serif;
+    font-size:17.5px;
+    color:#30483b;
+    margin:20px 0 10px;
+  }
+  p{margin:0 0 16px;text-align:justify;}
+  code{
+    background:var(--code);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:1px 5px;
+    font-family:Consolas,"Courier New",monospace;
+    font-size:13.5px;
+    color:#24603f;
+  }
+  .rel{
+    margin-top:22px;
+    padding-top:14px;
+    border-top:1px dashed var(--line);
+    color:var(--sub);
+    font-size:14px;
+  }
+  @media print{
+    body{background:#fff;padding:0;font-size:11pt;}
+    .page{max-width:none;border:0;box-shadow:none;padding:0;}
+    h1{font-size:22pt;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>项目清单同步</h1>
+
+  <p class="intro">本篇用于同步《地图降级视图脚本源码》等文档的核对进展，供团队成员快速了解改动。按日期分节并<strong>倒序排列</strong>（最新日期在最上，往下翻为更早记录）；新增进展请加在最前面，每条进展用三级标题标注主题。</p>
+
+  <h2>2026-12-16</h2>
+
+  <h3>序号 6、7 两处新增内容</h3>
+
+  <p>本次《地图降级视图脚本源码》文档在核对中新增了两处内容，均为原稿缺失、整段补入，不是文字替换。第一处是在正文新增第四节「showMapError 调用处一览（共 4 处）」，用一张表格把 <code>showMapError()</code> 的所有调用点逐条列清——全文共 4 处，集中在 <code>initMap()</code>（第 172、184 行）和 <code>startMap()</code>（第 259、267 行）两个函数内，分别对应「key 无效 / AMap 未定义」「初始化异常」「启动时无 key」「SDK 加载超时」四种触发条件，并注明这四条路径任一命中都会降级、但都不影响下方项目清单。第二处是在该节下新增子节「第 1、3 处的 key 有效性判断」，贴出 <code>map.html</code> 第 34–38 行计算 <code>window.__HY_AMAP_HAS_KEY</code> 的源码，说明判断逻辑是「key 非空且不含占位符特征词」（防止占位符未替换就被当成有效 key），当前填的是真实 key，故判断为真、不会误触发降级；同时点明第 1 处比第 3 处多判了「AMap 是否挂载」。这两处补上后，调用关系与 key 判定方式都有据可查，与全文「共 4 处」的口径一致。</p>
+
+  <p class="rel">关联文件：<code>docs/地图降级视图脚本源码.md</code>、<code>docs/地图降级视图脚本源码-变更清单.md</code> / <code>.xlsx</code>。</p>
+
+</div>
+</body>
+</html>

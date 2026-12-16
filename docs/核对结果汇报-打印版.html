@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>核对结果汇报（打印版）</title>
+<style>
+  :root{
+    --ink:#111;
+    --sub:#555;
+    --line:#cfd6de;
+    --head:#f0f3f7;
+    --accent:#2f5878;
+  }
+  @page{ size:A4; margin:14mm 16mm; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#e9edf2;
+    color:var(--ink);
+    font-family:"SimSun","宋体",serif;
+    font-size:11pt;
+    line-height:1.5;
+  }
+  .page{
+    width:210mm;
+    min-height:297mm;
+    margin:20px auto;
+    padding:14mm 16mm;
+    background:#fff;
+    box-shadow:0 2px 14px rgba(0,0,0,.06);
+  }
+  h1{
+    font-family:"SimHei","黑体",sans-serif;
+    font-size:18pt;
+    text-align:center;
+    margin:0 0 10px;
+    letter-spacing:2px;
+  }
+  .meta{
+    text-align:center;
+    color:var(--sub);
+    font-size:9.5pt;
+    margin-bottom:14px;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--line);
+  }
+  .lead{
+    text-indent:2em;
+    margin:0 0 12px;
+    text-align:justify;
+  }
+  h2{
+    font-family:"SimHei","黑体",sans-serif;
+    font-size:12.5pt;
+    color:var(--accent);
+    margin:14px 0 6px;
+    padding-left:8px;
+    border-left:3px solid var(--accent);
+  }
+  p.body{
+    text-indent:2em;
+    margin:6px 0;
+    text-align:justify;
+  }
+  .key{
+    margin:7px 0 9px;
+    font-family:"SimHei","黑体",sans-serif;
+    font-weight:bold;
+    font-size:11.5pt;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:6px 0 10px;
+    font-size:10pt;
+  }
+  th,td{
+    border:1px solid var(--line);
+    padding:4px 7px;
+    vertical-align:top;
+    text-align:left;
+  }
+  th{
+    background:var(--head);
+    font-family:"SimHei","黑体",sans-serif;
+    font-weight:bold;
+    color:var(--accent);
+  }
+  td:first-child{background:#fafbfd;white-space:nowrap;}
+  .sign{
+    text-align:right;
+    margin-top:18px;
+    color:var(--sub);
+    font-size:10pt;
+  }
+  @media print{
+    body{background:#fff;}
+    .page{width:auto;min-height:0;margin:0;padding:0;box-shadow:none;}
+    h2{break-after:avoid;}
+    table{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>核对结果汇报</h1>
+  <div class="meta">记录时间：2026-12-15　｜　对象：output 目录下 5 个保留数据文件及相关核对文档</div>
+
+  <p class="lead">本次核对围绕 5 个保留数据文件的用途分级与文档一致性展开，形成《重要性分级核对记录.md》《书名号核对一览.md》两份过程文档，并汇总为清单。核对结果如下。</p>
+
+  <h2>一、总览结论</h2>
+  <table>
+    <thead><tr><th>序</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>重要性分级无冲突，与排序、正文、实际文件清单一致；</td></tr>
+      <tr><td>2</td><td>引号口径全统一为书名号，共 8 处，无其他类型残留；</td></tr>
+      <tr><td>3</td><td>5 个数据文件用途说明齐全，可留意点已处理；</td></tr>
+      <tr><td>4</td><td>两份文档交叉核对一致，文件名路径写法已完全统一。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>二、分级核对（5 项）</h2>
+  <div class="key">核对结果：5 项全部通过、0 项冲突。</div>
+  <table>
+    <thead><tr><th>核对项</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>三档顺序 vs 此前排序</td><td>一致：来源表最高；说明 + 脚本第二；两个结果表第三</td></tr>
+      <tr><td>5 个文件名 vs output 实际文件</td><td>全部对得上，无写错、无遗漏</td></tr>
+      <tr><td>分级句 vs 正文逻辑</td><td>一致：正文核对对象为《output/非遗14项目来源表.xlsx》，脚本列为《方式 A（推荐）》且与说明配套，两个结果表为过程产物</td></tr>
+      <tr><td>分级句 vs 紧随其后的原句</td><td>无重复、无矛盾：分级是文件元信息，下一句是使用说明</td></tr>
+      <tr><td>全项目其他文档</td><td>没有第二处写重要性分级，不存在口径打架</td></tr>
+    </tbody>
+  </table>
+
+  <h2>三、引号与路径统一</h2>
+  <p class="body">全文引号仅用书名号，共 8 处（中文/英文双引号、单引号、直角引号、反引号均为 0 处）；涉及的文件名均已带 output/ 前缀，两份文档写法一致。第 3、7、8 处为节名或小节名，非文件，不带路径。</p>
+  <p class="body">可留意点：两个结果表（名录链接核对结果、页面可打开项目命中列）原仅在分级句出现，已在说明文档正文末尾新增《六、过程留档文件》一节补齐用途说明，追记已记录。</p>
+
+  <h2>四、总体结论</h2>
+  <p class="body">以上各项结论见第一节总览表，完整记录见《核对结果清单-更新版.xlsx》（4 个工作表）。</p>
+
+  <div class="sign">华韵·非遗数字馆　文档核对组</div>
+
+</div>
+</body>
+</html>
