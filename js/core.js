@@ -925,7 +925,8 @@ function renderChrome(active) {
         <a href="tour.html" class="nav-compare-link ${active === 'tour' ? 'active' : ''}" title="AI 定制参观路线" aria-label="AI 定制参观路线">◈ 路线</a>
         ${typeof I18N !== 'undefined' ? `<button class="nav-lang" onclick="I18N.toggle()" data-no-i18n title="Switch language / 切换语言" aria-label="切换语言 Switch language">${I18N.isEN() ? '中' : 'EN'}</button>` : ''}
         <span id="nav-account"></span>
-      </div>`;
+      </div>
+      <button class="nav-notify" id="nav-notify" type="button" title="审核通知" aria-label="审核通知" aria-haspopup="true" aria-expanded="false" onclick="ReviewNotify.toggle(event)">✦<span class="notify-badge" id="notify-badge" hidden>0</span></button>`;
   }
   if (foot) {
     foot.innerHTML = `
@@ -1088,6 +1089,156 @@ window.chromeLogout = async function() {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', labelIconButtons, { once: true });
   else labelIconButtons();
+})();
+
+// ---------- 审核通知中心 ----------
+// 投稿/留言共用匿名设备凭证。页面加载时对比本地状态快照：
+// 本设备提交的条目由 pending 变为 approved/rejected 时，导航铃铛亮起未读角标，
+// 点开可查看审核结果与备注并跳转到「我的投稿 / 我的留言」。查询失败静默降级。
+(function initReviewNotify() {
+  const SNAP_KEY = 'hy_review_snapshot';   // { 'sub:id' | 'cmt:id': status }
+  const UNREAD_KEY = 'hy_review_unread';   // [{ key, kind, title, status, note, url, ts }]
+  const STATUS = { approved: '已通过', rejected: '未采纳' };
+  const FINAL = { approved: true, rejected: true };
+
+  function read(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  }
+  function write(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  let panel = null;
+  function ensurePanel() {
+    if (panel) return panel;
+    panel = document.createElement('div');
+    panel.className = 'notify-panel';
+    panel.id = 'notify-panel';
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', '审核通知');
+    panel.hidden = true;
+    document.body.appendChild(panel);
+    document.addEventListener('click', function (e) {
+      if (panel.hidden) return;
+      const bell = document.getElementById('nav-notify');
+      if (panel.contains(e.target) || (bell && bell.contains(e.target))) return;
+      toggle(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) {
+        toggle(false);
+        const b = document.getElementById('nav-notify');
+        if (b) b.focus();
+      }
+    });
+    return panel;
+  }
+
+  function urlFor(kind, x) {
+    if (kind === 'sub') return 'submit.html';
+    return 'detail.html?type=' + encodeURIComponent(x.item_type || 'heritage') + '&id=' + encodeURIComponent(x.item_id || '');
+  }
+  function renderBadge() {
+    const unread = read(UNREAD_KEY, []);
+    const badge = document.getElementById('notify-badge');
+    const bell = document.getElementById('nav-notify');
+    if (!badge || !bell) return;
+    const n = unread.length;
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = n === 0;
+    bell.setAttribute('aria-label', n ? ('审核通知，' + n + ' 条未读') : '审核通知');
+  }
+  function renderPanel() {
+    ensurePanel();
+    const unread = read(UNREAD_KEY, []);
+    const head = '<div class="notify-head"><strong>审核通知</strong>' +
+      (unread.length ? '<button type="button" class="notify-readall" onclick="ReviewNotify.readAll()">全部已读</button>' : '') + '</div>';
+    const body = unread.length
+      ? '<div class="notify-list">' + unread.map(function (n) {
+          return '<a class="notify-item" href="' + esc(n.url) + '" data-key="' + esc(n.key) + '">' +
+            '<span class="notify-item-tag ' + esc(n.status) + '">' + (STATUS[n.status] || '已更新') + '</span>' +
+            '<span class="notify-item-title">' + esc(n.title || '') + '</span>' +
+            (n.note ? '<span class="notify-item-note">审核备注：' + esc(n.note) + '</span>' : '') +
+            '<time class="notify-item-time">' + new Date(n.ts).toLocaleString('zh-CN') + '</time>' +
+          '</a>';
+        }).join('') + '</div>'
+      : '<div class="notify-empty">暂无新的审核结果。<br>你的投稿或留言通过审核后会在这里提醒你。</div>';
+    panel.innerHTML = head + body;
+    panel.querySelectorAll('.notify-item').forEach(function (a) {
+      a.addEventListener('click', function () { ReviewNotify.markRead(a.dataset.key); });
+    });
+  }
+  function toggle(force) {
+    ensurePanel();
+    const bell = document.getElementById('nav-notify');
+    const open = typeof force === 'boolean' ? force : panel.hidden;
+    panel.hidden = !open;
+    if (bell) bell.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) renderPanel();
+  }
+
+  window.ReviewNotify = {
+    toggle: function (e) { if (e && e.stopPropagation) e.stopPropagation(); toggle(); },
+    readAll: function () { write(UNREAD_KEY, []); renderBadge(); renderPanel(); },
+    markRead: function (key) {
+      const unread = read(UNREAD_KEY, []).filter(function (n) { return n.key !== key; });
+      write(UNREAD_KEY, unread); renderBadge();
+    }
+  };
+
+  function check() {
+    let snap, pSubs, pCmts;
+    try {
+      snap = read(SNAP_KEY, null);
+      const token = anonDeviceId();
+      pSubs = DB.mySubmissions(token);
+      pCmts = DB.myComments(token);
+    } catch { return; }
+    Promise.all([pSubs, pCmts]).then(function (res) {
+      const list = [];
+      (res[0] || []).forEach(function (x) { list.push({ kind: 'sub', id: x.id, status: x.status, raw: x }); });
+      (res[1] || []).forEach(function (x) { list.push({ kind: 'cmt', id: x.id, status: x.status, raw: x }); });
+      const cur = {};
+      list.forEach(function (it) { cur[it.kind + ':' + it.id] = it.status; });
+
+      const firstVisit = !snap || typeof snap !== 'object';
+      const prev = firstVisit ? {} : snap;
+      let unread = read(UNREAD_KEY, []);
+      let changed = false;
+
+      list.forEach(function (it) {
+        const key = it.kind + ':' + it.id;
+        const old = prev[key];
+        const now = it.status;
+        if (!firstVisit && FINAL[now] && (old === 'pending' || old === undefined)) {
+          const x = it.raw;
+          const title = it.kind === 'sub' ? (x.name || '一条投稿') : (x.content || '一条留言');
+          unread = unread.filter(function (n) { return n.key !== key; });
+          unread.push({
+            key: key, kind: it.kind, status: now,
+            title: String(title).slice(0, 60),
+            note: x.review_note || '',
+            url: urlFor(it.kind, x),
+            ts: Date.now()
+          });
+          changed = true;
+        }
+        prev[key] = now;
+      });
+      // 清理已删除条目，避免快照膨胀（不触发通知）
+      Object.keys(prev).forEach(function (k) { if (!(k in cur)) delete prev[k]; });
+      write(SNAP_KEY, prev);
+      if (changed) write(UNREAD_KEY, unread);
+      renderBadge();
+    }).catch(function () { /* 查询失败静默，不影响页面 */ });
+  }
+
+  const boot = function () { renderBadge(); check(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+  // 供回归验证/手动刷新触发（生产环境不会主动派发）
+  document.addEventListener('hy-review-check', check);
 })();
 
 // ---------- 访问自动上报 ----------
