@@ -54,7 +54,7 @@
   let session = null, pending = null;
   // 支持 ?tab=submission/comment 直达审核 tab（供运营看板待审入口跳转）
   const tabParam = new URLSearchParams(location.search).get('tab');
-  let currentTab = ['heritage', 'custom', 'submission', 'comment'].includes(tabParam) ? tabParam : 'heritage';
+  let currentTab = ['heritage', 'custom', 'master', 'submission', 'comment'].includes(tabParam) ? tabParam : 'heritage';
 
   // 管理员邮箱白名单（数据库 RLS 同步限制，此处仅做前置拦截与友好提示）
   const ADMIN_EMAILS = ['305114110@qq.com', 'guo_13566@163.com'];
@@ -116,11 +116,12 @@
       <div class="admin-tabs">
         <div class="admin-tab ${currentTab==='heritage'?'active':''}" data-tab="heritage">非遗项目</div>
         <div class="admin-tab ${currentTab==='custom'?'active':''}" data-tab="custom">民俗条目</div>
+        <div class="admin-tab ${currentTab==='master'?'active':''}" data-tab="master">传承人影音</div>
         <div class="admin-tab ${currentTab==='submission'?'active':''}" data-tab="submission">投稿审核 <span id="subCount" class="sub-badge" hidden>0</span></div>
         <div class="admin-tab ${currentTab==='comment'?'active':''}" data-tab="comment">评论审核 <span id="cmtCount" class="sub-badge" hidden>0</span></div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
-        <button class="btn btn-primary btn-sm" id="addBtn" ${(currentTab==='submission'||currentTab==='comment')?'style="display:none"':''}>+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
+        <button class="btn btn-primary btn-sm" id="addBtn" ${(currentTab==='submission'||currentTab==='comment'||currentTab==='master')?'style="display:none"':''}>+ 新增${currentTab==='heritage'?'非遗':'民俗'}</button>
       </div>
       <div id="admin-table"><div class="loading">加载数据中</div></div>
     </div>`;
@@ -176,6 +177,16 @@
             <button class="icon-btn del" onclick="removeCmt(${c.id})">删除</button>
           </div></td></tr>`).join('')}
         </tbody></table>` : '<div class="empty">暂无留言</div>';
+        return;
+      }
+      if (currentTab === 'master') {
+        const addBtn = document.getElementById('addBtn');
+        if (addBtn) addBtn.style.display = 'none';
+        const masters = Masters.buildAll(await DB.heritage());
+        box.innerHTML = `<table class="admin-table"><thead><tr><th>传承人</th><th>代表项目</th><th>地域</th><th>操作</th></tr></thead><tbody>
+          ${masters.map(x => `<tr><td><strong>${esc(x.name)}</strong></td><td>${esc((x.projects[0]||{}).title||'—')}</td><td>${esc((x.projects[0]||{}).province||'—')}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="openMedia('master','${esc(x.name)}','${esc(x.name)}')">口述影音</button><a class="icon-btn" href="master.html?name=${encodeURIComponent(x.name)}&sharecode=W7WZC6GTFV" target="_blank" rel="noopener">档案页 ↗</a></div></td></tr>`).join('')}
+        </tbody></table>`;
         return;
       }
       const addBtn0 = document.getElementById('addBtn');
@@ -241,17 +252,21 @@
     } catch (e) { toast('删除失败：' + e.message, true); }
   };
 
-  // ---------- 影音资源管理弹窗 ----------
+  // ---------- 影音资源管理弹窗（master 类型按姓名关联，item_id 用 0 占位） ----------
   window.openMedia = async function(type, id, name) {
-    const list = await DB.media(type, id);
+    const isMaster = type === 'master';
+    const list = isMaster ? await DB.masterMedia(id) : await DB.media(type, id);
+    const ref = isMaster ? `'${esc(id)}'` : Number(id);
     const rows = list.length ? list.map(m => `<div class="media-admin-row">
       <div><span class="media-kind ${m.kind}">${m.kind==='video'?'视频':'音频'}</span> <strong>${esc(m.title)}</strong>
       <div class="media-admin-url">${esc(m.url)}</div></div>
-      <button class="icon-btn del" onclick="removeMedia(${m.id},'${type}',${id},'${esc(name)}')">删除</button>
+      <button class="icon-btn del" onclick="removeMedia(${m.id},'${type}',${ref},'${esc(name)}')">删除</button>
     </div>`).join('') : '<div class="empty">暂无影音资源，可在下方添加</div>';
+    const viewHref = isMaster ? `master.html?name=${encodeURIComponent(id)}&sharecode=W7WZC6GTFV` : `detail.html?type=${type}&id=${id}`;
     document.getElementById('modal-root').innerHTML = `<div class="modal-mask" onclick="if(event.target===this)closeModal()"><div class="modal">
       <div class="modal-head"><h3 class="serif">影音资源 · ${esc(name)}</h3><button class="modal-close" onclick="closeModal()">×</button></div>
       <div class="modal-body">
+        ${isMaster ? '<p class="media-master-hint">此处只挂有明确来源与授权的传承人影音；档案页另提供依据核实资料的语音讲述（非本人原声）。</p>' : ''}
         ${rows}
         <div class="media-add-form">
           <h4 class="serif">添加影音</h4>
@@ -259,23 +274,27 @@
             <div class="field"><label>类型</label><select id="m_kind"><option value="video">视频</option><option value="audio">音频</option></select></div>
             <div class="field"><label>排序（越小越靠前）</label><input id="m_sort" type="number" value="99"></div>
           </div>
-          <div class="field"><label>标题 *</label><input id="m_title" placeholder="如：古琴《阳关三叠》"></div>
+          <div class="field"><label>标题 *</label><input id="m_title" placeholder="如：口述片段《学艺往事》"></div>
           <div class="field"><label>资源直链 *</label><input id="m_url" placeholder="https://... .mp4 / .webm / .ogg / .mp3"></div>
-          <div class="field"><label>来源署名</label><input id="m_source" placeholder="如：Wikimedia Commons · CC"></div>
-          <button class="btn btn-primary btn-sm" onclick="addMedia('${type}',${id},'${esc(name)}')">添加资源</button>
+          <div class="field"><label>来源署名 *</label><input id="m_source" placeholder="如：XX 非遗保护中心 · 授权提供"></div>
+          <button class="btn btn-primary btn-sm" onclick="addMedia('${type}',${ref},'${esc(name)}')">添加资源</button>
         </div>
       </div>
-      <div class="modal-foot"><a class="btn btn-ghost" href="detail.html?type=${type}&id=${id}" target="_blank" rel="noopener">查看详情页 ↗</a><button class="btn btn-ghost" onclick="closeModal()">关闭</button></div>
+      <div class="modal-foot"><a class="btn btn-ghost" href="${viewHref}" target="_blank" rel="noopener">查看档案页 ↗</a><button class="btn btn-ghost" onclick="closeModal()">关闭</button></div>
     </div></div>`;
   };
 
   window.addMedia = async function(type, id, name) {
     const val = x => document.getElementById(x)?.value?.trim() ?? '';
-    const title = val('m_title'), url = val('m_url');
+    const title = val('m_title'), url = val('m_url'), source = val('m_source');
     if (!title || !url) return toast('请填写标题和资源直链', true);
     if (!/^https?:\/\//i.test(url)) return toast('资源直链需以 http(s) 开头', true);
+    if (!source) return toast('请填写来源署名，无明确来源的影音不予展示', true);
+    const isMaster = type === 'master';
+    const row = { item_type: type, item_id: isMaster ? 0 : Number(id), kind: val('m_kind'), title, url, source, sort_order: Number(val('m_sort')) || 99, status: 'published' };
+    if (isMaster) row.master_name = id;
     try {
-      await DB.upsertMedia({ item_type: type, item_id: id, kind: val('m_kind'), title, url, source: val('m_source'), sort_order: Number(val('m_sort')) || 99, status: 'published' });
+      await DB.upsertMedia(row);
       toast('添加成功'); openMedia(type, id, name);
     } catch (e) { toast('添加失败：' + e.message, true); }
   };

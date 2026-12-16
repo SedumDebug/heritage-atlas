@@ -158,6 +158,17 @@ const DB = {
     if (error) throw error;
     return data || [];
   },
+  // 传承人口述/技艺影音：传承人无数字 id，按 item_type='master' + master_name 查询
+  async masterMedia(name) {
+    const { data, error } = await cloud.database.from('media_assets')
+      .select('*')
+      .eq('item_type', 'master')
+      .eq('master_name', name)
+      .eq('status', 'published')
+      .order('sort_order');
+    if (error) throw error;
+    return data || [];
+  },
   async upsertMedia(row) {
     const { id, ...rest } = row;
     const payload = { ...rest };

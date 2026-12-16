@@ -58,6 +58,7 @@
 <script src="js/i18n-data.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
+<script src="js/masters-data.js"></script>
 <script>
   renderChrome('masters');
 
@@ -77,13 +78,14 @@
       const p = m.projects[0];
       const st = styleOf(p.category);
       const focused = focusName && m.name === focusName;
+      const canListen = typeof MASTER_DOSSIER !== 'undefined' && MASTER_DOSSIER[m.name] && MASTER_DOSSIER[m.name].bio;
       return `<article class="master-card ${focused ? 'focused' : ''}" onclick="location.href='master.html?name=${encodeURIComponent(m.name)}&sharecode=W7WZC6GTFV'">
         <div class="master-portrait ${st.cls}">
           <span class="master-glyph serif">${esc(m.name.charAt(0))}</span>
           <span class="master-seal serif">传</span>
         </div>
         <div class="master-body">
-          <div class="master-cat">${esc(p.category)}</div>
+          <div class="master-cat">${esc(p.category)}${canListen ? '<span class="master-listen" title="档案页可语音试听讲述" aria-label="可语音试听">◖))</span>' : ''}</div>
           <h3 class="master-name serif">${esc(m.name)}</h3>
           <div class="master-project"><span>代表项目</span><strong>${esc(p.title)}</strong></div>
           <div class="master-foot">

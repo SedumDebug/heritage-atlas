@@ -57,6 +57,53 @@
     return `<div class="master-back"><a href="masters.html?sharecode=W7WZC6GTFV">← 返回传承人物</a></div>`;
   }
 
+  // ---------- 口述讲述（浏览器语音合成，非本人原声） ----------
+  const OralSpeech = (function () {
+    const synth = window.speechSynthesis;
+    const ok = typeof synth !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+    let activeBtn = null;
+    function reset(btn) {
+      if (!btn) return;
+      btn.classList.remove('speaking');
+      btn.querySelector('.oral-ico').textContent = '▶';
+      btn.querySelector('.oral-label').textContent = '试听讲述';
+      btn.setAttribute('aria-label', '试听口述讲述');
+    }
+    function stop() {
+      if (ok) synth.cancel();
+      if (activeBtn) { reset(activeBtn); activeBtn = null; }
+    }
+    function toggle(btn, text) {
+      if (!ok) { alert('当前浏览器不支持语音朗读，可直接阅读下方文字。'); return; }
+      if (activeBtn === btn) { stop(); return; }
+      if (activeBtn) reset(activeBtn);
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN'; u.rate = 0.94; u.pitch = 1;
+      activeBtn = btn;
+      btn.classList.add('speaking');
+      btn.querySelector('.oral-ico').textContent = '⏹';
+      btn.querySelector('.oral-label').textContent = '停止';
+      btn.setAttribute('aria-label', '停止朗读');
+      const done = () => { reset(btn); if (activeBtn === btn) activeBtn = null; };
+      u.onend = done; u.onerror = done;
+      synth.speak(u);
+    }
+    return { enabled: ok, stop, toggle };
+  })();
+  window.masterOralStop = () => OralSpeech.stop();
+
+  // 依据已核实资料生成口述讲述稿：只取有来源的字段，不编造情节
+  function oralScript(dossier, name) {
+    if (!dossier) return '';
+    const parts = [];
+    if (dossier.bio) parts.push(String(dossier.bio));
+    if (dossier.school) parts.push('学艺经历：' + dossier.school);
+    if (dossier.works && dossier.works.length) parts.push('代表作品有' + dossier.works.join('、') + '。');
+    if (dossier.honors && dossier.honors.length) parts.push(dossier.honors.join('；') + '。');
+    return parts.join('\n');
+  }
+
   function notFound(title, desc) {
     setSEO({ title: `${title} · 华韵非遗数字馆`, description: desc });
     root.innerHTML = `<div class="wrap" style="padding-top:64px">${backLink()}
@@ -64,7 +111,7 @@
       <a class="btn btn-primary btn-sm" href="masters.html?sharecode=W7WZC6GTFV">浏览全部传承人</a></div></div>`;
   }
 
-  function render(master) {
+  function render(master, mediaList) {
     const dossier = (typeof MASTER_DOSSIER !== 'undefined' && MASTER_DOSSIER[name]) || null;
     const projects = master.projects;
     const p0 = projects[0];
@@ -96,6 +143,9 @@
       if (dossier.nativePlace) personLD.birthPlace = { '@type': 'Place', name: dossier.nativePlace };
       if (dossier.source && dossier.source.url) personLD.sameAs = dossier.source.url;
     }
+    // 有真实授权影音时写入结构化数据；口述讲述为页面合成朗读，不冒充本人原声，不写入
+    const audioAssets = (mediaList || []).filter(m => m.kind === 'audio' && m.url);
+    if (audioAssets.length) personLD.audio = audioAssets.map(m => ({ '@type': 'AudioObject', name: m.title, contentUrl: m.url, attribution: m.source || '' }));
     setJSONLD('master', {
       '@context': 'https://schema.org',
       '@graph': [
@@ -151,6 +201,44 @@
       <span>传承人姓名、代表项目与传承现状均来自平台非遗名录条目，可在对应项目详情页核对。</span>
     </div>`;
 
+    // 区块五：口述与技艺影音
+    const script = oralScript(dossier, name);
+    const mediaBlocks = (mediaList || []).filter(m => m.url).map(m => {
+      const safe = esc(m.url);
+      if (m.kind === 'audio') {
+        return `<div class="media-item">
+          <div class="media-item-head"><span class="media-kind audio">音频</span><span class="media-title">${esc(m.title)}</span></div>
+          <audio controls preload="none" class="media-player audio"><source src="${safe}">浏览器不支持音频播放，<a href="${safe}" target="_blank" rel="noopener">点此打开</a></audio>
+          ${m.source ? `<div class="media-source">来源：${esc(m.source)}</div>` : ''}
+        </div>`;
+      }
+      return `<div class="media-item">
+        <div class="media-item-head"><span class="media-kind video">视频</span><span class="media-title">${esc(m.title)}</span></div>
+        <video controls preload="none" playsinline class="media-player">浏览器不支持视频播放，<a href="${safe}" target="_blank" rel="noopener">点此打开</a></video>
+        <div class="media-fallback"><a href="${safe}" target="_blank" rel="noopener">若无法播放，可在新窗口打开 ↗</a></div>
+        ${m.source ? `<div class="media-source">来源：${esc(m.source)}</div>` : ''}
+      </div>`;
+    }).join('');
+
+    let oralHTML = '';
+    if (script) {
+      oralHTML += `<div class="oral-block">
+        <div class="oral-head">
+          <div><div class="oral-kicker">ORAL NARRATIVE · 口述讲述</div><h3 class="oral-title serif">听一段关于${esc(name)}的讲述</h3></div>
+          ${OralSpeech.enabled ? `<button type="button" class="oral-btn" onclick="masterOralToggle(this)"><span class="oral-ico">▶</span><span class="oral-label">试听讲述</span></button>` : ''}
+        </div>
+        <p class="oral-transcript" id="oralTranscript">${esc(script)}</p>
+        <p class="oral-note">以上讲述依据平台已核实的生平资料由浏览器语音合成，并非传承人本人原声录音；文字内容可逐字核对，来源见右侧「来源标注」。</p>
+      </div>`;
+    }
+    {
+      oralHTML += `<div class="oral-media">
+        <div class="oral-kicker">AUDIO &amp; VIDEO · 技艺影音</div>
+        ${mediaBlocks || `<p class="oral-empty">暂未收录${esc(name)}的授权影音资料。平台只展示有明确来源与授权的影音，如你持有可公开素材，可通过「投稿」入口提供线索。</p>`}
+      </div>`;
+    }
+    window.masterOralToggle = function (btn) { OralSpeech.toggle(btn, document.getElementById('oralTranscript').textContent); };
+
     root.innerHTML = `<div class="wrap master-detail" style="padding-top:64px">
       ${backLink()}
       <section class="master-hero">
@@ -175,6 +263,7 @@
             <h2 class="master-block-title serif">人物资料</h2>
             <div class="master-dossier">${dossierHTML}</div>
           </section>
+          ${oralHTML ? `<section class="master-block"><h2 class="master-block-title serif">口述与技艺影音</h2>${oralHTML}</section>` : ''}
           <section class="master-block">
             <h2 class="master-block-title serif">代表项目与传承</h2>
             <div class="master-rel-grid">${projectCards}</div>
@@ -196,9 +285,12 @@
   (async function () {
     if (!name) { notFound('未指定传承人', '请从传承人物列表选择一位，或返回列表浏览。'); return; }
     try {
-      const master = Masters.find(name, await DB.heritage());
+      const [master, media] = await Promise.all([
+        Masters.find(name, await DB.heritage()),
+        DB.masterMedia(name).catch(() => []),
+      ]);
       if (!master) { notFound('未找到该传承人', '可能姓名不准确，或该人物尚未关联到平台项目。'); return; }
-      render(master);
+      render(master, media);
     } catch (e) {
       console.error(e);
       root.innerHTML = `<div class="wrap" style="padding-top:64px">${backLink()}<div class="empty"><div class="serif">加载失败</div><p>请刷新重试</p></div></div>`;
