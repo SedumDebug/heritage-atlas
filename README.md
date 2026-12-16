@@ -215,6 +215,7 @@ heritage-platform/
 | `8127580` | feat: 无障碍改造第一轮 - 全站skip-link/焦点环/导航与筛选语义 | 9 files changed, 223 insertions(+), 31 deletions(-) |
 | `f2dd4f0` | chore: SW缓存v10->v11 - 触发预缓存刷新让老用户拿到无障碍改造后的core.js/style.css | 2 files changed, 2 insertions(+), 2 deletions(-) |
 | `d238c5b` | feat: 结构化数据补全 - 岁时节令历与大事记加CollectionPage/ItemList JSON-LD | 3 files changed, 117 insertions(+) |
+| `0c32ce8` | feat: 站内审核通知中心 - 全站铃铛角标/状态快照对比/已读闭环 | 3 files changed, 350 insertions(+), 2 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
