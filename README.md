@@ -34,11 +34,12 @@
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选；故事化：每年度一段基于真实字段归纳的导读、可跳转地图聚焦该年；「门类故事线」视图把同门类项目按年份串成脉络。导读只陈述可核对事实，不编造史实 |
 | 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度；投稿积分（通过 1 条 +10 分）与等级进度、公开投稿贡献榜 |
 | 留言评论 | `detail.html` | 详情页游客留言（昵称+内容），经管理员审核后公开；本人凭本机凭证查留言状态与审核备注 |
-| PWA 离线访问 | `manifest.webmanifest` / `sw.js` / `js/core.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式；**离线增量更新**：后台以两张主表真实 `updated_at` 组成数据版本指纹，联网/回到页面时静默复查，发现新内容弹「刷新查看」提示（首次只记基线不误报、忽略后去重、离线查询失败静默降级，双语）；版本查询 `select=updated_at` 单独走 network-first 保证实时，其余数据仍 stale-while-revalidate；缓存版本 v21（导航仍 network-first，升版本号触发一次预缓存刷新，让老用户首次加载即拿到含内容质量巡检的 `core.js`、`admin.html`、`stats.html`、`style.css`） |
+| PWA 离线访问 | `manifest.webmanifest` / `sw.js` / `js/core.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式；**离线增量更新**：后台以两张主表真实 `updated_at` 组成数据版本指纹，联网/回到页面时静默复查，发现新内容弹「刷新查看」提示（首次只记基线不误报、忽略后去重、离线查询失败静默降级，双语）；版本查询 `select=updated_at` 单独走 network-first 保证实时，其余数据仍 stale-while-revalidate；缓存版本 v22（导航仍 network-first，升版本号触发一次预缓存刷新，让老用户首次加载即拿到含开放 API 文档的 `api.html`、`core.js`、`style.css`） |
 | 我的成就 | `achievements.html` | 聚合本机足迹/打卡与云端投稿贡献派生的勋章墙（探索/坚持/贡献三类），只读现有数据、不做用户横向排名；打卡页显示最长连续，投稿页显示基于本人凭证的激励反馈 |
 | 我的非遗护照 | `passport.html` | 把本机浏览足迹化作朱砂集章墙：门类印章（浏览即点亮）、地域足迹进度、通关文牒时间线，均由本机足迹与平台真实项目数据派生；探索等级（初/识/探/博/通）纯本地纪念、不排名；可一键生成竖版探索长图（含等级印章、集章缩略与回平台二维码）保存分享 |
 | 加载与交互优化 | 全站 25 页 | 云 SDK 用 `rel=preload as=script` 在 head 提前并行下载，且 preload 与 script 标签均带 `crossorigin=anonymous` 使 CORS 模式一致、避免双份下载（实测 SDK 仍只下载 1 次、initiator 由 script 变 link，冷启动 DCL 中位数 ~913ms→~706ms）；jsdelivr CDN 预连接/dns-prefetch 提前建连；统计脚本（analytics 约 503KB）由 head async 改为 load 后 idle 动态加载，完全移出首屏关键路径、DCL 前不下载，统计对象 `WorkBuddyAnalytics` 最终仍正常就绪；i18n 动态补翻由「每次全量扫描 body」改为「只翻译新增节点 + rAF 同帧批处理」，高频筛选/搜索不再反复全站扫描；5 个列表页（非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令）的搜索框加 140ms 防抖；全站返回顶部按钮（滚动超过一屏显示、平滑滚动、尊重减少动效偏好）；英文下动态计数与空状态改为语言感知字符串，消除中英夹杂 |
 | 首屏查询瘦身 | `index.html` / `data.html` | DB 层 `heritage()` / `customs()` 支持可选 `fields`（数组或逗号串，不传仍 `select('*')`，其余页面零改动）；首页只取卡片所需 10/9 个字段，数据看板只取统计所需 4/2 个字段。实测云响应非遗 21.3KB→6.7KB（-68%）、民俗 8.3KB→3.0KB（-64%）；首页 34/18/11 统计、5+3 卡片与看板 16 项世界级/19 个地域格均不变，默认筛选与名录页 34 卡回归正常 |
+| 开放只读 API | `api.html` | 面向第三方的免费、免注册只读数据接口：端点 `/.cloud/database/rest/{表}`，公开只读 key 走请求头 `x-wb-webapp-access-key`（与网页前端同源、非私密凭证）；仅开放 `heritage_items`/`folk_customs`/`categories`/`media_assets` 四张公开内容表，遵循 PostgREST 语法（select/limit/offset/order/eq/in 筛选、`Prefer:count=exact`），文档含字段表、fetch/curl 示例与在线试读；写操作 POST/PATCH/DELETE 服务端 401 拒绝、无 key 401、收藏/投稿/评论/访问统计等内部表不作为端点；浏览器调用受平台 Origin/Referer 白名单限制（第三方 Web 需服务端代理，服务端直连无此限制），已如实写入说明；api.html 已入 sitemap、页脚设入口 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
 | 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索与留言评论 |
 
@@ -118,7 +119,8 @@ heritage-platform/
 ├── manifest.webmanifest  PWA 应用清单（主屏图标/主题色/快捷方式）
 ├── icon-192.png / icon-512.png  PWA 主屏图标
 ├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）、push.sh（一键推送，绕过 schannel/代理问题）
-├── sitemap.xml       站点地图（9 个内容页 + 34 项非遗 + 18 项民俗详情页）
+├── api.html          开放只读 API 文档（PostgREST 端点/公开 key/字段表/示例/在线试读/调用边界）
+├── sitemap.xml       站点地图（10 个内容页含 api.html + 34 项非遗 + 18 项民俗详情页）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）
 ├── og-image.svg/png  社交分享图（1200×630）
 └── docs/             后台问题排查与修复记录、用户角色与导航权限说明、首屏查询瘦身上线报告（md/html/docx 三版）、地图降级视图脚本源码与变更清单、两份文档核对结果清单、项目清单同步（md/html 三配色）

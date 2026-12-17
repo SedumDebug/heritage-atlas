@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>开放只读 API · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<meta name="description" content="华韵非遗数字馆开放只读 API：无需注册、免费调用非遗项目、民俗、门类与影音资源数据，附 PostgREST 查询示例与字段说明。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="开放只读 API · 华韵非遗数字馆">
+<meta property="og:description" content="华韵非遗数字馆开放只读 API：无需注册、免费调用非遗项目、民俗、门类与影音资源数据，附 PostgREST 查询示例与字段说明。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/api.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://heritage-atlas-90444.app.workbuddy.host/api.html?sharecode=W7WZC6GTFV">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"开放只读 API · 华韵非遗数字馆","description":"华韵非遗数字馆面向公众的只读数据 API 文档。","inLanguage":"zh-CN","url":"https://heritage-atlas-90444.app.workbuddy.host/api.html?sharecode=W7WZC6GTFV"}
+</script>
+</head>
+<body>
+<div id="app">
+<header id="site-nav"></header>
+
+<main id="hy-main" class="api-main">
+  <div class="wrap">
+    <div class="sec-head" style="text-align:left;margin-bottom:24px">
+      <span class="sec-kicker">OPEN READ-ONLY API</span>
+      <h1 class="sec-title serif">开放只读 API</h1>
+      <p class="sec-desc">把非遗数据带到你自己的作品里。免费、免注册、只读——用于文化学习、研究与传播。</p>
+    </div>
+
+    <div class="api-callout">
+      <strong>一句话开始：</strong>带上公开访问头 <code>x-wb-webapp-access-key</code>，向下面的端点发一个 <code>GET</code> 即可拿到 JSON。无需 OAuth、无需申请密钥。
+    </div>
+
+    <!-- 快速信息 -->
+    <section class="api-sec">
+      <h2 class="serif">接口概览</h2>
+      <div class="api-facts">
+        <div class="api-fact"><span class="api-fact-k">Base URL</span><code class="api-fact-v" id="base-url">https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest</code></div>
+        <div class="api-fact"><span class="api-fact-k">请求方法</span><span class="api-fact-v">仅 <code>GET</code>（写操作被服务端拒绝，HTTP 401）</span></div>
+        <div class="api-fact"><span class="api-fact-k">认证</span><span class="api-fact-v">请求头 <code>x-wb-webapp-access-key</code>，值为本站公开 key（见下方，与网页前端同源，不是私密凭证）</span></div>
+        <div class="api-fact"><span class="api-fact-k">返回格式</span><span class="api-fact-v">JSON 数组；分页信息在 <code>Content-Range</code> 响应头</span></div>
+        <div class="api-fact"><span class="api-fact-k">费用 / 注册</span><span class="api-fact-v">免费、无需注册；请礼貌调用，勿高频抓取</span></div>
+      </div>
+    </section>
+
+    <!-- 认证头 -->
+    <section class="api-sec">
+      <h2 class="serif">访问密钥（公开）</h2>
+      <p class="api-p">下面的 key 与本网站前端页面使用的是同一个<strong>公开只读 key</strong>，它只被授权读取公开内容表，无法写入或读取用户隐私数据。可直接复制使用。</p>
+      <div class="api-code-head"><span>Public access key</span><button type="button" class="api-copy" data-copy="api-key">复制</button></div>
+      <pre class="api-code" id="api-key">x-wb-webapp-access-key: wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln</pre>
+    </section>
+
+    <!-- 数据表 -->
+    <section class="api-sec">
+      <h2 class="serif">可用数据表</h2>
+      <p class="api-p">仅开放 4 张公开内容表。用户收藏、投稿、评论、访问统计等表<strong>不在开放范围内</strong>。</p>
+      <div class="api-table-wrap"><table class="api-table">
+        <thead><tr><th>端点路径</th><th>内容</th><th>主要字段</th></tr></thead>
+        <tbody>
+          <tr><td><code>/heritage_items</code></td><td>非遗项目（34 条）</td><td>id, title, category, level, region, province, intro, history, technique, inheritance, representative, images, tags, inscribed_year, batch, lat, lng, geo_note, last_verified_at, source_level, reference_note</td></tr>
+          <tr><td><code>/folk_customs</code></td><td>民俗条目（18 条）</td><td>id, name, category, region, province, timing, intro, custom, meaning, images, tags, lat, lng, geo_note, last_verified_at, source_level, reference_note</td></tr>
+          <tr><td><code>/categories</code></td><td>文化门类</td><td>id, code, name, icon, description</td></tr>
+          <tr><td><code>/media_assets</code></td><td>影音资源</td><td>id, item_type, item_id, kind, title, url, source, master_name, status（建议始终加 <code>status=eq.published</code>）</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- 查询语法 -->
+    <section class="api-sec">
+      <h2 class="serif">查询参数</h2>
+      <p class="api-p">遵循 PostgREST 语法，常用参数如下。</p>
+      <div class="api-table-wrap"><table class="api-table">
+        <thead><tr><th>参数</th><th>作用</th><th>示例</th></tr></thead>
+        <tbody>
+          <tr><td><code>select</code></td><td>选择字段，<code>*</code> 为全部</td><td><code>?select=id,title,category</code></td></tr>
+          <tr><td><code>limit</code> / <code>offset</code></td><td>分页</td><td><code>?limit=10&amp;offset=20</code></td></tr>
+          <tr><td><code>order</code></td><td>排序，<code>.asc</code>/<code>.desc</code></td><td><code>?order=sort_order.asc</code></td></tr>
+          <tr><td>字段筛选</td><td><code>eq/in/like/gt/lt</code> 等</td><td><code>?category=eq.民间文学</code>、<code>?level=in.(世界级,国家级)</code></td></tr>
+          <tr><td><code>Prefer: count=exact</code></td><td>请求总数（读 Content-Range）</td><td>请求头加 <code>Prefer: count=exact</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- 在线试一试 -->
+    <section class="api-sec">
+      <h2 class="serif">在线试一试</h2>
+      <p class="api-p">在本站页面内可直接调用（同源）；点“发送”查看真实返回结果。</p>
+      <label class="api-label" for="api-path">路径与参数（相对 Base URL）</label>
+      <div class="api-trybar">
+        <input id="api-path" class="api-input" value="/heritage_items?select=id,title,category,level&amp;order=sort_order.asc&amp;limit=3" spellcheck="false">
+        <button type="button" class="btn btn-primary" id="api-send">发送 GET</button>
+      </div>
+      <div class="api-quick">
+        <button type="button" class="api-chip" data-path="/heritage_items?select=*&amp;limit=2">非遗全字段</button>
+        <button type="button" class="api-chip" data-path="/heritage_items?select=id,title&category=eq.民间文学">按门类筛选</button>
+        <button type="button" class="api-chip" data-path="/folk_customs?select=id,name,timing&limit=5">民俗列表</button>
+        <button type="button" class="api-chip" data-path="/categories?select=*&order=sort_order.asc">门类字典</button>
+        <button type="button" class="api-chip" data-path="/media_assets?select=id,title,url&status=eq.published&limit=3">已发布影音</button>
+      </div>
+      <pre class="api-code api-result" id="api-result">// 点击「发送 GET」查看结果…</pre>
+    </section>
+
+    <!-- 代码示例 -->
+    <section class="api-sec">
+      <h2 class="serif">代码示例</h2>
+      <div class="api-code-head"><span>JavaScript (fetch)</span><button type="button" class="api-copy" data-code="code-js">复制</button></div>
+      <pre class="api-code" id="code-js">const BASE = 'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest';
+const KEY  = 'wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln';
+
+const res = await fetch(BASE + '/heritage_items?select=id,title,category&limit=10', {
+  headers: { 'x-wb-webapp-access-key': KEY }
+});
+const items = await res.json();
+console.log(items);</pre>
+      <div class="api-code-head" style="margin-top:18px"><span>curl（服务端 / 命令行）</span><button type="button" class="api-copy" data-code="code-curl">复制</button></div>
+      <pre class="api-code" id="code-curl">curl -H 'x-wb-webapp-access-key: wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln' \
+  'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest/heritage_items?select=id,title&limit=10'</pre>
+    </section>
+
+    <!-- 重要说明 -->
+    <section class="api-sec">
+      <h2 class="serif">调用边界与说明</h2>
+      <ul class="api-notes">
+        <li><strong>只读：</strong>接口仅开放 <code>GET</code>。任何 <code>POST/PATCH/DELETE</code> 写入请求会被服务端拒绝（401），公开 key 不含写权限。</li>
+        <li><strong>浏览器跨域：</strong>平台对浏览器请求有来源（Origin/Referer）校验；从本站页面内调用正常，但<strong>第三方网页在浏览器里直连会被拒绝（403）</strong>。第三方 Web 应用请通过你自己的服务端代理转发请求（服务端调用无此限制）。</li>
+        <li><strong>数据口径：</strong>内容为公开非遗名录/民俗整理资料，来源分级、参考书目与最后核实日期随字段一并返回，请以官方名录为准。</li>
+        <li><strong>礼貌使用：</strong>免费开放，请勿高频、批量抓取或用于再分发兜售；如用于公开发布的应用，建议注明数据来源「华韵 · 非遗数字馆」。</li>
+        <li><strong>变更：</strong>接口与字段可能随平台升级调整，建议只请求你需要的字段，并对返回结构做容错。</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer class="footer" id="site-foot"></footer>
+</div>
+
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  setSEO({
+    title: '开放只读 API · 华韵非遗数字馆',
+    description: '免费、免注册的只读数据接口，供文化传承与传播场景使用。',
+    url: 'https://heritage-atlas-90444.app.workbuddy.host/api.html?sharecode=W7WZC6GTFV'
+  });
+  const API_BASE = 'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest';
+  const API_KEY = 'wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln';
+  const pathInput = document.getElementById('api-path');
+  const resultBox = document.getElementById('api-result');
+
+  document.getElementById('api-send').addEventListener('click', async function () {
+    const p = pathInput.value.trim();
+    resultBox.textContent = '// 请求中…';
+    try {
+      const res = await fetch(API_BASE + p, { headers: { 'x-wb-webapp-access-key': API_KEY } });
+      const text = await res.text();
+      let shown = text;
+      try { shown = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+      resultBox.textContent = '// HTTP ' + res.status + '\n' + shown.slice(0, 4000);
+    } catch (e) { resultBox.textContent = '// 请求失败：' + e.message; }
+  });
+  document.querySelectorAll('.api-chip').forEach(function (b) {
+    b.addEventListener('click', function () { pathInput.value = b.dataset.path; });
+  });
+  document.querySelectorAll('.api-copy').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      const id = b.dataset.copy || b.dataset.code;
+      const src = (b.dataset.copy === 'api-key')
+        ? API_KEY
+        : document.getElementById(id).textContent;
+      try { await navigator.clipboard.writeText(src); b.textContent = '已复制'; }
+      catch { b.textContent = '复制失败'; }
+      setTimeout(function () { b.textContent = '复制'; }, 1500);
+    });
+  });
+</script>
+</body>
+</html>

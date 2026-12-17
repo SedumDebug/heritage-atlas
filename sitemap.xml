@@ -61,6 +61,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://heritage-atlas-90444.app.workbuddy.host/api.html?sharecode=W7WZC6GTFV</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://heritage-atlas-90444.app.workbuddy.host/detail.html?type=heritage&amp;id=1&amp;sharecode=W7WZC6GTFV</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

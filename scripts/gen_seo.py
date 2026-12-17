@@ -138,6 +138,11 @@ PAGES = {
         "desc": "非遗数据看板。",
         "index": False,
     },
+    "api.html": {
+        "title": "开放只读 API · 华韵非遗数字馆",
+        "desc": "华韵非遗数字馆开放只读 API：无需注册、免费调用非遗项目、民俗、门类与影音资源数据，附 PostgREST 查询示例与字段说明。",
+        "index": True, "priority": "0.6", "freq": "monthly",
+    },
     "admin.html": {
         "title": "管理后台 · 华韵非遗数字馆",
         "desc": "站点内容管理后台。",
