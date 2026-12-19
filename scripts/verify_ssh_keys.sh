@@ -6,6 +6,7 @@
 #
 # 用法：
 #   bash scripts/verify_ssh_keys.sh
+#   GH_TOKEN=<token> bash scripts/verify_ssh_keys.sh   # 带 token 跑补充核查（列私有 key）
 #
 # 可覆盖的默认配置（环境变量）：
 #   GH_USER           GitHub 用户名                （默认 SedumDebug）
@@ -16,8 +17,11 @@
 #   GH_PY_PATH        gh.py 路径                    （默认 GitHub 网络技能内）
 #   EXPECT_FP         期望的账户级 key 指纹          （默认本机这把的指纹）
 #   PYTHON            Python 解释器                 （默认 python）
+#   GH_TOKEN          账户 token（补查用）           （需 admin:public_key scope 才能列私有 key；
+#                                                    也接受 GITHUB_TOKEN；不设则跳过补查）
 #
 # 输出：逐项原始结果 + 综合判定。不打印 token 明文。
+# 注意：补充核查只读环境变量，不调用 git credential fill，避免在某些沙箱被安全策略拦截。
 
 set -u
 
@@ -108,9 +112,8 @@ printf '盲点提示：此项只证明认证通了，不区分账户级 / 仓库
 title "补充：带认证端点 GET /user/keys（可列私有 key）"
 AUTH_STATE="unknown"
 AUTH_DETAIL=""
-if [ -f "$GH_PY" ]; then
-  cred="$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null)"
-  tok="$(printf '%s\n' "$cred" | grep '^password=' | head -1 | cut -d= -f2-)"
+if [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+  tok="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
   if [ -n "$tok" ]; then
     login="$(curl -sS --max-time 20 -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github+json' \
       https://api.github.com/user 2>/dev/null | "$PY" -c 'import sys,json; print(json.load(sys.stdin).get("login",""))' 2>/dev/null)"
@@ -153,10 +156,11 @@ PY
         ;;
     esac
   else
-    printf '未找到可用的 git 凭据，跳过。\n'
+    printf '未设置 GH_TOKEN，跳过。\n'
   fi
 else
-  printf '未找到 gh.py，跳过。\n'
+  printf '未设置 GH_TOKEN / GITHUB_TOKEN，跳过带认证核查。\n'
+  printf '如需核查私有 key：GH_TOKEN=<token> bash scripts/verify_ssh_keys.sh（token 需 admin:public_key scope）。\n'
 fi
 
 # ---------------- 综合判定 ----------------
