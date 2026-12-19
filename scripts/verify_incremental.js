@@ -114,7 +114,7 @@ function cleanup() { try { server && server.kill(); } catch {} try { chrome && c
 
   // 源码级：SW network-first 分支 + 版本 + 注册钩子
   const sw = fs.readFileSync(ROOT + '/sw.js', 'utf8');
-  check('SW 缓存升级到 v19', /hy-pwa-v19/.test(sw), 'v19');
+  check('SW 缓存版本 ≥ v19（升级未回退）', Number((sw.match(/hy-pwa-v(\d+)/)||[])[1] || 0) >= 19, 'v' + ((sw.match(/hy-pwa-v(\d+)/)||[])[1] || '?'));
   check('SW 对 updated_at 查询走 network-first', /sel\s*===\s*'updated_at'/.test(sw) && /cache\.match\(key\)/.test(sw), '精确分支就位');
   const core = fs.readFileSync(ROOT + '/js/core.js', 'utf8');
   check('数据指纹基于真实 updated_at', /DB\.heritage\(\{\s*fields:\s*\['updated_at'\]\s*\}\)/.test(core) && /DB\.customs\(\{\s*fields:\s*\['updated_at'\]\s*\}\)/.test(core), '两表指纹就位');

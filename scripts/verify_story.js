@@ -104,7 +104,7 @@ function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}c
   const msrc=fs.readFileSync(ROOT+'/map.html','utf8');
   check('年度导读基于真实字段(引用province/category)',/x\.province|province/.test(tsrc)&&/cats\[x\.category\]/.test(tsrc),'真实字段归纳');
   const sw=await tl.evaluate(`fetch('sw.js').then(r=>r.text()).then(t=>(t.match(/hy-pwa-v\\d+/)?.[0]))`);
-  check('SW 缓存升级到 v18',sw==='hy-pwa-v18','sw='+sw);
+  check('SW 缓存版本 ≥ v18（升级未回退）', Number((sw||'').match(/hy-pwa-v(\d+)/)?.[1] || 0) >= 18, 'sw=' + sw);
   const reg=JSON.parse(await tl.evaluate(`JSON.stringify({
     skip:!!document.getElementById('hy-skip-link'),
     elder:!!document.getElementById('nav-elder'),

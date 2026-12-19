@@ -72,7 +72,7 @@ function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}c
   const sw=await tab.evaluate(`fetch('sw.js').then(r=>r.text()).then(t=>(t.match(/hy-pwa-v\\d+/)?.[0]))`);
   reg.sw=sw;
   check('回归：详情入口与全站能力未破坏',reg.ai&&reg.skip&&reg.elder&&reg.bell,JSON.stringify({ai:reg.ai,skip:reg.skip,elder:reg.elder,bell:reg.bell}));
-  check('SW 缓存升级到 v15',reg.sw==='hy-pwa-v15','sw='+reg.sw);
+  check('SW 缓存版本 ≥ v15（升级未回退）', Number((reg.sw||'').match(/hy-pwa-v(\d+)/)?.[1] || 0) >= 15, 'sw=' + reg.sw);
 
   tab.ws.close();
   const pass=results.filter(r=>r.ok).length;

@@ -90,7 +90,7 @@ function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}c
   })`));
   check('回归：全站能力未破坏',reg.skip&&reg.elder&&reg.bell,JSON.stringify(reg));
   const sw=await tab.evaluate(`fetch('sw.js').then(r=>r.text()).then(t=>(t.match(/hy-pwa-v\\d+/)?.[0]))`);
-  check('SW 缓存升级到 v17',sw==='hy-pwa-v17','sw='+sw);
+  check('SW 缓存版本 ≥ v17（升级未回退）', Number((sw||'').match(/hy-pwa-v(\d+)/)?.[1] || 0) >= 17, 'sw=' + sw);
 
   tab.ws.close();
   const pass=results.filter(r=>r.ok).length;

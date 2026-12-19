@@ -80,7 +80,7 @@ function cleanup() { try { server && server.kill(); } catch {} try { chrome && c
 
   // 5) SW 版本
   const sw = fs.readFileSync(ROOT + '/sw.js', 'utf8');
-  check('SW 缓存升级到 v20', /hy-pwa-v20/.test(sw), 'v20');
+  check('SW 缓存版本 ≥ v20（升级未回退）', Number((sw.match(/hy-pwa-v(\d+)/)||[])[1] || 0) >= 20, 'v' + ((sw.match(/hy-pwa-v(\d+)/)||[])[1] || '?'));
 
   // 6) 回归
   const reg = JSON.parse(await tab.evaluate(`JSON.stringify({

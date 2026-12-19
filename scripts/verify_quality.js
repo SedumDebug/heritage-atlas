@@ -126,7 +126,7 @@ function cleanup() { try { server && server.kill(); } catch {} try { chrome && c
   check('回归：通用UI与统计卡片仍在', reg.bell && reg.skip && reg.cards >= 6, JSON.stringify(reg));
 
   const sw = await tab2.evaluate(`fetch('sw.js').then(r=>r.text()).then(t=>(t.match(/hy-pwa-v\\d+/)?.[0]))`);
-  check('SW 缓存升级到 v21', sw === 'hy-pwa-v21', 'sw=' + sw);
+  check('SW 缓存版本 ≥ v21（升级未回退）', Number((sw||'').match(/hy-pwa-v(\d+)/)?.[1] || 0) >= 21, 'sw=' + sw);
 
   // 桌面截图
   const shot = await tab2.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });

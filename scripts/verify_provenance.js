@@ -85,7 +85,7 @@ function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}c
   })`));
   check('回归：详情入口与全站能力未破坏',reg.ai&&reg.skip&&reg.elder&&reg.bell,JSON.stringify(reg));
   const sw=await tab.evaluate(`fetch('sw.js').then(r=>r.text()).then(t=>(t.match(/hy-pwa-v\\d+/)?.[0]))`);
-  check('SW 缓存升级到 v16',sw==='hy-pwa-v16','sw='+sw);
+  check('SW 缓存版本 ≥ v16（升级未回退）', Number((sw||'').match(/hy-pwa-v(\d+)/)?.[1] || 0) >= 16, 'sw=' + sw);
 
   tab.ws.close();
   const pass=results.filter(r=>r.ok).length;
