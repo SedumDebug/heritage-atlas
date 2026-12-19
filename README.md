@@ -238,6 +238,7 @@ heritage-platform/
 | `a56af96` | docs: 变更说明 - 开放只读API补推(两笔提交e489be9/1a16438逐文件清单+未提交项+验证发布状态,共8+1文件) | 1 file changed, 74 insertions(+) |
 | `a608bee` | fix: 更新7个验证脚本过时的SW版本断言(v15-v21改为>=引入版本数字比较,当前v22不再误报,后续升级同样有效;verify_api本就v22未改) | 7 files changed, 7 insertions(+), 7 deletions(-) |
 | `9ed3513` | chore: 新增 SSH key 三项验证一键脚本 | 1 file changed, 181 insertions(+) |
+| `bb1317c` | fix: SSH 验证脚本补查 token 改从环境变量读取 | 1 file changed, 9 insertions(+), 5 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
