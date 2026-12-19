@@ -236,6 +236,7 @@ heritage-platform/
 | `5b819ca` | feat: 内容质量巡检 - 运营看板质量分(字段完整度60+来源覆盖40-链接扣分)/三类问题清单(核心字段缺失/来源待补/影音链接格式可疑)直达后台编辑(?edit=ID)/QualityAudit纯函数不伪造在线可达性,PWA缓存v21 | 7 files changed, 391 insertions(+), 5 deletions(-) |
 | `e489be9` | feat: 开放只读API - api.html文档页(PostgREST端点/.cloud/database/rest+公开key头x-wb-webapp-access-key/四张公开表heritage_items·folk_customs·categories·media_assets/字段表/筛选分页计数语法/fetch与curl示例/在线试读),写操作401只读、无key401、内部表不暴露、浏览器跨域受Origin白名单需服务端代理(如实说明),页脚入口+入sitemap(65URL),PWA缓存v22 | 8 files changed, 338 insertions(+), 5 deletions(-) |
 | `a56af96` | docs: 变更说明 - 开放只读API补推(两笔提交e489be9/1a16438逐文件清单+未提交项+验证发布状态,共8+1文件) | 1 file changed, 74 insertions(+) |
+| `a608bee` | fix: 更新7个验证脚本过时的SW版本断言(v15-v21改为>=引入版本数字比较,当前v22不再误报,后续升级同样有效;verify_api本就v22未改) | 7 files changed, 7 insertions(+), 7 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
