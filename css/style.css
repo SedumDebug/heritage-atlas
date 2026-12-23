@@ -612,6 +612,11 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 .my-status.pending{background:#f3ecdc;color:#8a6d2f}.my-status.approved{background:#2f6b5f;color:#fff}.my-status.rejected{background:#e5ddd5;color:#8a7a6a}
 .my-item-meta{font-size:11px;color:var(--ink-3);margin-top:6px}
 .my-note{font-size:11px;color:var(--ink-2);margin-top:6px;padding:6px 8px;background:#fbf8f1;border-radius:2px;line-height:1.6}
+.my-note.reject{background:#f7e5e3;color:#a83232}
+.my-note.wait{color:var(--ink-3)}
+.my-note.ok{background:#e8f0ed;color:#2f6b5f}
+.field-tip{font-size:12px;color:var(--ink-3);line-height:1.7;background:var(--paper-2);border-left:2px solid var(--gold);padding:8px 12px;margin:0 0 14px;border-radius:2px}
+.field-tip strong{color:var(--ink-2)}
 .my-item-date{font-size:10px;color:var(--ink-3);margin-top:6px}
 
 /* 投稿积分与贡献榜 */
@@ -1781,6 +1786,62 @@ html.elder-mode .filter-btn{padding:9px 16px;font-size:15px}
   .qa-link-problem{text-align:left}
 }
 @media(max-width:560px){.qa-grid{grid-template-columns:1fr}}
+
+/* ---------- 核实日期年度复核视图 ---------- */
+.vr-panel h3{display:flex;align-items:center;gap:10px}
+.vr-hint{font-size:12px;line-height:1.7;color:var(--ink-3);margin:2px 0 14px}
+.vr-dist{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.vr-stat{background:var(--paper-2);border:1px solid var(--line);border-radius:4px;padding:14px 16px;border-top:2px solid var(--gold)}
+.vr-stat-n{font-size:28px;line-height:1.1;color:var(--ink)}
+.vr-stat-k{font-size:12px;color:var(--ink-3);margin-top:6px}
+.vr-stat.vr-fresh{border-top-color:#4a8f6d}
+.vr-stat.vr-overdue{border-top-color:var(--cinnabar)}
+.vr-stat.vr-unverified{border-top-color:#8a6d2f}
+.vr-sub{font-size:13px;color:var(--ink-2);font-weight:600;margin-bottom:8px}
+.vr-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--line);text-decoration:none}
+.vr-row:last-of-type{border-bottom:0}
+.vr-row:hover .vr-row-name{color:var(--cinnabar)}
+.vr-row-kind{flex:0 0 34px;font-size:11px;text-align:center;padding:3px 0;border-radius:2px}
+.vr-row-kind.h{background:#f3ecdc;color:#8a6d2f}
+.vr-row-kind.c{background:#e8f0ed;color:#2f6b5f}
+.vr-row-name{flex:0 0 120px;font-size:13px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr-row-date{flex:1;font-size:12px;color:var(--ink-3)}
+.vr-row-go{flex:0 0 44px;font-size:12px;color:var(--cinnabar);text-align:right}
+.vr-more{font-size:12px;color:var(--ink-3);padding:10px 2px 0}
+@media(max-width:980px){.vr-dist{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.vr-dist{grid-template-columns:1fr}.vr-row-date{font-size:11px}}
+.tr-tag{display:inline-block;font-size:11px;line-height:1.4;padding:2px 7px;border-radius:10px;margin:2px 3px 2px 0;white-space:nowrap}
+.tr-tag.ok{background:#e8f0ed;color:#2f6b5f}
+.tr-tag.thin{background:#f6efdc;color:#8a6d2f}
+.tr-tag.miss{background:#f7e5e3;color:#a83232}
+.tr-tag.over{background:#f7e5e3;color:#a83232}
+
+/* ---------- 主题聚合页 ---------- */
+.topic-entry{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px dashed var(--line);text-decoration:none}
+.topic-entry:last-of-type{border-bottom:0}
+.topic-entry:hover strong{color:var(--cinnabar)}
+.topic-entry-k{flex:0 0 88px;font-size:11px;color:var(--ink-3);background:var(--paper-2);padding:3px 6px;border-radius:3px;text-align:center}
+.topic-entry strong{flex:1;font-size:15px;color:var(--ink-2);font-weight:600}
+.topic-entry-n{flex:0 0 42px;font-size:12px;color:var(--ink-3);text-align:right}
+.topic-entry-arrow,.topic-card-arrow{flex:0 0 22px;font-size:14px;color:var(--cinnabar);text-align:right}
+.topic-count{font-size:13px;color:var(--ink-3);font-family:var(--sans);font-weight:400}
+.topic-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.topic-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:4px;background:#fff;text-decoration:none}
+.topic-card:hover{border-color:var(--gold);box-shadow:var(--shadow-sm)}
+.topic-card-kind{flex:0 0 34px;font-size:11px;text-align:center;padding:3px 0;border-radius:2px}
+.topic-card-kind.h{background:#f3ecdc;color:#8a6d2f}
+.topic-card-kind.c{background:#e8f0ed;color:#2f6b5f}
+.topic-card strong{flex:0 0 110px;font-size:14px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topic-card-meta{flex:1;font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.topic-list{grid-template-columns:1fr}.topic-entry-k{flex-basis:auto}}
+
+/* ---------- 全局搜索高级筛选 ---------- */
+.search-filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px 18px;margin:0 0 18px;background:var(--paper-2);border:1px solid var(--line);border-radius:4px}
+.search-filters label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3)}
+.search-filters select{font-family:var(--sans);font-size:12px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:3px;padding:5px 8px;min-width:124px}
+.result-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sr-badge{font-size:11px;line-height:1.4;padding:2px 8px;border-radius:10px;background:#e8f0ed;color:#2f6b5f}
+.sr-badge.none{background:#f6efdc;color:#8a6d2f}
 
 /* ---------- 开放只读 API 文档页 ---------- */
 .api-main{padding:44px 0 80px}

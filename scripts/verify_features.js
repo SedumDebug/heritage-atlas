@@ -59,7 +59,6 @@ async function open(url) {
     sample: [...document.querySelectorAll('#region-heatmap .heat-cell')].slice(0,3).map(e => ({ text: e.textContent.trim().replace(/\\s+/g,' '), href: e.getAttribute('href'), cls: e.className })),
     title: document.querySelector('h1')?.textContent
   })`);
-  await data.shot('D:/myclaw/heritage-platform/.tmp_verify_data.png');
 
   const heritage = await open(`${BASE}/heritage.html?province=${encodeURIComponent('江苏')}`);
   await waitFor(async () => (await heritage.evaluate("document.getElementById('result-count').textContent")).includes('共'), '名录加载');
@@ -71,7 +70,6 @@ async function open(url) {
     chips: [...document.querySelectorAll('.filter-chip')].map(e => e.textContent.trim()),
     search: location.search
   })`);
-  await heritage.shot('D:/myclaw/heritage-platform/.tmp_verify_heritage.png');
 
   await heritage.evaluate(`document.querySelector('#level-filters .filter-btn[data-val="国家级"]')?.click()`);
   results.combined = await heritage.evaluate(`JSON.stringify({

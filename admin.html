@@ -134,6 +134,35 @@
     await cloud.auth.signOut(); session = null; loginView();
   };
 
+  // 溯源状态标签：来源三项缺项 + 核实日期超期提醒（只读展示，不自动改写）
+  function traceLabel(x) {
+    const miss = ['source_level', 'reference_note', 'last_verified_at'].filter(k => {
+      const v = x[k]; return v == null || (typeof v === 'string' && !v.trim());
+    });
+    const v = x.last_verified_at ? String(x.last_verified_at).slice(0, 10) : '';
+    const days = v && /^\d{4}-\d{2}-\d{2}$/.test(v)
+      ? Math.floor((Date.now() - new Date(v + 'T00:00:00').getTime()) / 86400000) : null;
+    const tags = [];
+    if (miss.length === 3) tags.push('<span class="tr-tag miss">来源三项待补</span>');
+    else {
+      tags.push(miss.length ? `<span class="tr-tag thin">缺 ${miss.length} 项</span>` : '<span class="tr-tag ok">来源齐全</span>');
+      if (days != null && days > 365) tags.push('<span class="tr-tag over">超期待复核</span>');
+    }
+    return tags.join(' ');
+  }
+
+  // 管理员主动确认后标记「最后核实日期」为今日（仅更新该字段，不触碰其他来源字段）
+  window.markVerifiedToday = async function(type, id, name) {
+    if (!confirm(`已核对「${name}」的官方名录或参考来源？确认后将最后核实日期标记为今日。`)) return;
+    const today = new Date().toLocaleDateString('sv-SE'); // 本地时区 YYYY-MM-DD
+    try {
+      if (type === 'heritage') await DB.upsertHeritage({ id: Number(id), last_verified_at: today });
+      else await DB.upsertCustom({ id: Number(id), last_verified_at: today });
+      toast('已标记今日核实，前台展示同步刷新');
+      await loadTable();
+    } catch (e) { toast('标记失败：' + e.message, true); }
+  };
+
   async function loadTable() {
     const box = document.getElementById('admin-table');
     try {
@@ -193,14 +222,16 @@
       if (addBtn0) addBtn0.style.display = '';
       const list = currentTab === 'heritage' ? await DB.heritage() : await DB.customs();
       if (currentTab === 'heritage') {
-        box.innerHTML = `<table class="admin-table"><thead><tr><th>项目名称</th><th>门类</th><th>级别</th><th>地域</th><th>操作</th></tr></thead><tbody>
+        box.innerHTML = `<table class="admin-table"><thead><tr><th>项目名称</th><th>门类</th><th>级别</th><th>地域</th><th>溯源状态</th><th>操作</th></tr></thead><tbody>
           ${list.map(x => `<tr><td><strong>${esc(x.title)}</strong></td><td>${esc(x.category)}</td><td>${esc(x.level)}</td><td>${esc(x.province||x.region)}</td>
-          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('heritage',${x.id})">编辑</button><button class="icon-btn" onclick="openMedia('heritage',${x.id},'${esc(x.title)}')">影音</button><button class="icon-btn del" onclick="remove('heritage',${x.id})">删除</button></div></td></tr>`).join('')}
+          <td>${traceLabel(x)}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('heritage',${x.id})">编辑</button><button class="icon-btn" onclick="markVerifiedToday('heritage',${x.id},'${esc(x.title)}')">标记今日</button><button class="icon-btn" onclick="openMedia('heritage',${x.id},'${esc(x.title)}')">影音</button><button class="icon-btn del" onclick="remove('heritage',${x.id})">删除</button></div></td></tr>`).join('')}
         </tbody></table>`;
       } else {
-        box.innerHTML = `<table class="admin-table"><thead><tr><th>民俗名称</th><th>类别</th><th>时节</th><th>地域</th><th>操作</th></tr></thead><tbody>
+        box.innerHTML = `<table class="admin-table"><thead><tr><th>民俗名称</th><th>类别</th><th>时节</th><th>地域</th><th>溯源状态</th><th>操作</th></tr></thead><tbody>
           ${list.map(x => `<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.category)}</td><td>${esc(x.timing||'—')}</td><td>${esc(x.region)}</td>
-          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('custom',${x.id})">编辑</button><button class="icon-btn" onclick="openMedia('custom',${x.id},'${esc(x.name)}')">影音</button><button class="icon-btn del" onclick="remove('custom',${x.id})">删除</button></div></td></tr>`).join('')}
+          <td>${traceLabel(x)}</td>
+          <td><div class="row-actions"><button class="icon-btn" onclick="openEditor('custom',${x.id})">编辑</button><button class="icon-btn" onclick="markVerifiedToday('custom',${x.id},'${esc(x.name)}')">标记今日</button><button class="icon-btn" onclick="openMedia('custom',${x.id},'${esc(x.name)}')">影音</button><button class="icon-btn del" onclick="remove('custom',${x.id})">删除</button></div></td></tr>`).join('')}
         </tbody></table>`;
       }
       // 内容质量巡检直达：?edit=ID&type=heritage|custom，登录后自动打开对应编辑器，仅触发一次
@@ -297,8 +328,11 @@
     const val = x => document.getElementById(x)?.value?.trim() ?? '';
     const title = val('m_title'), url = val('m_url'), source = val('m_source');
     if (!title || !url) return toast('请填写标题和资源直链', true);
-    if (!/^https?:\/\//i.test(url)) return toast('资源直链需以 http(s) 开头', true);
-    if (!source) return toast('请填写来源署名，无明确来源的影音不予展示', true);
+    const linkProblem = QualityAudit.linkProblem(url);
+    if (linkProblem) return toast('资源链接异常：' + linkProblem + '，占位/示例链接不予展示', true);
+    if (!source || source.trim().length < 4 || /(待补|待核实|待标注|示例|样例|xxx+|todo|placeholder|test)/i.test(source)) {
+      return toast('请填写可核对的来源署名（授权机构/版权方），无明确来源的影音不予展示', true);
+    }
     const isMaster = type === 'master';
     const row = { item_type: type, item_id: isMaster ? 0 : Number(id), kind: val('m_kind'), title, url, source, sort_order: Number(val('m_sort')) || 99, status: 'published' };
     if (isMaster) row.master_name = id;
@@ -321,6 +355,10 @@
     const cats = await DB.categories();
     const catOpts = cats.map(c => `<option value="${esc(c.name)}" ${c.name===row.category?'selected':''}>${esc(c.name)}</option>`).join('');
     const isH = type === 'heritage';
+    // 巡检页 ?verify=today 直达：仅对尚无核实日期的条目预填今日，仍需管理员核对后点保存
+    const today = new Date().toLocaleDateString('sv-SE');
+    const wantToday = new URLSearchParams(location.search).get('verify') === 'today';
+    const verifiedVal = row.last_verified_at ? String(row.last_verified_at).slice(0, 10) : (wantToday ? today : '');
     document.getElementById('modal-root').innerHTML = `<div class="modal-mask" onclick="if(event.target===this)closeModal()"><div class="modal">
       <div class="modal-head"><h3 class="serif">${id?'编辑':'新增'}${isH?'非遗项目':'民俗条目'}</h3><button class="modal-close" onclick="closeModal()">×</button></div>
       <div class="modal-body">
@@ -347,7 +385,7 @@
         <div class="form-grid">
           <div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="f_featured" style="width:auto" ${row.featured?'checked':''}> 设为精选</label></div>
           <div class="field"><label>排序（越小越靠前）</label><input id="f_sort" type="number" value="${row.sort_order||99}"></div>
-          <div class="field"><label>最后核实日期</label><div style="display:flex;gap:8px;align-items:center"><input id="f_verified" type="date" value="${esc(row.last_verified_at ? String(row.last_verified_at).slice(0,10) : '')}"><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('f_verified').value=new Date().toISOString().slice(0,10)">标记今日</button></div></div>
+          <div class="field"><label>最后核实日期</label><div style="display:flex;gap:8px;align-items:center"><input id="f_verified" type="date" value="${esc(verifiedVal)}"><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('f_verified').value=new Date().toLocaleDateString('sv-SE')">标记今日</button></div></div>
           <div class="field"><label>来源分级</label><select id="f_source_level">${['','官方名录','学术文献','地方志','媒体报道','传承人口述','其他'].map(l => `<option value="${l}" ${l===(row.source_level||'')?'selected':''}>${l||'待标注'}</option>`).join('')}</select></div>
         </div>
         <div class="field"><label>参考书目 / 来源说明（分号或换行分隔）</label><textarea id="f_reference">${esc(row.reference_note)}</textarea></div>

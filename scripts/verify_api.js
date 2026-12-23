@@ -12,7 +12,7 @@ class Tab {
   send(method, params = {}) { const id = ++this.id; this.ws.send(JSON.stringify({ id, method, params })); return new Promise(res => this.pending.set(id, res)); }
   async evaluate(expr) { const r = await this.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails)); return r.result?.result?.value; }
 }
-async function open(url) { const t = await fetch(`${CDP}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }).then(r => r.json()); const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r); const tab = new Tab(ws); await tab.send('Page.enable'); await tab.send('Runtime.enable'); await tab.send('Network.enable'); await tab.send('Network.setCacheDisabled', { cacheDisabled: true }); await tab.send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 900, deviceScaleFactor: 1, mobile: false }); await waitFor(async () => await tab.evaluate('document.readyState') === 'complete', '加载 ' + url); return tab; }
+async function open(url) { const t = await fetch(`${CDP}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }).then(r => r.json()); const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r); const tab = new Tab(ws); await tab.send('Page.enable'); await tab.send('Runtime.enable'); await tab.send('Network.enable'); await tab.send('Network.setCacheDisabled', { cacheDisabled: true }); await tab.send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 900, deviceScaleFactor: 1, mobile: false }); await waitFor(async () => { const s = await tab.evaluate('JSON.stringify({s:document.readyState,u:location.href})'); const o = JSON.parse(s); return o.s === 'complete' && o.u.includes(new URL(url).pathname + (new URL(url).search || '')); }, '加载 ' + url); return tab; }
 const results = [];
 function check(name, cond, detail) { results.push({ name, ok: !!cond, detail }); console.log((cond ? 'PASS ' : 'FAIL ') + name + ' :: ' + detail); }
 let server, chrome;
@@ -54,8 +54,10 @@ function cleanup() { try { server && server.kill(); } catch {} try { chrome && c
 
   // 3) 在线试读交互：点击后结果框离开占位文字即证明 handler 已绑定并触发
   //    （本地 localhost 跨域预检结果不稳定，真实数据由下方服务端 fetch 测试覆盖）
+  // 等待内联 handler 绑定完成后再点击，并以结果框变化判定触发，消除脚本时序误报
+  await waitFor(async () => await tab.evaluate('window.__hyApiReady === true'), 'API handler 就绪', 10000);
   await tab.evaluate('document.getElementById("api-send").click()');
-  await sleep(300);
+  await waitFor(async () => !/点击「发送 GET」/.test(await tab.evaluate('document.getElementById("api-result").textContent')), '在线试读结果变化', 10000);
   const tryResult = await tab.evaluate('document.getElementById("api-result").textContent');
   check('在线试读 handler 已触发', /请求中|HTTP \d+|请求失败/.test(tryResult), tryResult.slice(0, 90));
 
@@ -82,7 +84,7 @@ function cleanup() { try { server && server.kill(); } catch {} try { chrome && c
 
   // 7) SW 版本
   const sw = await tab.evaluate(`fetch('sw.js').then(r=>r.text()).then(t=>(t.match(/hy-pwa-v\\d+/)?.[0]))`);
-  check('SW 缓存升级到 v22', sw === 'hy-pwa-v22', 'sw=' + sw);
+  check('SW 缓存版本 ≥ v22（升级未回退）', Number((sw || '').match(/hy-pwa-v(\d+)/)?.[1] || 0) >= 22, 'sw=' + sw);
 
   // 截图
   const shot = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });

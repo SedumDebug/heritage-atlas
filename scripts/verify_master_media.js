@@ -80,7 +80,7 @@ function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}c
   const src=fs.readFileSync(ROOT+'/admin.html','utf8');
   check('后台有传承人影音 tab',/data-tab="master"/.test(src)&&/currentTab==='master'/.test(src),'tab就位');
   check('后台口述影音入口',/openMedia\('master'/.test(src),'入口就位');
-  check('后台要求来源署名',/请填写来源署名/.test(src)&&/row.master_name = id/.test(src),'来源与姓名字段就位');
+  check('后台要求来源署名',/请填写.*来源署名/.test(src)&&/row.master_name = id/.test(src)&&/QualityAudit\.linkProblem\(url\)/.test(src),'来源署名、姓名字段与占位链接校验就位');
 
   // 8) 无障碍 / 长辈 / 通知回归 + SW v17
   const reg=JSON.parse(await tab.evaluate(`JSON.stringify({

@@ -377,6 +377,43 @@ const QualityAudit = {
       checkedAt: new Date().toISOString(),
     };
   },
+
+  // 核实日期年度复核：按距今天数分档，超过 12 个月标为待复核。
+  // 纯函数：不发在线请求、不自动改写日期；日期始终取自真实 last_verified_at 字段。
+  verificationReview(rows, now = new Date()) {
+    const DAY = 86400000;
+    const t0 = new Date(now).getTime();
+    const items = (rows || []).map(r => {
+      const raw = r && r.last_verified_at ? String(r.last_verified_at).slice(0, 10) : '';
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+      const ts = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() : NaN;
+      const days = Number.isNaN(ts) ? null : Math.max(0, Math.floor((t0 - ts) / DAY));
+      const bucket = days == null ? 'unverified' : days > 365 ? 'overdue' : days <= 90 ? 'fresh' : 'normal';
+      return {
+        type: r.type,
+        id: r.id,
+        name: r.title || r.name || `ID ${r.id}`,
+        date: raw || '',
+        days,
+        bucket,
+      };
+    });
+    const buckets = { fresh: 0, normal: 0, overdue: 0, unverified: 0 };
+    items.forEach(x => { buckets[x.bucket]++; });
+    return {
+      total: items.length,
+      buckets,
+      overdueRows: items.filter(x => x.bucket === 'overdue'),
+      unverifiedRows: items.filter(x => x.bucket === 'unverified'),
+      distribution: [
+        { key: 'fresh', label: '90 天内核实', count: buckets.fresh },
+        { key: 'normal', label: '91–365 天', count: buckets.normal },
+        { key: 'overdue', label: '超过 12 个月（待复核）', count: buckets.overdue },
+        { key: 'unverified', label: '待核实（无日期）', count: buckets.unverified },
+      ],
+      checkedAt: new Date().toISOString(),
+    };
+  },
 };
 
 // ---------- AI 非遗讲解员：免密钥大模型调用 ----------
@@ -1620,3 +1657,61 @@ window.resolveVisitChannel = resolveVisitChannel;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fire, { once: true });
   else fire();
 })();
+
+// ---------- 本机数据跨设备迁移（登录态云端同步的合规过渡）----------
+// 足迹、对比清单、长辈模式等派生数据当前仅存本机；导出/导入由用户主动操作，
+// 不上传服务器、不导出匿名投稿凭证（hy_anon_device）与审核通知状态，不做用户横向排名。
+// 后续云端按用户隔离同步表就绪后，可在同一边界内扩展为按 auth.uid() 隔离的同步。
+const LocalDataSync = {
+  KEYS: ['hy_browse_history', 'hy_compare_list', 'hy_elder_mode', 'hy_lang', 'hy_data_rev_dismissed'],
+  VERSION: 1,
+  exportJSON() {
+    const data = {};
+    this.KEYS.forEach(k => {
+      try { const v = localStorage.getItem(k); if (v != null) data[k] = v; } catch {}
+    });
+    return JSON.stringify({ app: 'huayun-heritage-atlas', version: this.VERSION, exported_at: new Date().toISOString(), data }, null, 2);
+  },
+  importJSON(text) {
+    let obj;
+    try { obj = JSON.parse(String(text || '')); } catch { throw new Error('文件格式不是有效 JSON'); }
+    if (!obj || obj.app !== 'huayun-heritage-atlas' || !obj.data || typeof obj.data !== 'object') {
+      throw new Error('不是华韵非遗数字馆的本机数据备份');
+    }
+    let mergedTrail = 0, mergedCompare = 0, prefs = 0;
+    try {
+      // 足迹与对比清单按主键去重，保留时间较新的一条，避免覆盖当前设备的新记录
+      const curTrail = this._parseArr(localStorage.getItem('hy_browse_history'));
+      const incTrail = this._parseArr(obj.data.hy_browse_history);
+      const tMap = new Map();
+      [...curTrail, ...incTrail].forEach(x => {
+        if (!x || x.type == null || x.id == null) return;
+        const k = String(x.type) + ':' + String(x.id);
+        const prev = tMap.get(k);
+        if (!prev || Number(x.at || 0) >= Number(prev.at || 0)) tMap.set(k, x);
+      });
+      const trail = [...tMap.values()].sort((a, b) => Number(b.at || 0) - Number(a.at || 0)).slice(0, 200);
+      localStorage.setItem('hy_browse_history', JSON.stringify(trail));
+      mergedTrail = trail.length;
+
+      const curCmp = this._parseArr(localStorage.getItem('hy_compare_list'));
+      const incCmp = this._parseArr(obj.data.hy_compare_list);
+      const cmp = [...new Set([...curCmp, ...incCmp].map(String))].slice(0, 20);
+      localStorage.setItem('hy_compare_list', JSON.stringify(cmp));
+      mergedCompare = cmp.length;
+
+      ['hy_elder_mode', 'hy_lang', 'hy_data_rev_dismissed'].forEach(k => {
+        const v = obj.data[k];
+        if (typeof v === 'string' && v.length <= 32 && localStorage.getItem(k) == null) {
+          localStorage.setItem(k, v); prefs++;
+        }
+      });
+    } catch (e) { throw new Error('写入本机数据失败：' + e.message); }
+    return { mergedTrail, mergedCompare, prefs };
+  },
+  _parseArr(v) {
+    if (Array.isArray(v)) return v;
+    try { const a = JSON.parse(String(v || '')); return Array.isArray(a) ? a : []; } catch { return []; }
+  },
+};
+window.LocalDataSync = LocalDataSync;

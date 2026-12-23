@@ -1,0 +1,13 @@
+{
+  "name": "huayun-heritage-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "华韵 · 非遗数字馆（原生静态站，无构建步骤）",
+  "scripts": {
+    "verify": "node scripts/verify_all.js",
+    "verify:json": "node scripts/verify_all.js --json",
+    "release:check": "node scripts/release_check.js",
+    "release:online": "node scripts/release_check.js --online",
+    "seo": "python scripts/gen_seo.py"
+  }
+}

@@ -86,6 +86,7 @@
           <tr><td><code>limit</code> / <code>offset</code></td><td>分页</td><td><code>?limit=10&amp;offset=20</code></td></tr>
           <tr><td><code>order</code></td><td>排序，<code>.asc</code>/<code>.desc</code></td><td><code>?order=sort_order.asc</code></td></tr>
           <tr><td>字段筛选</td><td><code>eq/in/like/gt/lt</code> 等</td><td><code>?category=eq.民间文学</code>、<code>?level=in.(世界级,国家级)</code></td></tr>
+          <tr><td><code>updated_at=gt.&lt;ISO时间&gt;</code></td><td>增量拉取：只取指定时间之后有更新的记录</td><td><code>?updated_at=gt.2026-12-01T00:00:00Z&amp;order=updated_at.asc</code></td></tr>
           <tr><td><code>Prefer: count=exact</code></td><td>请求总数（读 Content-Range）</td><td>请求头加 <code>Prefer: count=exact</code></td></tr>
         </tbody>
       </table></div>
@@ -106,6 +107,7 @@
         <button type="button" class="api-chip" data-path="/folk_customs?select=id,name,timing&limit=5">民俗列表</button>
         <button type="button" class="api-chip" data-path="/categories?select=*&order=sort_order.asc">门类字典</button>
         <button type="button" class="api-chip" data-path="/media_assets?select=id,title,url&status=eq.published&limit=3">已发布影音</button>
+        <button type="button" class="api-chip" data-path="/heritage_items?select=id,title,updated_at&updated_at=gt.2026-12-01T00:00:00Z&order=updated_at.asc&limit=5">增量拉取示例</button>
       </div>
       <pre class="api-code api-result" id="api-result">// 点击「发送 GET」查看结果…</pre>
     </section>
@@ -125,6 +127,60 @@ console.log(items);</pre>
       <div class="api-code-head" style="margin-top:18px"><span>curl（服务端 / 命令行）</span><button type="button" class="api-copy" data-code="code-curl">复制</button></div>
       <pre class="api-code" id="code-curl">curl -H 'x-wb-webapp-access-key: wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln' \
   'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest/heritage_items?select=id,title&limit=10'</pre>
+      <div class="api-code-head" style="margin-top:18px"><span>Python（urllib，服务端直连）</span><button type="button" class="api-copy" data-code="code-py">复制</button></div>
+      <pre class="api-code" id="code-py">import json, urllib.request
+
+BASE = 'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest'
+KEY  = 'wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln'
+
+req = urllib.request.Request(
+    BASE + '/heritage_items?select=id,title,category&limit=10',
+    headers={'x-wb-webapp-access-key': KEY}
+)
+with urllib.request.urlopen(req, timeout=15) as resp:
+    items = json.loads(resp.read().decode('utf-8'))
+print(len(items), items[0]['title'] if items else '无数据')</pre>
+    </section>
+
+    <!-- 增量拉取与生态示例 -->
+    <section class="api-sec">
+      <h2 class="serif">增量拉取与生态接入</h2>
+      <p class="api-p">不必每次全量同步。保存上次拉取到的最大 <code>updated_at</code> 作为游标，下次用 <code>updated_at=gt.&lt;游标&gt;</code> 配合 <code>order=updated_at.asc</code> 增量取数；同一时间戳可能对应多条记录，客户端按 <code>id</code> 幂等写入即可。数据更新时，<code>updated_at</code> 由服务端写入，与「最后核实日期 <code>last_verified_at</code>」是两个不同字段，请勿混用。</p>
+      <div class="api-code-head"><span>JavaScript：按游标增量同步（两表）</span><button type="button" class="api-copy" data-code="code-inc-js">复制</button></div>
+      <pre class="api-code" id="code-inc-js">const BASE = 'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest';
+const KEY  = 'wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln';
+let cursor = localStorage.getItem('hy_api_cursor') || '2026-01-01T00:00:00Z';
+
+async function pullIncremental(table, cursorTime) {
+  const url = `${BASE}/${table}?select=id,title,updated_at`
+    + `&updated_at=gt.${encodeURIComponent(cursorTime)}&order=updated_at.asc&limit=100`;
+  const res = await fetch(url, { headers: { 'x-wb-webapp-access-key': KEY } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+const changes = await pullIncremental('heritage_items', cursor);
+// 按 id 幂等写入自己的数据库后，再推进游标：
+if (changes.length) {
+  cursor = changes[changes.length - 1].updated_at;
+  localStorage.setItem('hy_api_cursor', cursor);
+}
+console.log('本次增量', changes.length, '条，新游标', cursor);</pre>
+      <div class="api-code-head" style="margin-top:18px"><span>curl：增量拉取</span><button type="button" class="api-copy" data-code="code-inc-curl">复制</button></div>
+      <pre class="api-code" id="code-inc-curl">curl -H 'x-wb-webapp-access-key: wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln' \
+  'https://heritage-atlas-90444.app.workbuddy.host/.cloud/database/rest/heritage_items?select=id,title,updated_at&updated_at=gt.2026-12-01T00:00:00Z&order=updated_at.asc&limit=100'</pre>
+      <div class="api-table-wrap" style="margin-top:18px"><table class="api-table">
+        <thead><tr><th>HTTP 状态</th><th>常见原因</th><th>处理建议</th></tr></thead>
+        <tbody>
+          <tr><td><code>200</code></td><td>请求成功，返回 JSON 数组</td><td>空数组表示无新增/变更，保留原游标</td></tr>
+          <tr><td><code>400</code></td><td>select 字段不存在、筛选或排序语法错误</td><td>核对字段名与 PostgREST 操作符，只请求文档列出的字段</td></tr>
+          <tr><td><code>401</code></td><td>缺少/错误的访问头，或尝试 POST/PATCH/DELETE 写操作</td><td>补齐 <code>x-wb-webapp-access-key</code>；接口只读，请改为 GET</td></tr>
+          <tr><td><code>403</code></td><td>浏览器跨域请求不在 Origin/Referer 白名单内</td><td>第三方 Web 应用改由自己的服务端代理转发</td></tr>
+          <tr><td><code>404</code></td><td>端点路径或表名不存在</td><td>仅使用上方 4 张公开表，内部表不开放</td></tr>
+          <tr><td><code>429 / 5xx</code></td><td>请求过频或服务端临时异常</td><td>退避重试并降低频率，增量同步建议定时拉取而非轮询</td></tr>
+        </tbody>
+      </table></div>
+      <p class="api-p" style="margin-top:14px"><strong>服务端联调样例口径：</strong>无浏览器 Origin 的服务端请求（如上方 curl / Python）可直接获得 <code>200</code>；请求头中省略 key 返回 <code>401</code>；发送 <code>POST</code> 返回 <code>401</code>；<code>updated_at=gt.</code> 与 <code>order=updated_at.asc</code> 组合可用。请将你自己的请求与响应样例留存在接入方日志中，便于后续排查。</p>
     </section>
 
     <!-- 重要说明 -->
@@ -185,6 +241,7 @@ console.log(items);</pre>
       setTimeout(function () { b.textContent = '复制'; }, 1500);
     });
   });
+  window.__hyApiReady = true;
 </script>
 </body>
 </html>

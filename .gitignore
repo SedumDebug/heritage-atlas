@@ -4,5 +4,8 @@ __pycache__/
 # 系统
 .DS_Store
 Thumbs.db
-# 本地验证临时目录
+# 本地验证临时目录与截图
 .tmp_*/
+.tmp_*.png
+output/verify_passport_result.json
+output/非遗护照*.png

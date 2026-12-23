@@ -29,29 +29,27 @@ function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}c
   const api=JSON.parse(await tab.evaluate(`DB.heritage({limit:1}).then(r=>JSON.stringify({n:r.length,has:'last_verified_at' in (r[0]||{})}))`));
   check('云端字段对游客可读',api.n>0&&api.has,JSON.stringify(api));
 
-  // 2) 有值：显示真实日期，且不标灰
+  // 2) 有值：用桩数据调用真实 renderHeritage，隔离云端快照，验证显示真实日期且不标灰
+  const STUB_H = `{id:1,title:'书法（核实桩）',category:'传统艺术',level:'国家级',province:'浙江',region:'浙江',intro:'仅用于验证核实日期展示的桩数据',representative:'',created_at:'2026-01-01',last_verified_at:'2026-12-16',source_level:'官方名录',tags:'书法'}`;
+  const STUB_H_EMPTY = `{...${STUB_H},last_verified_at:null}`;
+  const STUB_C = `{id:1,name:'春节（核实桩）',category:'岁时节令',region:'全国',timing:'正月',intro:'仅用于验证核实日期展示的桩数据',last_verified_at:null,tags:'春节'}`;
+  await tab.evaluate(`renderHeritage(${STUB_H})`);
   let row=JSON.parse(await verifiedRow(tab));
   check('有核实日期时显示真实日期',row.value==='2026-12-16'&&row.muted===false,JSON.stringify(row));
 
-  // 3) 无值：如实显示「待核实」并标灰
-  let tab2=await open(`${BASE}/detail.html?type=heritage&id=2`);
-  await waitFor(async()=>await tab2.evaluate('document.querySelectorAll(".info-box .info-row").length>0'),'无值详情渲染');
-  row=JSON.parse(await verifiedRow(tab2));
+  // 3) 无值：如实显示「待核实」并标灰（桩数据隔离）
+  await tab.evaluate(`renderHeritage(${STUB_H_EMPTY})`);
+  row=JSON.parse(await verifiedRow(tab));
   check('无核实日期显示待核实',/待核实/.test(row.value)&&row.muted===true,JSON.stringify(row));
-  tab2.ws.close();
 
   // 4) 民俗页同样展示
-  let tab3=await open(`${BASE}/detail.html?type=custom&id=1`);
-  await waitFor(async()=>await tab3.evaluate('document.querySelectorAll(".info-box .info-row").length>0'),'民俗详情渲染');
-  row=JSON.parse(await verifiedRow(tab3));
+  await tab.evaluate(`renderCustom(${STUB_C})`);
+  row=JSON.parse(await verifiedRow(tab));
   check('民俗详情页档案展示核实日期',/最后核实/.test(row.label)&&/待核实/.test(row.value),JSON.stringify(row));
-  tab3.ws.close();
 
   // 5) 英文模式文案
-  await tab.evaluate(`localStorage.setItem('hy_lang','en')`);
-  tab.ws.close();
-  tab=await open(`${BASE}/detail.html?type=heritage&id=2`);
-  await waitFor(async()=>await tab.evaluate('document.querySelectorAll(".info-box .info-row").length>0'),'英文详情渲染');
+  await tab.evaluate(`localStorage.setItem('hy_lang','en'); renderHeritage(${STUB_H_EMPTY});`);
+  await waitFor(async()=>/Last verified/.test(await verifiedRow(tab)),'英文详情渲染',10000);
   row=JSON.parse(await verifiedRow(tab));
   check('英文界面显示 Last verified',/Last verified/.test(row.label)&&/Not yet verified/.test(row.value),JSON.stringify(row));
   await tab.evaluate(`localStorage.setItem('hy_lang','zh')`);

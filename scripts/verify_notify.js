@@ -123,7 +123,8 @@ function check(name, cond, detail) { results.push({ name, ok: !!cond, detail });
   const stillAlive = await tab.evaluate(`document.getElementById('nav-notify') !== null`);
   check('RPC 失败静默降级', stillAlive === true, '导航铃铛仍存在=' + stillAlive);
 
-  // 9) 导航/无障碍回归
+  // 9) 导航/无障碍回归（等待样式表规则注入，避免时序误报）
+  await waitFor(async () => await tab.evaluate(`[...document.styleSheets].some(function(ss){try{return [...ss.cssRules].some(function(r){return r.selectorText&&/\\.nav-tools\\s*>\\s*button:focus-visible/.test(r.selectorText)})}catch(e){return false}})`), '焦点环 CSS 就绪', 10000);
   const reg = await tab.evaluate(`(function(){
     var bell=document.getElementById('nav-notify');
     var skip=document.getElementById('hy-skip-link');
@@ -132,7 +133,7 @@ function check(name, cond, detail) { results.push({ name, ok: !!cond, detail });
       bellHaspopup: bell.getAttribute('aria-haspopup'),
       skip: !!skip,
       navRole: document.getElementById('nav-links')?.getAttribute('role'),
-      focusRule: [...document.styleSheets].some(function(ss){try{return [...ss.cssRules].some(function(r){return r.selectorText&&r.selectorText.includes('.nav-notify:focus-visible')})}catch(e){return false}})
+      focusRule: [...document.styleSheets].some(function(ss){try{return [...ss.cssRules].some(function(r){return r.selectorText&&/\\.nav-tools\\s*>\\s*button:focus-visible/.test(r.selectorText)})}catch(e){return false}})
     });
   })()`);
   const o = JSON.parse(reg);

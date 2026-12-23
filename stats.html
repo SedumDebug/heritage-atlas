@@ -149,6 +149,11 @@
 
     // 内容质量巡检（审核期间编辑的全字段数据，供 QualityAudit 静态核查）
     const audit = QualityAudit.run({ heritage, customs, media });
+    // 核实日期年度复核：按真实 last_verified_at 分档，超过 12 个月标为待复核
+    const review = QualityAudit.verificationReview([
+      ...heritage.map(r => ({ type: 'heritage', id: r.id, title: r.title, last_verified_at: r.last_verified_at })),
+      ...customs.map(r => ({ type: 'custom', id: r.id, name: r.name, last_verified_at: r.last_verified_at })),
+    ]);
 
     const sub = reviewStats(subs), cmt = reviewStats(cmts);
     const days = lastDays(7);
@@ -257,6 +262,21 @@
         + (audit.badLinks.length > LIMIT ? `<div class="qa-more">还有 ${audit.badLinks.length - LIMIT} 条链接待查</div>` : '')
       : '<div class="empty" style="padding:20px 0">影音资源链接格式均正常</div>';
 
+    // 核实日期分布与超期提醒（复用独立样式类 vr-*，不干扰质量巡检计数口径）
+    const vrDistHTML = review.distribution.map(d => `<div class="vr-stat vr-${d.key}">
+      <div class="vr-stat-n serif">${d.count}</div><div class="vr-stat-k">${esc(d.label)}</div>
+    </div>`).join('');
+    const vrRowHTML = r => `<a class="vr-row" href="${QualityAudit.detailUrl(r.type, r)}&verify=today" title="前往后台核对来源并标记今日">
+      <span class="vr-row-kind ${r.type === 'heritage' ? 'h' : 'c'}">${r.type === 'heritage' ? '非遗' : '民俗'}</span>
+      <span class="vr-row-name">${esc(r.name)}</span>
+      <span class="vr-row-date">${r.date ? esc(r.date) + '（' + r.days + ' 天前）' : '无核实日期'}</span>
+      <span class="vr-row-go">核对 →</span>
+    </a>`;
+    const vrOverdueHTML = review.overdueRows.length
+      ? review.overdueRows.slice(0, LIMIT).map(vrRowHTML).join('')
+        + (review.overdueRows.length > LIMIT ? `<div class="vr-more">还有 ${review.overdueRows.length - LIMIT} 条超期待复核</div>` : '')
+      : '<div class="empty" style="padding:20px 0">暂无超过 12 个月未复核的条目</div>';
+
     root.innerHTML = `
       <div class="wrap stats-wrap">
         <div class="sec-head" style="text-align:left;margin-bottom:28px">
@@ -293,6 +313,14 @@
           <h3 class="serif">影音链接格式巡检 <span class="qa-badge ${audit.counts.badLinks ? 'has' : ''}">${audit.counts.badLinks}</span></h3>
           <p class="qa-hint">仅做静态格式核查（空值、非 http(s)、占位/示例链接、域名格式），不发起在线请求，不对真实可达性下结论；疑点请到管理后台「传承人影音 / 条目影音」核对。</p>
           ${badLinkHTML}
+        </div>
+
+        <div class="st-panel vr-panel">
+          <h3 class="serif">核实日期分布与超期提醒</h3>
+          <p class="vr-hint">按真实的「最后核实日期」距今天数分档，超过 12 个月标为待复核；本页只读展示，不自动改写日期。点击条目直达后台核对来源后由管理员主动「标记今日」。</p>
+          <div class="vr-dist">${vrDistHTML}</div>
+          <div class="vr-sub">超期待复核条目（${review.overdueRows.length}）</div>
+          ${vrOverdueHTML}
         </div>
 
         <div class="op-section-title serif">审核待办</div>
@@ -368,6 +396,7 @@
           <strong>统计与巡检说明</strong>
           <p>访问数据为平台自建匿名统计：访客首次访问时浏览器生成随机设备标识，同一设备访问同一页面每天只记一次，不含任何个人信息。运营数据来自投稿与评论表，仅管理员可读；贡献榜为公开聚合，仅展示称呼与通过数。平台另有官方访问统计脚本，二者数据独立，本页不展示官方报表数据。</p>
           <p>内容质量巡检为静态核查：质量分 = 字段完整度×60 + 来源覆盖度×40 − 可疑链接扣分；字段/来源按预设核心项判断是否为空，链接仅校验格式（不作在线可达性检测，也不伪造结果）。生成时间 ${esc(String(audit.checkedAt).slice(0, 19).replace('T', ' '))}，反映当前云端数据快照。</p>
+          <p>年度复核口径：90 天内为近期核实，91–365 天为有效，超过 12 个月列为待复核；已核实字段也须周期性对照官方名录或文献复核，不以 updated_at 充当核实日期。</p>
         </div>
       </div>`;
   }

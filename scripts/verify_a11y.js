@@ -100,6 +100,8 @@ function report(name, pass, detail) { checks.push({ name, pass, detail }); conso
 
   // 焦点环 CSS 是否注入
   const idx = await open(`${BASE}/index.html`);
+  // 等待样式表规则真正注入，避免 CSS 异步加载时序造成的误报
+  await waitFor(async () => await idx.evaluate(`(function(){var s=[...document.styleSheets].flatMap(function(ss){try{return [...ss.cssRules].map(function(r){return r.cssText})}catch(e){return []}}).join(' ');return s.includes(':focus-visible')&&s.includes('prefers-reduced-motion')&&s.includes('.sr-only')&&s.includes('hy-skip-link')})()`), '无障碍 CSS 规则注入', 10000);
   const focusCss = await idx.evaluate(`(function(){var s=[...document.styleSheets].flatMap(function(ss){try{return [...ss.cssRules].map(function(r){return r.cssText})}catch(e){return []}}).join(' ');return s.includes(':focus-visible')&&s.includes('prefers-reduced-motion')&&s.includes('.sr-only')&&s.includes('hy-skip-link')})()`);
   report('无障碍CSS已加载', focusCss, 'focus-visible/reduced-motion/sr-only/skip-link');
   idx.ws.close();

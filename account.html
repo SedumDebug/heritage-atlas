@@ -61,6 +61,16 @@
         <button class="btn btn-ghost" onclick="chromeLogout()">退出登录</button>
       </div>
     </div>
+
+    <div class="account-local" style="margin-top:28px;padding-top:22px;border-top:1px solid var(--line);text-align:left">
+      <h2 class="serif" style="font-size:17px;margin:0 0 8px">本机数据备份与合并</h2>
+      <p style="font-size:12px;color:var(--ink-3);line-height:1.8;margin:0 0 12px">浏览足迹、非遗护照、成就与长辈模式当前保存在本机，换设备不会自动同步。可主动导出备份文件并在另一台设备导入合并（足迹按项目去重、保留较新记录）。导出内容不含匿名投稿凭证与联系方式，不上传服务器，也不做用户横向排名；云端按账号隔离同步待后端就绪后启用。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-ghost btn-sm" id="exportLocalBtn" onclick="exportLocalData()">导出本机数据</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="importLocalBtn" onclick="document.getElementById('importLocalFile').click()">导入并合并</button>
+        <input type="file" id="importLocalFile" accept="application/json,.json" hidden onchange="importLocalData(event)">
+      </div>
+    </div>
   </div>
 </main>
 
@@ -104,6 +114,29 @@
       `当前账号：<strong>${esc(email)}</strong><br>身份：${role === 'admin' ? '管理员' : '平台用户'}` +
       (role === 'admin' ? '<br>你拥有管理后台访问权限，可在导航栏进入。' : '<br>你已可以使用平台全部浏览功能。');
     toast('登录成功');
+  };
+
+  window.exportLocalData = function() {
+    if (!window.LocalDataSync) return toast('本机数据模块未就绪', true);
+    const text = LocalDataSync.exportJSON();
+    const blob = new Blob([text], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'huayun-local-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('已导出本机数据备份');
+  };
+
+  window.importLocalData = async function(e) {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      if (f.size > 2 * 1024 * 1024) throw new Error('文件过大（上限 2MB）');
+      const r = LocalDataSync.importJSON(await f.text());
+      toast(`已合并：足迹 ${r.mergedTrail} 条、对比 ${r.mergedCompare} 项、偏好 ${r.prefs} 项`);
+    } catch (err) { toast('导入失败：' + err.message, true); }
+    finally { e.target.value = ''; }
   };
 </script>
 </body>

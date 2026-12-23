@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>主题聚合 · 华韵非遗数字馆</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js" crossorigin="anonymous">
+<script>
+// 统计脚本延后到空闲期加载，不占用首屏带宽与主线程
+(function(){
+  function load(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js';s.async=true;document.head.appendChild(s);}
+  if(window.requestIdleCallback)requestIdleCallback(load,{timeout:3000});
+  else if(document.readyState==='complete')setTimeout(load,0);
+  else window.addEventListener('load',function(){setTimeout(load,0)});
+})();
+</script>
+
+<meta name="description" content="按门类与地域、岁时节令与民俗等真实交叉维度浏览非遗项目与民俗条目。">
+<meta name="keywords" content="非遗,非物质文化遗产,华韵,中华传统文化,传承">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="华韵 · 非遗数字馆">
+<meta property="og:title" content="主题聚合 · 华韵非遗数字馆">
+<meta property="og:description" content="按门类与地域、岁时节令与民俗等真实交叉维度浏览非遗项目与民俗条目。">
+<meta property="og:url" content="https://heritage-atlas-90444.app.workbuddy.host/topics.html?sharecode=W7WZC6GTFV">
+<meta property="og:image" content="https://heritage-atlas-90444.app.workbuddy.host/og-image.png?sharecode=W7WZC6GTFV">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://heritage-atlas-90444.app.workbuddy.host/topics.html?sharecode=W7WZC6GTFV">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"CollectionPage","name":"主题聚合 · 华韵非遗数字馆","description":"按门类与地域、岁时节令与民俗等真实交叉维度浏览非遗项目与民俗条目。","inLanguage":"zh-CN","url":"https://heritage-atlas-90444.app.workbuddy.host/topics.html?sharecode=W7WZC6GTFV"}
+</script>
+</head>
+<body>
+<header class="topbar"><div id="site-nav"></div></header>
+
+<main class="wrap" style="padding-top:64px;padding-bottom:80px">
+  <div class="sec-head" style="text-align:left;margin-bottom:28px">
+    <span class="sec-kicker">CURATED TOPICS</span>
+    <h1 class="sec-title serif">主题聚合</h1>
+    <p class="sec-desc">按「门类 × 地域」「岁时节令 × 民俗」等真实交叉维度浏览平台收录的非遗与民俗。所有入口均由当前云端真实数据统计生成，不设空白聚合页。</p>
+  </div>
+  <div id="topic-content"><div class="loading" style="margin-top:60px">正在汇总真实主题…</div></div>
+</main>
+
+<footer class="footer" id="site-foot"></footer>
+
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="js/i18n-data.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/core.js"></script>
+<script>
+  renderChrome('');
+  const box = document.getElementById('topic-content');
+  const PARAMS = new URLSearchParams(location.search);
+  const SHARE = 'sharecode=W7WZC6GTFV';
+  // 岁时节令主题：仅基于真实民俗条目的名称/时节/简介关键词匹配，不生成空主题
+  const FESTIVALS = [
+    { key: '春节', re: /春节|元宵|正月|除夕|社火/ },
+    { key: '清明', re: /清明|寒食/ },
+    { key: '端午', re: /端午|龙舟/ },
+    { key: '七夕', re: /七夕|乞巧/ },
+    { key: '中秋', re: /中秋|八月十五/ },
+    { key: '重阳', re: /重阳|九月初九/ },
+  ];
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function topicHref(qs) { return 'topics.html?' + qs + '&' + SHARE; }
+  function cardHTML(type, row) {
+    const isH = type === 'heritage';
+    const title = isH ? row.title : row.name;
+    const link = `detail.html?type=${type}&id=${row.id}&${SHARE}`;
+    const meta = [isH ? row.category : row.category, isH ? (row.province || row.region) : row.region, isH ? row.level : row.timing].filter(Boolean).join(' · ');
+    return `<a class="topic-card" href="${link}">
+      <span class="topic-card-kind ${isH ? 'h' : 'c'}">${isH ? '非遗' : '民俗'}</span>
+      <strong class="serif">${esc(title)}</strong>
+      <span class="topic-card-meta">${esc(meta)}</span>
+      <span class="topic-card-arrow">→</span>
+    </a>`;
+  }
+
+  function buildTopics(heritage, customs) {
+    const cross = new Map();
+    heritage.forEach(h => {
+      const cat = h.category, prov = h.province || h.region;
+      if (!cat || !prov) return;
+      const k = cat + '|' + prov;
+      if (!cross.has(k)) cross.set(k, { category: cat, province: prov, rows: [] });
+      cross.get(k).rows.push(h);
+    });
+    const regionTopics = [...cross.values()].filter(x => x.rows.length >= 2)
+      .sort((a, b) => b.rows.length - a.rows.length || a.category.localeCompare(b.category));
+    const festivalTopics = FESTIVALS.map(f => ({
+      key: f.key,
+      rows: customs.filter(c => f.re.test([c.name, c.timing, c.intro].filter(Boolean).join(' '))),
+    })).filter(x => x.rows.length > 0);
+    return { regionTopics, festivalTopics };
+  }
+
+  function setTopicSEO(title, desc, qs) {
+    const url = SITE_ORIGIN + '/' + (qs ? topicHref(qs) : 'topics.html?' + SHARE);
+    setSEO({ title, description: desc, url });
+    setJSONLD('topic', {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description: desc,
+      url,
+      inLanguage: 'zh-CN',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          name: title,
+          description: desc,
+          url,
+          inLanguage: 'zh-CN',
+          isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_ORIGIN + '/index.html?' + SHARE },
+        },
+        breadcrumb([
+          ['首页', SITE_ORIGIN + '/index.html?' + SHARE],
+          ['主题聚合', SITE_ORIGIN + '/topics.html?' + SHARE],
+          [title.replace(/\s*·\s*华韵非遗数字馆$/, ''), url],
+        ]),
+      ],
+    });
+  }
+
+  function renderIndex(heritage, customs, topics) {
+    const regionHTML = topics.regionTopics.length ? topics.regionTopics.map(t => {
+      const qs = `category=${encodeURIComponent(t.category)}&province=${encodeURIComponent(t.province)}`;
+      return `<a class="topic-entry" href="${topicHref(qs)}">
+        <span class="topic-entry-k">门类 × 地域</span>
+        <strong class="serif">${esc(t.category)} · ${esc(t.province)}</strong>
+        <span class="topic-entry-n">${t.rows.length} 项</span>
+        <span class="topic-entry-arrow">→</span>
+      </a>`;
+    }).join('') : '<div class="empty" style="padding:20px">当前暂无满足 2 项以上的门类 × 地域交叉</div>';
+    const festivalHTML = topics.festivalTopics.length ? topics.festivalTopics.map(t => {
+      const qs = `festival=${encodeURIComponent(t.key)}`;
+      return `<a class="topic-entry" href="${topicHref(qs)}">
+        <span class="topic-entry-k">节令 × 民俗</span>
+        <strong class="serif">${esc(t.key)}民俗</strong>
+        <span class="topic-entry-n">${t.rows.length} 条</span>
+        <span class="topic-entry-arrow">→</span>
+      </a>`;
+    }).join('') : '<div class="empty" style="padding:20px">当前暂无节令主题</div>';
+    box.innerHTML = `
+      <div class="op-two-col">
+        <div class="st-panel"><h3 class="serif">门类 × 地域</h3>
+          <p class="qa-hint">仅收录当前名录中同一门类、同一地域达到 2 项及以上的真实交叉主题。</p>
+          ${regionHTML}
+        </div>
+        <div class="st-panel"><h3 class="serif">岁时节令 × 民俗</h3>
+          <p class="qa-hint">按民俗名称、时节与简介中的真实节令关键词聚合，无匹配条目的主题不生成。</p>
+          ${festivalHTML}
+        </div>
+      </div>`;
+    setTopicSEO('主题聚合 · 华韵非遗数字馆', '按门类与地域、岁时节令与民俗等真实交叉维度浏览非遗项目与民俗条目。', '');
+  }
+
+  function renderDetail(title, desc, qs, entries) {
+    const listHTML = entries.length
+      ? `<div class="topic-list">${entries.map(e => cardHTML(e.type, e.row)).join('')}</div>`
+      : '<div class="empty" style="padding:40px">该主题当前暂无收录条目</div>';
+    box.innerHTML = `
+      <p style="margin:0 0 18px"><a href="topics.html?${SHARE}" style="color:var(--cinnabar);font-size:14px">← 返回全部主题</a></p>
+      <div class="st-panel">
+        <h3 class="serif">${esc(title)} <span class="topic-count">${entries.length} 条</span></h3>
+        <p class="qa-hint">${esc(desc)}</p>
+        ${listHTML}
+      </div>`;
+    setTopicSEO(title + ' · 华韵非遗数字馆', desc, qs);
+  }
+
+  (async function init() {
+    try {
+      const [heritage, customs] = await Promise.all([DB.heritage(), DB.customs()]);
+      const topics = buildTopics(heritage, customs);
+      const cat = PARAMS.get('category'), prov = PARAMS.get('province'), fest = PARAMS.get('festival');
+      if (cat && prov) {
+        const rows = heritage.filter(h => h.category === cat && (h.province || h.region) === prov);
+        renderDetail(`${cat} · ${prov}`, `华韵非遗数字馆收录的${prov}${cat}类非遗项目，含历史渊源、技艺特色与传承现状。`,
+          `category=${encodeURIComponent(cat)}&province=${encodeURIComponent(prov)}`,
+          rows.map(r => ({ type: 'heritage', row: r })));
+      } else if (fest) {
+        const t = topics.festivalTopics.find(x => x.key === fest);
+        renderDetail(`${fest}民俗`, `与${fest}相关的岁时节令民俗条目及文化内涵。`,
+          `festival=${encodeURIComponent(fest)}`,
+          (t ? t.rows : []).map(r => ({ type: 'custom', row: r })));
+      } else {
+        renderIndex(heritage, customs, topics);
+      }
+    } catch (e) {
+      box.innerHTML = '<div class="empty" style="padding:60px">主题数据加载失败，请刷新重试</div>';
+      console.error(e);
+    }
+  })();
+</script>
+</body>
+</html>

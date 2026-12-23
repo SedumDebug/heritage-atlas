@@ -8,12 +8,27 @@
 """
 import os
 import re
+import json
 import html as html_mod
+import urllib.parse
+import urllib.request
 
 BASE = "https://heritage-atlas-90444.app.workbuddy.host"
 SHARE_CODE = "W7WZC6GTFV"   # 平台门禁：首次带码访问建立会话后全站放行
 SITE_NAME = "华韵 · 非遗数字馆"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REST = BASE + "/.cloud/database/rest"
+PUBLIC_KEY = "wbpk_HDu239Evq8U1tkeLkhqQt2_ODljYBYVsascX2wwN1a0BiuvF9J8jwln"
+TOPIC_BEGIN = "<!-- topics:auto -->"
+TOPIC_END = "<!-- /topics:auto -->"
+FESTIVALS = {
+    "春节": r"春节|元宵|正月|除夕|社火",
+    "清明": r"清明|寒食",
+    "端午": r"端午|龙舟",
+    "七夕": r"七夕|乞巧",
+    "中秋": r"中秋|八月十五",
+    "重阳": r"重阳|九月初九",
+}
 
 
 def url_with_code(u):
@@ -143,6 +158,11 @@ PAGES = {
         "desc": "华韵非遗数字馆开放只读 API：无需注册、免费调用非遗项目、民俗、门类与影音资源数据，附 PostgREST 查询示例与字段说明。",
         "index": True, "priority": "0.6", "freq": "monthly",
     },
+    "topics.html": {
+        "title": "主题聚合 · 华韵非遗数字馆",
+        "desc": "按门类与地域、岁时节令与民俗等真实交叉维度浏览非遗项目与民俗条目。",
+        "index": True, "priority": "0.7", "freq": "monthly",
+    },
     "admin.html": {
         "title": "管理后台 · 华韵非遗数字馆",
         "desc": "站点内容管理后台。",
@@ -208,6 +228,49 @@ def inject_meta(path, page, cfg):
     return True
 
 
+def fetch_rest(table, select):
+    req = urllib.request.Request(
+        REST + "/" + table + "?select=" + urllib.parse.quote(select),
+        headers={"x-wb-webapp-access-key": PUBLIC_KEY},
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def build_topic_entries():
+    """按当前真实云端数据生成交叉主题 URL；离线或失败时返回 None（保留已有条目）。"""
+    try:
+        heritage = fetch_rest("heritage_items", "category,province,region")
+        customs = fetch_rest("folk_customs", "name,timing,intro")
+    except Exception as exc:
+        print("topic sitemap skipped:", exc)
+        return None
+    cross = {}
+    for h in heritage:
+        cat, prov = h.get("category"), h.get("province") or h.get("region")
+        if cat and prov:
+            cross[(cat, prov)] = cross.get((cat, prov), 0) + 1
+    entries = []
+    for (cat, prov), n in sorted(cross.items()):
+        if n >= 2:
+            qs = "category=%s&province=%s" % (urllib.parse.quote(cat), urllib.parse.quote(prov))
+            entries.append((BASE + "/topics.html?" + qs, "monthly", "0.5"))
+    for fest, pattern in FESTIVALS.items():
+        rx = re.compile(pattern)
+        if any(rx.search(" ".join(str(c.get(k) or "") for k in ("name", "timing", "intro"))) for c in customs):
+            entries.append((BASE + "/topics.html?festival=" + urllib.parse.quote(fest), "monthly", "0.5"))
+    return entries
+
+
+def url_block(entries):
+    out = []
+    for loc, freq, priority in entries:
+        out += ["  <url>", "    <loc>%s</loc>" % e(url_with_code(loc)),
+                "    <changefreq>%s</changefreq>" % freq,
+                "    <priority>%s</priority>" % priority, "  </url>"]
+    return out
+
+
 def build_sitemap():
     entries = []
     for page, cfg in PAGES.items():
@@ -219,18 +282,26 @@ def build_sitemap():
         entries.append((BASE + "/detail.html?type=heritage&id=%d" % i, "monthly", "0.6"))
     for i in CUSTOM_IDS:
         entries.append((BASE + "/detail.html?type=custom&id=%d" % i, "monthly", "0.5"))
-    # 所有 loc 追加分享码：平台门禁下裸 URL 返回 403，带码才能被抓取器访问
-    entries = [(url_with_code(loc), freq, priority) for loc, freq, priority in entries]
+    # 分享码由 url_block 统一追加：平台门禁下裸 URL 返回 403，带码才能被抓取器访问
+
+    # 交叉主题 URL 按真实数据自动刷新；离线时沿用现有标记块，不删条目
+    sitemap_path = os.path.join(ROOT, "sitemap.xml")
+    old = open(sitemap_path, "r", encoding="utf-8").read() if os.path.exists(sitemap_path) else ""
+    m = re.search(re.escape(TOPIC_BEGIN) + r"(.*?)" + re.escape(TOPIC_END), old, re.S)
+    topics = build_topic_entries()
+    if topics is None and m:
+        topic_xml = [TOPIC_BEGIN + m.group(1).strip() + TOPIC_END]
+    else:
+        topic_xml = [TOPIC_BEGIN] + url_block(topics or []) + [TOPIC_END]
+
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for loc, freq, priority in entries:
-        out += ["  <url>", "    <loc>%s</loc>" % e(loc),
-                "    <changefreq>%s</changefreq>" % freq,
-                "    <priority>%s</priority>" % priority, "  </url>"]
+    out += url_block(entries)
+    out += topic_xml
     out.append("</urlset>")
-    with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+    with open(sitemap_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
-    return len(entries)
+    return len(entries) + len(topics or [])
 
 
 def build_robots():

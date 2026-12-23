@@ -71,6 +71,12 @@
       <button class="search-tab" data-type="custom">民俗条目 <span class="tab-num" data-num="custom">0</span></button>
       <button class="search-tab" data-type="master">传承人物 <span class="tab-num" data-num="master">0</span></button>
     </div>
+    <div class="search-filters" id="filters" aria-label="高级筛选">
+      <label>来源分级 <select id="f-source"><option value="">全部来源</option><option value="官方名录">官方名录</option><option value="学术文献">学术文献</option><option value="地方志">地方志</option><option value="媒体报道">媒体报道</option><option value="传承人口述">传承人口述</option><option value="其他">其他</option><option value="none">待标注</option></select></label>
+      <label>核实日期 <select id="f-verify"><option value="">全部状态</option><option value="done">近 12 个月已核实</option><option value="overdue">超 12 个月待复核</option><option value="empty">待核实</option></select></label>
+      <label>入选年份 <select id="f-year"><option value="">全部年份</option></select></label>
+      <button type="button" class="btn btn-ghost btn-sm" id="f-reset">重置筛选</button>
+    </div>
     <div class="result-list" id="list"><div class="loading">正在建立搜索索引…</div></div>
   </div>
 </div>
@@ -126,12 +132,16 @@
       type: 'heritage', id: h.id, title: h.title, category: h.category,
       region: h.province || h.region || '', level: h.level || '',
       intro: h.intro || '', tags: h.tags,
+      source_level: h.source_level || '', last_verified_at: h.last_verified_at || '',
+      inscribed_year: h.inscribed_year ? String(h.inscribed_year) : '',
       link: `detail.html?type=heritage&id=${h.id}`
     }));
     customs.forEach(c => rows.push({
       type: 'custom', id: c.id, title: c.name, category: c.category,
       region: c.region || '', level: c.timing || '',
       intro: c.intro || '', tags: c.tags,
+      source_level: c.source_level || '', last_verified_at: c.last_verified_at || '',
+      inscribed_year: '',
       link: `detail.html?type=custom&id=${c.id}`
     }));
     // 传承人：从 representative 拆分聚合
@@ -151,6 +161,7 @@
         region: p.province || p.region || '', level: p.level || '',
         intro: `${v.projects.length} 项代表项目：${v.projects.map(x => x.title).join('、')}`,
         tags: null,
+        source_level: '', last_verified_at: '', inscribed_year: '',
         link: `masters.html?name=${encodeURIComponent(name)}`
       });
     });
@@ -191,43 +202,84 @@
   function highlight(text, q) {
     const s = String(text ?? '');
     if (!q) return esc(s);
-    const i = s.toLowerCase().indexOf(q.toLowerCase());
-    if (i < 0) return esc(s);
-    return esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>' + esc(s.slice(i + q.length));
+    const lower = s.toLowerCase(), ql = q.toLowerCase();
+    let out = '', pos = 0, i;
+    while ((i = lower.indexOf(ql, pos)) >= 0) {
+      out += esc(s.slice(pos, i)) + '<mark>' + esc(s.slice(i, i + q.length)) + '</mark>';
+      pos = i + q.length;
+    }
+    return out + esc(s.slice(pos));
   }
 
   // ---------- 渲染 ----------
   let curQ = '', curType = 'all';
+  const F = { source: '', verify: '', year: '' };
   const TYPE_LABEL = { heritage: '非遗', custom: '民俗', master: '人物' };
+  const SOURCE_LABEL = { '官方名录': '官方名录', '学术文献': '学术文献', '地方志': '地方志', '媒体报道': '媒体报道', '传承人口述': '传承人口述', '其他': '其他' };
+  function daysSince(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
+    if (!m) return null;
+    const ts = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    return Number.isNaN(ts) ? null : Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+  }
+  function matchFilter(r) {
+    if (F.source === 'none' ? !!r.source_level : (F.source && r.source_level !== F.source)) return false;
+    if (F.verify) {
+      const days = daysSince(r.last_verified_at);
+      if (F.verify === 'empty' && days != null) return false;
+      if (F.verify === 'done' && !(days != null && days <= 365)) return false;
+      if (F.verify === 'overdue' && !(days != null && days > 365)) return false;
+    }
+    if (F.year && r.inscribed_year !== F.year) return false;
+    return true;
+  }
+  function fillYears() {
+    const years = [...new Set(index.map(r => r.inscribed_year).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+    const sel = document.getElementById('f-year');
+    sel.innerHTML = '<option value="">全部年份</option>' + years.map(y => `<option value="${esc(y)}">${esc(y)} 年</option>`).join('');
+  }
   function render() {
     const q = curQ.trim().toLowerCase();
-    const scored = index.map(r => ({ r, m: matchOne(r, q) })).filter(x => x.m.hit && (curType === 'all' || x.r.type === curType));
+    const base = index.filter(matchFilter);
+    const scored = base.map(r => ({ r, m: matchOne(r, q) })).filter(x => x.m.hit && (curType === 'all' || x.r.type === curType));
     scored.sort((a, b) => b.m.score - a.m.score || (a.r.type === 'master' ? 1 : 0) - (b.r.type === 'master' ? 1 : 0));
     const list = scored.map(x => x.r);
 
-    // 各类型计数（不受当前 tab 影响）
+    // 各类型计数（不受当前 tab 影响，但受高级筛选影响）
     const counts = { all: 0, heritage: 0, custom: 0, master: 0 };
-    index.forEach(r => { const m = matchOne(r, q); if (m.hit) { counts.all++; counts[r.type]++; } });
+    base.forEach(r => { const m = matchOne(r, q); if (m.hit) { counts.all++; counts[r.type]++; } });
     document.querySelectorAll('.tab-num').forEach(el => { el.textContent = counts[el.dataset.num]; });
 
+    const hasFilter = !!(F.source || F.verify || F.year);
     const summary = document.getElementById('summary');
-    summary.hidden = !q && curType === 'all';
-    if (!summary.hidden) summary.innerHTML = `找到 <strong>${list.length}</strong> 条与「${esc(curQ.trim())}」相关的结果`;
+    summary.hidden = !q && curType === 'all' && !hasFilter;
+    if (!summary.hidden) {
+      const cond = [F.source ? `来源：${F.source === 'none' ? '待标注' : F.source}` : '',
+        F.verify ? { done: '近12个月已核实', overdue: '超12个月待复核', empty: '待核实' }[F.verify] : '',
+        F.year ? `${F.year} 年入选` : ''].filter(Boolean).join(' · ');
+      summary.innerHTML = `找到 <strong>${list.length}</strong> 条${q ? `与「${esc(curQ.trim())}」相关` : ''}的结果${cond ? `（${esc(cond)}）` : ''}`;
+    }
 
     const box = document.getElementById('list');
     if (!list.length) {
-      box.innerHTML = `<div class="empty search-empty"><div class="search-empty-ico serif">⌕</div><div class="serif">${q ? '没有找到相关内容' : '暂无内容'}</div><p>${q ? '换个关键词，或试试拼音、门类、地域' : '数据加载中'}</p></div>`;
+      box.innerHTML = `<div class="empty search-empty"><div class="search-empty-ico serif">⌕</div><div class="serif">${q || hasFilter ? '没有找到相关内容' : '暂无内容'}</div><p>${q || hasFilter ? '换个关键词，或放宽筛选条件' : '数据加载中'}</p></div>`;
       return;
     }
     box.innerHTML = list.map(r => {
       const st = styleOf(r.category);
       const meta = [r.category, r.level, r.region].filter(Boolean).map((v, i) => `${i ? '<span class="dot">·</span>' : ''}<span>${highlight(v, q)}</span>`).join('');
+      const badges = [
+        r.source_level ? `<span class="sr-badge">${highlight(SOURCE_LABEL[r.source_level] || r.source_level, q)}</span>` : (r.type !== 'master' ? '<span class="sr-badge none">来源待标注</span>' : ''),
+        r.last_verified_at ? `<span class="sr-badge">核实 ${esc(String(r.last_verified_at).slice(0, 10))}${daysSince(r.last_verified_at) > 365 ? ' · 待复核' : ''}</span>` : (r.type !== 'master' ? '<span class="sr-badge none">待核实</span>' : ''),
+        r.inscribed_year ? `<span class="sr-badge">${esc(r.inscribed_year)} 年入选</span>` : '',
+      ].filter(Boolean).join('');
       return `<article class="result-item" onclick="location.href='${r.link}'">
         <div class="result-cover cover ${st.cls}"><span class="result-glyph serif">${esc(st.glyph)}</span></div>
         <div class="result-body">
           <div class="result-top"><span class="result-type t-${r.type}">${TYPE_LABEL[r.type]}</span><span class="result-meta">${meta}</span></div>
           <h3 class="result-title serif">${highlight(r.title, q)}</h3>
           <p class="result-intro">${highlight(r.intro.slice(0, 90), q)}</p>
+          ${badges ? `<div class="result-badges">${badges}</div>` : ''}
         </div>
         <span class="result-arrow">→</span>
       </article>`;
@@ -280,6 +332,19 @@
     document.querySelectorAll('.search-tab').forEach(x => x.classList.remove('active'));
     b.classList.add('active'); curType = b.dataset.type; render();
   });
+  ['f-source', 'f-verify', 'f-year'].forEach(id => {
+    document.getElementById(id).addEventListener('change', e => {
+      F[{ 'f-source': 'source', 'f-verify': 'verify', 'f-year': 'year' }[id]] = e.target.value;
+      render();
+    });
+  });
+  document.getElementById('f-reset').addEventListener('click', () => {
+    F.source = F.verify = F.year = '';
+    document.getElementById('f-source').value = '';
+    document.getElementById('f-verify').value = '';
+    document.getElementById('f-year').value = '';
+    render();
+  });
   document.addEventListener('keydown', e => {
     if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
       e.preventDefault(); input.focus(); input.select();
@@ -290,6 +355,7 @@
     try {
       const [heritage, customs] = await Promise.all([DB.heritage(), DB.customs()]);
       buildIndex(heritage, customs);
+      fillYears();
       input.value = curQ; clearBtn.hidden = !curQ;
       document.getElementById('hot').hidden = !!curQ;
       render();

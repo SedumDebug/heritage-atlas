@@ -23,23 +23,25 @@
 | 数据看板 | `data.html` | 门类分布、地域 TOP、民俗类别分布可视化 |
 | 我的收藏 | `favorites.html` | 登录用户收藏非遗/民俗，云端持久化 |
 | 浏览足迹 | `history.html` | 本机 localStorage 记录最近浏览的非遗/民俗（最多 30 条），按今天/更早分组，可单条移除或一键清空，无需登录 |
-| 全局智能搜索 | `search.html` | 跨非遗/民俗/传承人中文全文检索，支持简拼、标签、分类计数与直达 |
+| 全局智能搜索 | `search.html` | 跨非遗/民俗/传承人中文全文检索，支持简拼、标签、分类计数与直达；升级增加按来源分级、核实日期状态（近 12 个月 / 超期 / 待核实）、入选年份的高级筛选，结果全词高亮与溯源徽标，保留 140ms 防抖 |
 | 非遗对比 | `compare.html` | 最多 3 项并排对照 10 个维度，差异行高亮 |
 | 知识关系图谱 | `graph.html` | Canvas 力导向图，按门类/地域/传承人三种关系视图 |
 | 非遗地理分布 | `map.html` | 高德地图 JS API 2.0 打点展示 34 项非遗 + 18 条民俗的地域参考点，支持按类型/门类/级别筛选与搜索；坐标为 GCJ-02（高德原生坐标系，无需转换），字段 `lat/lng/geo_note` 存于云端两张表。文化路线：按真实省份聚合（同省≥2站成线），站点按真实入选年份排序、地图虚线连线并逐站讲述，导读只归纳真实字段、连线仅供浏览不代表实际交通线路；支持从大事记 `?story=年份` 跳转聚焦。加载路径自动选择：①已配置自有高德 key（合法域名白名单内显示真实底图，key 由用户提供并写入 `map.html`）②无 key 或 SDK 加载失败时降级为按地域浏览的项目清单（52 条数据）；降级逻辑与源码见 `docs/地图降级视图脚本源码.md` |
 | 每日一遗 · 趣味答题 | `daily.html` | 每日确定性推荐一项非遗 + 5 道题，打卡记录连续天数 |
 | 分享长图 | `share.html` | Canvas 生成 1500×2668 竖版长图（大书法字主视觉 + 门类/标题/标签 + 一句话金句 + 可扫码直达项目的真二维码），可保存 PNG/复制文案；可选发布渠道（微信好友/朋友圈/QQ/微博/其他），二维码与复制文案的链接带 `utm_source/utm_medium/utm_campaign` 参数，落地页据此记录来源渠道 |
-| 运营与访问统计看板 | `stats.html` | 仅管理员可见；运营概览（内容资产、投稿/评论待审与通过率、待处理清单直达后台、近 7 日互动趋势、平均审核时长、投稿贡献榜 TOP5）＋访问统计（累计/今日/独立设备、近 7 日趋势、热门页面 TOP8、**分享来源渠道分布**）；渠道由分享 UTM 归因，首次到达记录、不覆盖，历史无来源归入「直接访问 / 无来源」 |
-| 内容质量巡检 | `stats.html` / `js/core.js` / `admin.html` | 仅管理员可见的静态巡检：按预设核心字段核查非遗/民俗主体内容是否缺失（简介/历史/技艺/传承/代表/标签等）、来源三项（来源分级/参考书目/最后核实日期）是否齐全（全空=完全无来源、部分空=待补）、影音资源 `url` 格式是否可疑（空值/非 http(s)/占位示例/域名格式）；质量分 = 字段完整度×60 + 来源覆盖度×40 − 可疑链接扣分（上限 10）；三类问题清单可直接点「补全」经 `admin.html?tab=&edit=` 直达编辑器；`QualityAudit` 为纯函数、不发起在线请求、不对真实可达性下结论、不伪造结果 |
+| 运营与访问统计看板 | `stats.html` | 仅管理员可见；运营概览（内容资产、投稿/评论待审与通过率、待处理清单直达后台、近 7 日互动趋势、平均审核时长、投稿贡献榜 TOP5）＋访问统计（累计/今日/独立设备、近 7 日趋势、热门页面 TOP8、**分享来源渠道分布**）；渠道由分享 UTM 归因，首次到达记录、不覆盖，历史无来源归入「直接访问 / 无来源」；新增「核实日期分布与超期提醒」（90 天内 / 91–365 天 / 超 12 个月 / 待核实四档，超期条目直达后台核对并一键标记今日，只读展示不自动改写日期） |
+| 内容质量巡检 | `stats.html` / `js/core.js` / `admin.html` | 仅管理员可见的静态巡检：按预设核心字段核查非遗/民俗主体内容是否缺失（简介/历史/技艺/传承/代表/标签等）、来源三项（来源分级/参考书目/最后核实日期）是否齐全（全空=完全无来源、部分空=待补）、影音资源 `url` 格式是否可疑（空值/非 http(s)/占位示例/域名格式）；质量分 = 字段完整度×60 + 来源覆盖度×40 − 可疑链接扣分（上限 10）；三类问题清单可直接点「补全」经 `admin.html?tab=&edit=` 直达编辑器；`QualityAudit` 为纯函数、不发起在线请求、不对真实可达性下结论、不伪造结果；配套 `QualityAudit.verificationReview()` 年度复核分档纯函数，后台列表显示溯源状态与「标记今日」快捷操作 |
 | 非遗大事记 | `timeline.html` | 按 UNESCO/国家级名录入选年份纵向时间轴，7 个年份 19 项，可按级别筛选；故事化：每年度一段基于真实字段归纳的导读、可跳转地图聚焦该年；「门类故事线」视图把同门类项目按年份串成脉络。导读只陈述可核对事实，不编造史实 |
-| 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度；投稿积分（通过 1 条 +10 分）与等级进度、公开投稿贡献榜 |
+| 投稿线索 | `submit.html` | 游客提交非遗线索 + 匿名凭证查自己的投稿与审核进度；出处/参考填写建议（不强制、不编造）、按状态展示审核备注与积分到账提示；投稿积分（通过 1 条 +10 分）与等级进度、公开投稿贡献榜 |
 | 留言评论 | `detail.html` | 详情页游客留言（昵称+内容），经管理员审核后公开；本人凭本机凭证查留言状态与审核备注 |
-| PWA 离线访问 | `manifest.webmanifest` / `sw.js` / `js/core.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式；**离线增量更新**：后台以两张主表真实 `updated_at` 组成数据版本指纹，联网/回到页面时静默复查，发现新内容弹「刷新查看」提示（首次只记基线不误报、忽略后去重、离线查询失败静默降级，双语）；版本查询 `select=updated_at` 单独走 network-first 保证实时，其余数据仍 stale-while-revalidate；缓存版本 v22（导航仍 network-first，升版本号触发一次预缓存刷新，让老用户首次加载即拿到含开放 API 文档的 `api.html`、`core.js`、`style.css`） |
+| PWA 离线访问 | `manifest.webmanifest` / `sw.js` / `js/core.js` | 可添加到主屏全屏启动；Service Worker 预缓存全站页面与公开数据，离线可浏览；3 个桌面快捷方式；**离线增量更新**：后台以两张主表真实 `updated_at` 组成数据版本指纹，联网/回到页面时静默复查，发现新内容弹「刷新查看」提示（首次只记基线不误报、忽略后去重、离线查询失败静默降级，双语）；版本查询 `select=updated_at` 单独走 network-first 保证实时，其余数据仍 stale-while-revalidate；缓存版本 v23（导航仍 network-first，升版本号触发一次预缓存刷新，让老用户首次加载即拿到含开放 API 文档的 `api.html`、主题聚合 `topics.html`、最新 `core.js`/`style.css`） |
 | 我的成就 | `achievements.html` | 聚合本机足迹/打卡与云端投稿贡献派生的勋章墙（探索/坚持/贡献三类），只读现有数据、不做用户横向排名；打卡页显示最长连续，投稿页显示基于本人凭证的激励反馈 |
 | 我的非遗护照 | `passport.html` | 把本机浏览足迹化作朱砂集章墙：门类印章（浏览即点亮）、地域足迹进度、通关文牒时间线，均由本机足迹与平台真实项目数据派生；探索等级（初/识/探/博/通）纯本地纪念、不排名；可一键生成竖版探索长图（含等级印章、集章缩略与回平台二维码）保存分享 |
-| 加载与交互优化 | 全站 25 页 | 云 SDK 用 `rel=preload as=script` 在 head 提前并行下载，且 preload 与 script 标签均带 `crossorigin=anonymous` 使 CORS 模式一致、避免双份下载（实测 SDK 仍只下载 1 次、initiator 由 script 变 link，冷启动 DCL 中位数 ~913ms→~706ms）；jsdelivr CDN 预连接/dns-prefetch 提前建连；统计脚本（analytics 约 503KB）由 head async 改为 load 后 idle 动态加载，完全移出首屏关键路径、DCL 前不下载，统计对象 `WorkBuddyAnalytics` 最终仍正常就绪；i18n 动态补翻由「每次全量扫描 body」改为「只翻译新增节点 + rAF 同帧批处理」，高频筛选/搜索不再反复全站扫描；5 个列表页（非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令）的搜索框加 140ms 防抖；全站返回顶部按钮（滚动超过一屏显示、平滑滚动、尊重减少动效偏好）；英文下动态计数与空状态改为语言感知字符串，消除中英夹杂 |
+| 加载与交互优化 | 全站 26 页 | 云 SDK 用 `rel=preload as=script` 在 head 提前并行下载，且 preload 与 script 标签均带 `crossorigin=anonymous` 使 CORS 模式一致、避免双份下载（实测 SDK 仍只下载 1 次、initiator 由 script 变 link，冷启动 DCL 中位数 ~913ms→~706ms）；jsdelivr CDN 预连接/dns-prefetch 提前建连；统计脚本（analytics 约 503KB）由 head async 改为 load 后 idle 动态加载，完全移出首屏关键路径、DCL 前不下载，统计对象 `WorkBuddyAnalytics` 最终仍正常就绪；i18n 动态补翻由「每次全量扫描 body」改为「只翻译新增节点 + rAF 同帧批处理」，高频筛选/搜索不再反复全站扫描；5 个列表页（非遗名录/民俗图谱/传承人专区/全局搜索/岁时节令）的搜索框加 140ms 防抖；全站返回顶部按钮（滚动超过一屏显示、平滑滚动、尊重减少动效偏好）；英文下动态计数与空状态改为语言感知字符串，消除中英夹杂 |
 | 首屏查询瘦身 | `index.html` / `data.html` | DB 层 `heritage()` / `customs()` 支持可选 `fields`（数组或逗号串，不传仍 `select('*')`，其余页面零改动）；首页只取卡片所需 10/9 个字段，数据看板只取统计所需 4/2 个字段。实测云响应非遗 21.3KB→6.7KB（-68%）、民俗 8.3KB→3.0KB（-64%）；首页 34/18/11 统计、5+3 卡片与看板 16 项世界级/19 个地域格均不变，默认筛选与名录页 34 卡回归正常 |
-| 开放只读 API | `api.html` | 面向第三方的免费、免注册只读数据接口：端点 `/.cloud/database/rest/{表}`，公开只读 key 走请求头 `x-wb-webapp-access-key`（与网页前端同源、非私密凭证）；仅开放 `heritage_items`/`folk_customs`/`categories`/`media_assets` 四张公开内容表，遵循 PostgREST 语法（select/limit/offset/order/eq/in 筛选、`Prefer:count=exact`），文档含字段表、fetch/curl 示例与在线试读；写操作 POST/PATCH/DELETE 服务端 401 拒绝、无 key 401、收藏/投稿/评论/访问统计等内部表不作为端点；浏览器调用受平台 Origin/Referer 白名单限制（第三方 Web 需服务端代理，服务端直连无此限制），已如实写入说明；api.html 已入 sitemap、页脚设入口 |
+| 开放只读 API | `api.html` | 面向第三方的免费、免注册只读数据接口：端点 `/.cloud/database/rest/{表}`，公开只读 key 走请求头 `x-wb-webapp-access-key`（与网页前端同源、非私密凭证）；仅开放 `heritage_items`/`folk_customs`/`categories`/`media_assets` 四张公开内容表，遵循 PostgREST 语法（select/limit/offset/order/eq/in 筛选、`Prefer:count=exact`），文档含字段表、fetch/curl 示例与在线试读；写操作 POST/PATCH/DELETE 服务端 401 拒绝、无 key 401、收藏/投稿/评论/访问统计等内部表不作为端点；浏览器调用受平台 Origin/Referer 白名单限制（第三方 Web 需服务端代理，服务端直连无此限制），已如实写入说明；api.html 已入 sitemap、页脚设入口；补充基于 `updated_at=gt.` 的增量拉取示例（游标推进与幂等去重）、curl / JavaScript / Python 三类调用片段、200/400/401/403/404/429 错误码表与服务端联调口径 |
+| 主题聚合 | `topics.html` | 按「门类 × 地域」「岁时节令 × 民俗」真实交叉维度聚合，入口由当前云端数据实时统计生成（无空白聚合页），动态写入 canonical 与 CollectionPage/BreadcrumbList JSON-LD；`scripts/gen_seo.py` 按真实数据同步刷新 sitemap 中的交叉 URL |
+| 本机数据备份与合并 | `account.html` / `js/core.js` | `LocalDataSync` 提供本机足迹/对比清单/偏好的导出与导入合并（按项目去重、保留较新记录），不含匿名投稿凭证与联系方式、不上传服务器、不做用户横向排名；云端按账号隔离同步待后端就绪后启用 |
 | 登录 / 注册 | `account.html` | 邮箱 OTP 认证与用户角色体系 |
 | 管理后台 | `admin.html` | 白名单管理员，非遗/民俗数据增删改查，为条目增删影音资源，审核投稿线索与留言评论 |
 
@@ -107,8 +109,9 @@ heritage-platform/
 ├── stats.html        运营与访问统计看板（管理员）
 ├── timeline.html     非遗大事记（按年份时间轴 + 年度导读 + 门类故事线）
 ├── submit.html       投稿线索（游客提交 + 进度查询）
-├── account.html      登录 / 注册
-├── admin.html        管理后台
+├── account.html      登录 / 注册（含本机数据备份与合并）
+├── topics.html       主题聚合（门类×地域 / 节令×民俗真实交叉维度）
+├── admin.html        管理后台（溯源状态列 + 一键标记今日 + 影音署名校验）
 ├── css/style.css     设计系统
 ├── js/core.js        云服务初始化 / 数据访问层 / 公共组件 / 角色判定 / 访问上报 / SEO 动态 meta / JSON-LD 结构化数据 / AIGuide 讲解员（单项目 + 全站语料与 askGlobal） / Masters 传承人聚合 / 中英切换器 / AI 英汉提示词
 ├── js/i18n.js        全站中英切换引擎（单次扫描替换、动态渲染自动补翻、防二次翻译、英文 SEO 元信息）
@@ -118,9 +121,10 @@ heritage-platform/
 ├── sw.js             PWA Service Worker（预缓存 + 离线回退 + 公开数据缓存）
 ├── manifest.webmanifest  PWA 应用清单（主屏图标/主题色/快捷方式）
 ├── icon-192.png / icon-512.png  PWA 主屏图标
-├── scripts/          README 同步 hook、gen_seo.py（SEO 基础设施生成器）、push.sh（一键推送，绕过 schannel/代理问题）
-├── api.html          开放只读 API 文档（PostgREST 端点/公开 key/字段表/示例/在线试读/调用边界）
-├── sitemap.xml       站点地图（10 个内容页含 api.html + 34 项非遗 + 18 项民俗详情页）
+├── package.json      npm run verify（一键验证门禁）/ release:check（发布清单）/ seo
+├── scripts/          README 同步 hook、gen_seo.py（SEO 与交叉主题 sitemap 生成器）、verify_all.js（一键门禁）、release_check.js（发布清单）、validate_content_import.js（内容导入来源校验）、push.sh（一键推送，绕过 schannel/代理问题）
+├── api.html          开放只读 API 文档（PostgREST 端点/公开 key/字段表/增量示例/在线试读/调用边界）
+├── sitemap.xml       站点地图（11 个内容页含 api.html/topics.html + 34 项非遗 + 18 项民俗详情页 + 真实交叉主题 URL）
 ├── robots.txt        爬虫规则（屏蔽后台/工具页，指向 sitemap）
 ├── og-image.svg/png  社交分享图（1200×630）
 └── docs/             后台问题排查与修复记录、用户角色与导航权限说明、首屏查询瘦身上线报告（md/html/docx 三版）、地图降级视图脚本源码与变更清单、两份文档核对结果清单、项目清单同步（md/html 三配色）
@@ -130,7 +134,19 @@ heritage-platform/
 - 全站 18 页均含 `meta description`、`og:*`、`twitter:card`、`canonical` 等价标签；后台/个人/工具页标记 `noindex,nofollow`。
 - 详情页内容为云数据库动态渲染：`core.js` 的 `setSEO()` 在数据加载后更新 title / description / og:title / og:description / og:url，社交分享可抓取到具体项目信息。
 - **JSON-LD 结构化数据**（`core.js` 的 `setJSONLD(id, data)` 幂等注入，`breadcrumb()` 生成面包屑）：首页静态写死 `WebSite + Organization + SearchAction`；非遗/民俗详情页动态注入 `CreativeWork + BreadcrumbList`；传承人档案页 `Person + knowsAbout`（只写经核实字段）；三个列表页 `CollectionPage + ItemList`。所有 URL 均带 sharecode 以通过平台门禁。schema.org 无专门"非遗"类型，项目统一用 `CreativeWork` 表达。
-- 新增非遗/民俗项目后，需更新 `scripts/gen_seo.py` 顶部的 `HERITAGE_IDS` / `CUSTOM_IDS` 并重跑 `python3 scripts/gen_seo.py` 刷新 sitemap；脚本幂等，不会重复注入 meta。列表页 ItemList 基于全量数据动态生成，无需手改。
+- 新增非遗/民俗项目后，需更新 `scripts/gen_seo.py` 顶部的 `HERITAGE_IDS` / `CUSTOM_IDS` 并重跑 `python3 scripts/gen_seo.py` 刷新 sitemap；脚本幂等，不会重复注入 meta，并按真实云端数据同步刷新 `topics.html` 交叉主题 URL。列表页 ItemList 基于全量数据动态生成，无需手改。
+
+### 验证与发布（一键门禁）
+
+```bash
+npm run verify          # 自动拉起公共 HTTP/CDP 环境，串行运行全部 verify_*.js 并汇总 PASS/FAIL
+npm run release:check   # 发布清单：工作区、远端一致性、SW 版本、sitemap、README、验证报告
+npm run release:online  # 同上，并线上冒烟核验带分享码的核心页面 200
+```
+
+- 一键门禁将 4 项历史误报/快照依赖修复：无障碍与通知断言等待样式表规则注入、`verify_api` 等待 handler 就绪与页面 URL 就绪、`verify_notify` 改用实际 `.nav-tools>button:focus-visible` 口径、`verify_traceability` 改用桩数据隔离云端快照；报告写入 `../output/verify_report.json`。
+- 内容扩充须先过 `node scripts/validate_content_import.js <待导入.json>`：来源分级、参考书目、最后核实日期、入选年份/批次、地域与主体字段缺一不可，占位内容一律拒绝；校验脚本纯本地校验、不写云端。
+- 发布前逐项确认发布清单，提交与推送走 `gh.py` 通道并展示输出，`.ref/` 不入库；线上核验带分享码的核心页面 200 与分享码门禁正常。
 
 ### 上线报告文档
 

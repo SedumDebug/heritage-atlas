@@ -102,6 +102,10 @@ function cleanup() { try { server && server.kill(); } catch {} try { chrome && c
   }); 'stubbed'`);
   await tab2.evaluate('statsView()');
   await waitFor(async () => await tab2.evaluate('!!document.querySelector(".qa-score-num")'), '巡检面板渲染');
+  // 等待页面自身 guard() 与手动渲染的竞态收束，再以桩数据做最终一次稳定渲染
+  await sleep(600);
+  await tab2.evaluate('statsView()');
+  await waitFor(async () => await tab2.evaluate('document.querySelectorAll(".st-card").length >= 6'), '统计卡片渲染');
 
   const dom = JSON.parse(await tab2.evaluate(`JSON.stringify({
     score: document.querySelector('.qa-score-num') ? document.querySelector('.qa-score-num').childNodes[0].textContent.trim() : '',
