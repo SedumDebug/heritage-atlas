@@ -1,22 +1,22 @@
 /* 内容导入校验 / 影音署名 / 本机数据迁移验证 */
 const { spawn, spawnSync } = require('child_process');
+const ENV = require('./lib/cdp_env');
 const fs = require('fs');
 const CDP = 'http://127.0.0.1:9261';
 const BASE = 'http://127.0.0.1:8161';
 const ROOT = 'D:/myclaw/heritage-platform';
 const PROFILE = 'D:/myclaw/.tmp_chrome_import_sync';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function waitFor(fn, label, timeout = 30000) { const s = Date.now(); while (Date.now() - s < timeout) { try { if (await fn()) return; } catch {} await sleep(200); } throw new Error('超时等待：' + label); }
+const waitFor = ENV.waitFor;
 class Tab { constructor(ws){this.ws=ws;this.id=0;this.pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&this.pending.has(m.id)){this.pending.get(m.id)(m);this.pending.delete(m.id);}};} send(method,params={}){const id=++this.id;this.ws.send(JSON.stringify({id,method,params}));return new Promise(res=>this.pending.set(id,res));} async evaluate(expr){const r=await this.send('Runtime.evaluate',{expression:expr,returnByValue:true,awaitPromise:true});if(r.result?.exceptionDetails)throw new Error(JSON.stringify(r.result.exceptionDetails));return r.result?.result?.value;} }
-async function open(url){const t=await fetch(`${CDP}/json/new?${encodeURIComponent(url)}`,{method:'PUT'}).then(r=>r.json());const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);const tab=new Tab(ws);await tab.send('Page.enable');await tab.send('Runtime.enable');await tab.send('Network.enable');await tab.send('Network.setCacheDisabled',{cacheDisabled:true});await waitFor(async()=>{const s=await tab.evaluate('JSON.stringify({s:document.readyState,u:location.href})');const o=JSON.parse(s);return o.s==='complete'&&o.u.includes(new URL(url).pathname);},'加载 '+url);return tab;}
+const open = (url) => ENV.newTab(CDP, url, {});
 const results=[];
 function check(name,cond,detail){results.push({name,ok:!!cond,detail});console.log((cond?'PASS ':'FAIL ')+name+' :: '+detail);}
-let server,chrome;
-function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}catch{};try{fs.rmSync(PROFILE,{recursive:true,force:true})}catch{}}
+let server, chrome, env;
+function cleanup() { ENV.stopEnv(env); }
 (async()=>{
-  server=spawn('python',['-m','http.server','8161','--bind','127.0.0.1','--directory',ROOT],{stdio:'ignore'});
-  chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=9261','--user-data-dir='+PROFILE,'about:blank'],{stdio:'ignore'});
-  await waitFor(async()=>{try{return (await fetch(`${CDP}/json/version`)).ok}catch{return false}},'CDP 就绪');
+  env = await ENV.startEnv({ cdpPort: Number(new URL(CDP).port), basePort: Number(new URL(BASE).port), profile: PROFILE, root: ROOT, label: 'verify_import_sync' });
+  server = env.server; chrome = env.chrome;
 
   // 1) 内容导入校验门禁：空模板通过，缺来源样本拒绝
   const tpl=spawnSync(process.execPath,[ROOT+'/scripts/validate_content_import.js',ROOT+'/scripts/new_items_template.json'],{encoding:'utf8'});

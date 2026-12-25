@@ -1,16 +1,10 @@
 /* 无障碍改造验证：skip-link / 主内容目标 / 导航与筛选语义 / 焦点环 */
+const ENV = require('./lib/cdp_env');
 const CDP = 'http://127.0.0.1:9222';
 const BASE = 'http://127.0.0.1:8123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function waitFor(fn, label, timeout = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    try { if (await fn()) return; } catch {}
-    await sleep(250);
-  }
-  throw new Error('超时等待：' + label);
-}
+const waitFor = ENV.waitFor;
 
 class Tab {
   constructor(ws) {

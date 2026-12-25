@@ -1,22 +1,22 @@
 /* 时间轴与地图故事化验证：年度导读/门类故事线/地图路线聚合/?story跳转/降级/JSON-LD/回归 */
 const { spawn } = require('child_process');
+const ENV = require('./lib/cdp_env');
 const fs = require('fs');
 const CDP = 'http://127.0.0.1:9236';
 const BASE = 'http://127.0.0.1:8136';
 const ROOT = 'D:/myclaw/heritage-platform';
 const PROFILE = 'D:/myclaw/.tmp_chrome_story';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function waitFor(fn, label, timeout = 30000) { const s = Date.now(); let last; while (Date.now() - s < timeout) { try { if (await fn()) return; } catch (e) { last = e; } await sleep(200); } throw new Error('超时等待：' + label + (last ? ' :: ' + last.message : '')); }
+const waitFor = ENV.waitFor;
 class Tab { constructor(ws){this.ws=ws;this.id=0;this.pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&this.pending.has(m.id)){this.pending.get(m.id)(m);this.pending.delete(m.id);}};} send(method,params={}){const id=++this.id;this.ws.send(JSON.stringify({id,method,params}));return new Promise(res=>this.pending.set(id,res));} async evaluate(expr){const r=await this.send('Runtime.evaluate',{expression:expr,returnByValue:true,awaitPromise:true});if(r.result?.exceptionDetails)throw new Error(JSON.stringify(r.result.exceptionDetails));return r.result?.result?.value;} }
-async function open(url){const t=await fetch(`${CDP}/json/new?${encodeURIComponent(url)}`,{method:'PUT'}).then(r=>r.json());const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);const tab=new Tab(ws);await tab.send('Runtime.enable');await tab.send('Page.enable');await waitFor(async()=>await tab.evaluate('document.readyState')==='complete','加载 '+url);return tab;}
+const open = (url) => ENV.newTab(CDP, url, {});
 const results=[];
 function check(name,cond,detail){results.push({name,ok:!!cond,detail});console.log((cond?'PASS ':'FAIL ')+name+' :: '+detail);}
-let server,chrome;
-function cleanup(){try{server&&server.kill()}catch{};try{chrome&&chrome.kill()}catch{};try{fs.rmSync(PROFILE,{recursive:true,force:true})}catch{}}
+let server, chrome, env;
+function cleanup() { ENV.stopEnv(env); }
 (async()=>{
-  server=spawn('python',['-m','http.server','8136','--bind','127.0.0.1','--directory',ROOT],{stdio:'ignore'});
-  chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--disable-gpu','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=9236','--user-data-dir='+PROFILE,'about:blank'],{stdio:'ignore'});
-  await waitFor(async()=>{try{return (await fetch(`${CDP}/json/version`)).ok}catch{return false}},'CDP 就绪');
+  env = await ENV.startEnv({ cdpPort: Number(new URL(CDP).port), basePort: Number(new URL(BASE).port), profile: PROFILE, root: ROOT, label: 'verify_story' });
+  server = env.server; chrome = env.chrome;
 
   // ===== 时间轴 =====
   let tl=await open(`${BASE}/timeline.html?sharecode=W7WZC6GTFV`);

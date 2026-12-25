@@ -1,16 +1,10 @@
 /* 通过 Chrome CDP 验证「我的非遗护照」集章墙/地域/文牒/长图/双语 */
+const ENV = require('./lib/cdp_env');
 const CDP = 'http://127.0.0.1:9351';
 const BASE = 'http://127.0.0.1:8126';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function waitFor(fn, label, timeout = 30000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    try { if (await fn()) return; } catch {}
-    await sleep(300);
-  }
-  throw new Error('超时等待：' + label);
-}
+const waitFor = ENV.waitFor;
 
 class Tab {
   constructor(ws) {

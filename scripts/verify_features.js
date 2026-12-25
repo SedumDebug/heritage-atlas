@@ -1,16 +1,10 @@
 /* 通过 Chrome CDP 验证地域可视化与多维筛选功能 */
+const ENV = require('./lib/cdp_env');
 const CDP = 'http://127.0.0.1:9222';
 const BASE = 'http://127.0.0.1:8123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function waitFor(fn, label, timeout = 25000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    try { if (await fn()) return; } catch {}
-    await sleep(300);
-  }
-  throw new Error('超时等待：' + label);
-}
+const waitFor = ENV.waitFor;
 
 class Tab {
   constructor(ws) {

@@ -1,12 +1,9 @@
 /* 审核通知中心验证：mock 审核状态驱动 check，覆盖角标/面板/已读/去重/跳转/回归 */
+const ENV = require('./lib/cdp_env');
 const CDP = 'http://127.0.0.1:9222';
 const BASE = 'http://127.0.0.1:8123';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function waitFor(fn, label, timeout = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) { try { if (await fn()) return; } catch {} await sleep(200); }
-  throw new Error('超时等待：' + label);
-}
+const waitFor = ENV.waitFor;
 class Tab {
   constructor(ws) { this.ws = ws; this.id = 0; this.pending = new Map();
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && this.pending.has(m.id)) { this.pending.get(m.id)(m); this.pending.delete(m.id); } }; }

@@ -2,54 +2,30 @@
    用法：npm run verify   或   node scripts/verify_all.js [--json] [--only=name1,name2]
    说明：自带 server/chrome 的脚本仍由自身管理；依赖共享 9222/8123 等端口的脚本由本门禁按组拉起，
          串行执行消除端口冲突与时序误报。退出码 0=全绿，1=存在失败项，2=运行异常。 */
-const { spawn, spawnSync } = require('child_process');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const ENV = require('./lib/cdp_env');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPTS = path.join(ROOT, 'scripts');
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PROFILE_BASE = 'C:/tmp/hy-verify';
 const DEFAULT_REPORT = path.resolve(ROOT, '../output/verify_report.json');
 const TIMEOUT = Number(process.env.HY_VERIFY_TIMEOUT || 180000);
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function waitFor(fn, label, timeout = 30000) {
-  const s = Date.now();
-  while (Date.now() - s < timeout) { try { if (await fn()) return; } catch {} await sleep(200); }
-  throw new Error('超时等待：' + label);
-}
+const killTree = ENV.killTree;
 
-function killTree(pid) {
-  if (!pid) return;
-  try {
-    if (process.platform === 'win32') spawnSync('taskkill', ['/F', '/T', '/PID', String(pid)], { stdio: 'ignore' });
-    else process.kill(-pid, 'SIGKILL');
-  } catch {}
-}
-
-function startGroup(cdpPort, basePort) {
+async function startGroup(cdpPort, basePort) {
   const profile = `${PROFILE_BASE}-${cdpPort}`;
-  try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
   fs.mkdirSync(path.dirname(profile), { recursive: true });
-  const server = spawn('python', ['-m', 'http.server', String(basePort), '--bind', '127.0.0.1', '--directory', ROOT], { stdio: 'ignore' });
-  const chrome = spawn(CHROME, [
-    '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
-    `--remote-debugging-port=${cdpPort}`, '--user-data-dir=' + profile, 'about:blank'
-  ], { stdio: 'ignore' });
-  return { cdpPort, basePort, profile, server, chrome };
-}
-
-async function readyGroup(g) {
-  await waitFor(async () => (await fetch(`http://127.0.0.1:${g.cdpPort}/json/version`)).ok, `CDP ${g.cdpPort}`);
-  await waitFor(async () => (await fetch(`http://127.0.0.1:${g.basePort}/index.html`)).ok, `HTTP ${g.basePort}`);
+  return ENV.startEnv({
+    cdpPort, basePort, profile, root: ROOT,
+    label: `共享环境 HTTP ${basePort} + CDP ${cdpPort}`
+  });
 }
 
 function stopGroup(g) {
-  if (!g) return;
-  killTree(g.chrome && g.chrome.pid);
-  killTree(g.server && g.server.pid);
-  try { fs.rmSync(g.profile, { recursive: true, force: true }); } catch {}
+  if (g) ENV.stopEnv(g);
 }
 
 function runScript(file) {
@@ -76,7 +52,24 @@ function parseOutput(out, code) {
   // 兼容旧式 "key: value" 断言输出的脚本（features / passport）
   const legacy = passes + fails === 0 && code === 0 ? (out.match(/^[a-zA-Z_][\w-]*:\s.+$/gm) || []).length : 0;
   const summary = out.match(/=== 结果：[^=]+===/) || out.match(/=== 汇总 ===[\s\S]{0,200}/);
-  return { passes: passes + legacy, fails, failed, summary: summary ? summary[0].trim() : '' };
+  const category = ENV.classifyFailure(out, code);
+  const stageMatch = out.match(/\[环境:([^\]]+)\]/) || out.match(/超时等待：([^\r\n]+)/);
+  const stage = stageMatch ? stageMatch[1].trim() : (code === 124 ? '脚本总超时' : (category === '断言失败' ? '断言检查' : ''));
+  return { passes: passes + legacy, fails, failed, summary: summary ? summary[0].trim() : '', category, stage };
+}
+
+function durationStats(rows) {
+  const ms = rows.map(r => r.ms).sort((a, b) => a - b);
+  if (!ms.length) return { minMs: 0, medianMs: 0, p90Ms: 0, maxMs: 0, totalMs: 0, slowest: [] };
+  const pct = p => ms[Math.min(ms.length - 1, Math.floor((ms.length - 1) * p))];
+  return {
+    minMs: ms[0],
+    medianMs: pct(0.5),
+    p90Ms: pct(0.9),
+    maxMs: ms[ms.length - 1],
+    totalMs: ms.reduce((a, b) => a + b, 0),
+    slowest: [...rows].sort((a, b) => b.ms - a.ms).slice(0, 3).map(r => `${r.script} ${r.ms}ms`)
+  };
 }
 
 (async () => {
@@ -99,7 +92,7 @@ function parseOutput(out, code) {
       name: f.replace(/\.js$/, ''),
       cdp: Number((src.match(/CDP\s*=\s*['"`]http:\/\/127\.0\.0\.1:(\d+)['"`]/) || [])[1] || 0),
       base: Number((src.match(/BASE\s*=\s*['"`]http:\/\/127\.0\.0\.1:(\d+)['"`]/) || [])[1] || 0),
-      selfManaged: /spawn\(['"]python['"],\s*\[['"]-m['"],\s*['"]http\.server['"]/.test(src) && /--remote-debugging-port=/.test(src),
+      selfManaged: /ENV\.startEnv\(/.test(src) || (/spawn\(['"]python['"]/.test(src) && /--remote-debugging-port=/.test(src)),
     };
   });
 
@@ -111,13 +104,22 @@ function parseOutput(out, code) {
   try {
     for (const m of meta) {
       const key = `${m.cdp}:${m.base}`;
-      if (!m.selfManaged && key !== groupKey) {
+      if (group && (m.selfManaged || key !== groupKey)) {
         stopGroup(group); group = null; groupKey = '';
-        if (m.cdp && m.base) {
-          group = startGroup(m.cdp, m.base);
-          await readyGroup(group);
+      }
+      if (!m.selfManaged && !group && m.cdp && m.base) {
+        try {
+          group = await startGroup(m.cdp, m.base);
           groupKey = key;
-          log(`[环境] 已拉起 HTTP ${m.base} + CDP ${m.cdp}`);
+          log(`[环境] 已拉起 HTTP ${m.base} + CDP ${m.cdp}（第 ${group.attempt} 次尝试）`);
+        } catch (e) {
+          const detail = String(e && e.message || e);
+          const stage = (e && e.stage) ? String(e.stage) : '环境组启动';
+          rows.push({ script: m.name, status: 'ENV_ERROR', exit: 2, pass: 0, fail: 0, ms: 0,
+                      failed: [], summary: '', category: '环境异常', stage, detail });
+          abnormal++;
+          log(`✘ ${m.name.padEnd(22)} 环境组启动失败 [阶段:${stage}] ${detail}`);
+          continue;
         }
       }
       const r = await runScript(path.join(SCRIPTS, m.file));
@@ -125,15 +127,28 @@ function parseOutput(out, code) {
       totalPass += p.passes; totalFail += p.fails;
       if (r.code !== 0) abnormal++;
       const status = r.code === 0 && p.fails === 0 ? 'OK' : (r.code === 124 ? 'TIMEOUT' : 'FAIL');
-      rows.push({ script: m.name, status, exit: r.code, pass: p.passes, fail: p.fails, ms: r.ms, failed: p.failed, summary: p.summary });
-      log(`${status === 'OK' ? '✔' : '✘'} ${m.name.padEnd(22)} PASS=${String(p.passes).padStart(2)} FAIL=${String(p.fails).padStart(2)} ${r.ms}ms`);
+      const lines = r.out.trim().split(/\r?\n/);
+      const envLine = lines.find(l => /\[环境:|超时等待：/.test(l));
+      const detail = status === 'OK' ? '' : (envLine || lines.slice(-2).join(' | ') || '无输出');
+      rows.push({ script: m.name, status, exit: r.code, pass: p.passes, fail: p.fails, ms: r.ms,
+                  failed: p.failed, summary: p.summary, category: p.category, stage: p.stage, detail });
+      log(`${status === 'OK' ? '✔' : '✘'} ${m.name.padEnd(22)} PASS=${String(p.passes).padStart(2)} FAIL=${String(p.fails).padStart(2)} ${r.ms}ms${status === 'OK' ? '' : ` [${p.category}${p.stage ? ':' + p.stage : ''}]`}`);
       p.failed.forEach(l => log('    ' + l));
-      if (r.code !== 0 && !p.failed.length) log('    ' + (r.out.trim().split(/\r?\n/).slice(-2).join(' | ') || '无输出'));
+      if (status !== 'OK' && !p.failed.length) log('    ' + detail);
     }
   } finally {
     stopGroup(group);
   }
 
+  const duration = durationStats(rows);
+  const categories = {};
+  const failures = [];
+  for (const r of rows) {
+    if (r.status !== 'OK') {
+      categories[r.category] = (categories[r.category] || 0) + 1;
+      failures.push({ script: r.script, category: r.category, stage: r.stage || '未知阶段', detail: r.detail || (r.failed[0] || '') });
+    }
+  }
   const report = {
     at: new Date().toISOString(),
     scripts: rows.length,
@@ -141,10 +156,19 @@ function parseOutput(out, code) {
     failed: abnormal,
     checksPass: totalPass,
     checksFail: totalFail,
+    duration,
+    categories,
+    failures,
     rows,
   };
   try { fs.mkdirSync(path.dirname(reportPath), { recursive: true }); fs.writeFileSync(reportPath, JSON.stringify(report, null, 2)); } catch (e) { console.error('报告写入失败：' + e.message); }
   log(`\n=== 门禁汇总：${report.passed}/${report.scripts} 脚本通过，检查项 ${totalPass} PASS / ${totalFail} FAIL ===`);
+  log(`耗时分布：min ${duration.minMs}ms / 中位 ${duration.medianMs}ms / P90 ${duration.p90Ms}ms / max ${duration.maxMs}ms / 合计 ${(duration.totalMs / 1000).toFixed(1)}s`);
+  log(`最慢脚本：${duration.slowest.join('；')}`);
+  if (failures.length) {
+    log('失败分类：' + Object.entries(categories).map(([k, v]) => `${k} ${v}`).join('；'));
+    failures.forEach(f => log(`  - ${f.script} [${f.category} / ${f.stage}] ${f.detail}`));
+  }
   log('报告：' + reportPath);
   if (jsonMode) console.log(JSON.stringify(report));
   process.exit(abnormal === 0 && totalFail === 0 ? 0 : 1);
