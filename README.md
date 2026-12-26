@@ -257,6 +257,7 @@ npm run release:online  # 同上，并线上冒烟核验带分享码的核心页
 | `bb1317c` | fix: SSH 验证脚本补查 token 改从环境变量读取 | 1 file changed, 9 insertions(+), 5 deletions(-) |
 | `aaed90d` | feat: 落地平台升级策划四梯队12项 - 一键验证门禁/发布清单开关(SW v23)/核实日期年度复核与溯源工单/来源导入校验/影音署名双重校验/地图key前置检查/API增量与错误码/真实交叉主题聚合(topics.html,sitemap)/检索高级筛选/投稿出处建议与审核备注/本机数据备份合并 | 31 files changed, 1532 insertions(+), 67 deletions(-) |
 | `02b4db6` | test: 加固验证门禁抗并发能力 | 21 files changed, 347 insertions(+), 221 deletions(-) |
+| `93d6fc2` | perf: 增加性能基线采集脚本并补齐 CDP 标签 targetId | 2 files changed, 232 insertions(+) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
