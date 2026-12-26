@@ -140,6 +140,7 @@ async function newTab(cdp, url, { init, readyTimeout = 45000, retries = 1, match
         sleep(10000).then(() => { throw new Error('WebSocket 连接超时'); })
       ]);
       const tab = new Tab(ws);
+      tab.targetId = t.id;
       await tab.send('Page.enable');
       await tab.send('Runtime.enable');
       await tab.send('Network.enable');
