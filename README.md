@@ -259,6 +259,7 @@ npm run release:online  # 同上，并线上冒烟核验带分享码的核心页
 | `02b4db6` | test: 加固验证门禁抗并发能力 | 21 files changed, 347 insertions(+), 221 deletions(-) |
 | `93d6fc2` | perf: 增加性能基线采集脚本并补齐 CDP 标签 targetId | 2 files changed, 232 insertions(+) |
 | `6616043` | perf: 新增核心网页指标预算门禁并纳入一键验证 | 1 file changed, 212 insertions(+) |
+| `a9f1d43` | sec: 全站 CSP 与外链加固、安全门禁并升级 SW 缓存至 v24 | 30 files changed, 189 insertions(+), 11 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
