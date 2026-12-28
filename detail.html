@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.amap.com; style-src 'self' 'unsafe-inline' https://*.amap.com; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net https://*.amap.com; connect-src 'self' https://heritage-atlas-90444.app.workbuddy.host https://cdn.jsdelivr.net https://*.amap.com; media-src 'self' data: blob: https:; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://heritage-atlas-90444.app.workbuddy.host; frame-src 'self' https://*.amap.com">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>详情 · 华韵非遗数字馆</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -95,14 +96,14 @@
       if (m.kind === 'audio') {
         return `<div class="media-item">
           <div class="media-item-head"><span class="media-kind audio">音频</span><span class="media-title">${esc(m.title)}</span></div>
-          <audio controls preload="none" class="media-player"><source src="${safeUrl}">您的浏览器不支持音频播放，<a href="${safeUrl}" target="_blank" rel="noopener">点此打开</a></audio>
+          <audio controls preload="none" class="media-player"><source src="${safeUrl}">您的浏览器不支持音频播放，<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">点此打开</a></audio>
           ${m.source ? `<div class="media-source">来源：${esc(m.source)}</div>` : ''}
         </div>`;
       }
       return `<div class="media-item">
         <div class="media-item-head"><span class="media-kind video">视频</span><span class="media-title">${esc(m.title)}</span></div>
-        <video controls preload="none" playsinline class="media-player" poster="">您的浏览器不支持视频播放，<a href="${safeUrl}" target="_blank" rel="noopener">点此打开</a></video>
-        <div class="media-fallback"><a href="${safeUrl}" target="_blank" rel="noopener">若无法播放，可在新窗口打开 ↗</a></div>
+        <video controls preload="none" playsinline class="media-player" poster="">您的浏览器不支持视频播放，<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">点此打开</a></video>
+        <div class="media-fallback"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">若无法播放，可在新窗口打开 ↗</a></div>
         ${m.source ? `<div class="media-source">来源：${esc(m.source)}</div>` : ''}
       </div>`;
     }).join('');

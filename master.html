@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.amap.com; style-src 'self' 'unsafe-inline' https://*.amap.com; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net https://*.amap.com; connect-src 'self' https://heritage-atlas-90444.app.workbuddy.host https://cdn.jsdelivr.net https://*.amap.com; media-src 'self' data: blob: https:; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://heritage-atlas-90444.app.workbuddy.host; frame-src 'self' https://*.amap.com">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>传承人档案 · 华韵非遗数字馆</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -192,7 +193,7 @@
       const s = dossier.source;
       sourceHTML = `<div class="master-source-item">
         <span class="master-source-tag">人物资料</span>
-        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label || '查看来源')} ↗</a>` : `<span>${esc(s.label || '来源未注明')}</span>`}
+        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label || '查看来源')} ↗</a>` : `<span>${esc(s.label || '来源未注明')}</span>`}
         ${dossier.verifiedAt ? `<span class="master-source-date">核实于 ${esc(dossier.verifiedAt)}</span>` : ''}
       </div>`;
     }
@@ -208,14 +209,14 @@
       if (m.kind === 'audio') {
         return `<div class="media-item">
           <div class="media-item-head"><span class="media-kind audio">音频</span><span class="media-title">${esc(m.title)}</span></div>
-          <audio controls preload="none" class="media-player audio"><source src="${safe}">浏览器不支持音频播放，<a href="${safe}" target="_blank" rel="noopener">点此打开</a></audio>
+          <audio controls preload="none" class="media-player audio"><source src="${safe}">浏览器不支持音频播放，<a href="${safe}" target="_blank" rel="noopener noreferrer">点此打开</a></audio>
           ${m.source ? `<div class="media-source">来源：${esc(m.source)}</div>` : ''}
         </div>`;
       }
       return `<div class="media-item">
         <div class="media-item-head"><span class="media-kind video">视频</span><span class="media-title">${esc(m.title)}</span></div>
-        <video controls preload="none" playsinline class="media-player">浏览器不支持视频播放，<a href="${safe}" target="_blank" rel="noopener">点此打开</a></video>
-        <div class="media-fallback"><a href="${safe}" target="_blank" rel="noopener">若无法播放，可在新窗口打开 ↗</a></div>
+        <video controls preload="none" playsinline class="media-player">浏览器不支持视频播放，<a href="${safe}" target="_blank" rel="noopener noreferrer">点此打开</a></video>
+        <div class="media-fallback"><a href="${safe}" target="_blank" rel="noopener noreferrer">若无法播放，可在新窗口打开 ↗</a></div>
         ${m.source ? `<div class="media-source">来源：${esc(m.source)}</div>` : ''}
       </div>`;
     }).join('');
