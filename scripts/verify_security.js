@@ -11,7 +11,7 @@ const SHARE = 'sharecode=W7WZC6GTFV';
 const CDP = 'http://127.0.0.1:9279';
 const BASE = 'http://127.0.0.1:8169';
 const PROFILE = 'C:/tmp/hy-verify-sec';
-const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net', 'heritage-atlas-90444.app.workbuddy.host', '*.amap.com']);
+const ALLOWED_HOSTS = new Set(['cdn.jsdelivr.net', 'heritage-atlas-90444.app.workbuddy.host', '*.amap.com', 'dem.rumt-zh.com']);
 
 const HTML_FILES = fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort();
 let pass = 0, fail = 0;
@@ -58,7 +58,7 @@ function staticAudit() {
   check(hasCSP === HTML_FILES.length, `CSP meta 覆盖：${hasCSP}/${HTML_FILES.length} 个 HTML`);
   check(strict === HTML_FILES.length, `CSP 关键边界（default-src 'self' / object-src 'none' / base-uri 'self' / 禁 unsafe-eval / form-action）：${strict}/${HTML_FILES.length}`);
   check(whitelistOK === HTML_FILES.length && badHosts.size === 0,
-    `CSP 外域白名单仅含本站云 API / cdn.jsdelivr.net / *.amap.com：${whitelistOK}/${HTML_FILES.length}${badHosts.size ? '，越界=' + [...badHosts].join(',') : ''}`);
+    `CSP 外域白名单仅含本站云 API / cdn.jsdelivr.net / *.amap.com / 平台统计域：${whitelistOK}/${HTML_FILES.length}${badHosts.size ? '，越界=' + [...badHosts].join(',') : ''}`);
 
   const sources = [...HTML_FILES.map(f => path.join(ROOT, f)), ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => path.join(ROOT, 'js', f))];
   let blank = 0, badRel = 0, winOpen = 0;

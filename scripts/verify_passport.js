@@ -33,14 +33,23 @@ class Tab {
 }
 
 async function open(url) {
-  const t = await fetch(`${CDP}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }).then(r => r.json());
+  const t = await fetch(`${CDP}/json/new?${encodeURIComponent(url)}`, { method: 'PUT', signal: AbortSignal.timeout(5000) }).then(r => r.json());
   const ws = new WebSocket(t.webSocketDebuggerUrl);
-  await new Promise(r => { ws.onopen = r; });
+  await Promise.race([
+    new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('WebSocket 连接失败')); }),
+    sleep(10000).then(() => { throw new Error('WebSocket 连接超时'); })
+  ]);
   const tab = new Tab(ws);
   await tab.send('Page.enable');
   await tab.send('Runtime.enable');
   await tab.send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 1100, deviceScaleFactor: 1, mobile: false });
-  await waitFor(async () => await tab.evaluate('document.readyState') === 'complete', '页面加载 ' + url);
+  // 必须同时等到目标路径与 complete，避免标签仍停在 about:blank 时访问 localStorage 报 SecurityError
+  const expected = new URL(url).pathname;
+  await waitFor(async () => {
+    const s = await tab.evaluate('JSON.stringify({s:document.readyState,u:location.href})');
+    const o = JSON.parse(s);
+    return o.s === 'complete' && o.u.includes(expected);
+  }, '页面加载 ' + url);
   return tab;
 }
 
