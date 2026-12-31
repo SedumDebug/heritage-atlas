@@ -261,6 +261,7 @@ npm run release:online  # 同上，并线上冒烟核验带分享码的核心页
 | `6616043` | perf: 新增核心网页指标预算门禁并纳入一键验证 | 1 file changed, 212 insertions(+) |
 | `a9f1d43` | sec: 全站 CSP 与外链加固、安全门禁并升级 SW 缓存至 v24 | 30 files changed, 189 insertions(+), 11 deletions(-) |
 | `2a319b0` | sec: CSP 补齐平台统计域并修复 passport 验证脚本偶发竞态 | 29 files changed, 41 insertions(+), 32 deletions(-) |
+| `8de9c8c` | sec: 修复安全门禁 5 类判定缺陷并增加网络空闲与线上实测开关 | 1 file changed, 104 insertions(+), 58 deletions(-) |
 
 推送记录：首次提交已推送至 `origin/master`，远端文件与本地提交完全一致。
 
